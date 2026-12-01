@@ -38,6 +38,8 @@ type NavItem = {
   path?: string;
   subItems?: SubItem[];
   show?: boolean;
+  /** Related top-level items share a block; a divider is drawn where the block changes. */
+  block?: string;
 };
 
 type NavSection = {
@@ -139,11 +141,12 @@ const AppSidebar: React.FC = () => {
   // One collapsible group per area of the product. A group left with a single
   // visible child is shown as a plain link instead of a one-item submenu.
   const rawItems: NavItem[] = [
-    { icon: <Home />, name: 'Home', tKey: 'home', path: '/home' },
-    { icon: <BarChart3 />, name: 'Reports', tKey: 'reports', path: '/reports', show: can('Applicant Management', 'read') },
+    { icon: <Home />, name: 'Home', tKey: 'home', path: '/home', block: 'overview' },
+    { icon: <BarChart3 />, name: 'Reports', tKey: 'reports', path: '/reports', show: can('Applicant Management', 'read'), block: 'overview' },
     {
       icon: <UsersRound />,
       name: 'Applicants',
+      block: 'hiring',
       tKey: 'applicants',
       subItems: [
         {
@@ -165,6 +168,7 @@ const AppSidebar: React.FC = () => {
     {
       icon: <Briefcase />,
       name: 'Jobs & Hiring',
+      block: 'hiring',
       tKey: 'jobsHiring',
       subItems: [
         {
@@ -190,6 +194,7 @@ const AppSidebar: React.FC = () => {
     {
       icon: <Inbox />,
       name: 'Communication',
+      block: 'workspace',
       tKey: 'sectionCommunication',
       subItems: [
         {
@@ -215,6 +220,7 @@ const AppSidebar: React.FC = () => {
     {
       icon: <Building2 />,
       name: 'Organization',
+      block: 'workspace',
       tKey: 'sectionOrganization',
       subItems: [
         {
@@ -246,6 +252,7 @@ const AppSidebar: React.FC = () => {
     {
       icon: <Plug />,
       name: 'Integrations',
+      block: 'tools',
       tKey: 'integrations',
       path: '/integrations',
       show: can('Mail Management', 'read') || can('Company Management', 'read'),
@@ -253,6 +260,7 @@ const AppSidebar: React.FC = () => {
     {
       icon: <Sparkles />,
       name: 'AI Features',
+      block: 'tools',
       tKey: 'aiFeatures',
       path: '/ai-features',
       show: canManageAiFeatures,
@@ -260,6 +268,7 @@ const AppSidebar: React.FC = () => {
     {
       icon: <CreditCard />,
       name: 'Billing & Growth',
+      block: 'tools',
       tKey: 'sectionBilling',
       subItems: [
         {
@@ -291,6 +300,7 @@ const AppSidebar: React.FC = () => {
     {
       icon: <ShieldCheck />,
       name: 'Platform Admin',
+      block: 'admin',
       tKey: 'sectionPlatform',
       subItems: [
         {
@@ -334,7 +344,7 @@ const AppSidebar: React.FC = () => {
     if (visible.length === 1) {
       const [only] = visible;
       return [
-        { icon: item.icon, name: only.name, tKey: only.tKey, path: only.path },
+        { icon: item.icon, name: only.name, tKey: only.tKey, path: only.path, block: item.block },
       ];
     }
     return [{ ...item, subItems: visible }];
@@ -408,9 +418,16 @@ const AppSidebar: React.FC = () => {
       <ul className="flex flex-col gap-4">
         {items.map((nav, index) => {
           const visibleSubItems = nav.subItems;
+          const startsBlock = index > 0 && nav.block !== items[index - 1].block;
 
           return (
             <li key={nav.name}>
+              {startsBlock && (
+                <div
+                  role="separator"
+                  className="mb-4 border-t border-gray-200 dark:border-gray-800"
+                />
+              )}
               {visibleSubItems ? (
                 <>
                   <button
