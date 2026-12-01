@@ -644,6 +644,7 @@ export function useUpdateCompanyInterviewSettings() {
   const { t } = useLocale();
 
   return useMutation({
+    meta: { syncTabs: [companiesKeys.all] },
     mutationFn: ({
       settingsId,
       data,
@@ -744,6 +745,7 @@ export function useUpdateCompanyRejectionReasons() {
   const { t } = useLocale();
 
   return useMutation({
+    meta: { syncTabs: [companiesKeys.all] },
     mutationFn: ({
       companyId,
       settingsId,
@@ -865,6 +867,7 @@ export function useUpdateCompanyStatuses() {
   const { t } = useLocale();
 
   return useMutation({
+    meta: { syncTabs: [companiesKeys.all] },
     mutationFn: ({
       settingsId,
       statuses,

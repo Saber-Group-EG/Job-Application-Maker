@@ -350,6 +350,7 @@ export function useUpdateSavedQuestionGroups() {
   const { t } = useLocale();
 
   return useMutation({
+    meta: { syncTabs: [savedQuestionGroupsKeys.all] },
     mutationFn: (groups: SavedQuestionGroup[]) =>
       savedQuestionGroupsService.updateSavedQuestionGroups(groups),
     onMutate: async (groups) => {
@@ -376,6 +377,7 @@ export function useDeleteSavedQuestionGroup() {
   const { t } = useLocale();
 
   return useMutation({
+    meta: { syncTabs: [savedQuestionGroupsKeys.all] },
     mutationFn: (groupId: string) => savedQuestionGroupsService.deleteSavedQuestionGroup(groupId),
     onMutate: async (groupId) => {
       await queryClient.cancelQueries({ queryKey: savedQuestionGroupsKeys.list() });

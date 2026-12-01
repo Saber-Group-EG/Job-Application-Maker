@@ -44,14 +44,19 @@ export const QuestionPickerView = ({
   const queryClient = useQueryClient();
   const openedManage = useRef(false);
   useEffect(() => {
-    const onFocus = () => {
-      if (!openedManage.current) return;
-      openedManage.current = false;
+    // Other tabs also announce saves directly (lib/tabSync); this covers a
+    // browser without that, every time the person comes back to this tab.
+    const onReturn = () => {
+      if (!openedManage.current || document.visibilityState !== 'visible') return;
       queryClient.invalidateQueries({ queryKey: savedQuestionGroupsKeys.all });
       queryClient.invalidateQueries({ queryKey: companiesKeys.all });
     };
-    window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
+    window.addEventListener('focus', onReturn);
+    document.addEventListener('visibilitychange', onReturn);
+    return () => {
+      window.removeEventListener('focus', onReturn);
+      document.removeEventListener('visibilitychange', onReturn);
+    };
   }, [queryClient]);
 
   const manageLinks = (

@@ -1,12 +1,15 @@
 import { MutationCache, QueryClient } from "@tanstack/react-query";
+import { broadcastInvalidate, listenForTabSync, syncTabsOf } from "./tabSync";
 
 export const queryClient: QueryClient = new QueryClient({
   // The applicants table is filtered and paged on the server, so no
   // mutation can patch it in place; refetch it after any change (only runs
   // if the table is on screen, and the server re-reads just what changed).
   mutationCache: new MutationCache({
-    onSuccess: () => {
+    onSuccess: (_data, _variables, _context, mutation) => {
       queryClient.invalidateQueries({ queryKey: ["applicants", "table"] });
+      // Lists edited in another tab (opened from a "Manage" link) reload there.
+      broadcastInvalidate(syncTabsOf(mutation.meta));
     },
   }),
   defaultOptions: {
@@ -23,3 +26,5 @@ export const queryClient: QueryClient = new QueryClient({
     },
   },
 });
+
+listenForTabSync(queryClient);

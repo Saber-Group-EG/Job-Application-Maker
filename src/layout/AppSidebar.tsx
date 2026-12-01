@@ -29,6 +29,8 @@ type SubItem = {
   show?: boolean;
   /** Sidebar key of a small heading; a heading is drawn where the group changes. */
   group?: string;
+  /** Draws only the group heading, with a small link button to `path` labelled by `tKey`. */
+  heading?: boolean;
 };
 
 type NavItem = {
@@ -142,7 +144,6 @@ const AppSidebar: React.FC = () => {
   // visible child is shown as a plain link instead of a one-item submenu.
   const rawItems: NavItem[] = [
     { icon: <Home />, name: 'Home', tKey: 'home', path: '/home', block: 'overview' },
-    { icon: <BarChart3 />, name: 'Reports', tKey: 'reports', path: '/reports', show: can('Applicant Management', 'read'), block: 'overview' },
     {
       icon: <UsersRound />,
       name: 'Applicants',
@@ -155,14 +156,15 @@ const AppSidebar: React.FC = () => {
           path: '/applicants',
           show: can('Applicant Management', 'read'),
         },
-        ...applicantPageSubItems,
         {
           name: 'Manage my pages',
-          tKey: 'manageMyPages',
+          tKey: 'manageShort',
           path: '/applicants/my-pages',
           show: can('Applicant Management', 'read'),
           group: 'groupMyPages',
+          heading: true,
         },
+        ...applicantPageSubItems,
       ],
     },
     {
@@ -194,7 +196,7 @@ const AppSidebar: React.FC = () => {
     {
       icon: <Inbox />,
       name: 'Communication',
-      block: 'workspace',
+      block: 'hiring',
       tKey: 'sectionCommunication',
       subItems: [
         {
@@ -217,10 +219,11 @@ const AppSidebar: React.FC = () => {
         },
       ],
     },
+    { icon: <BarChart3 />, name: 'Reports', tKey: 'reports', path: '/reports', show: can('Applicant Management', 'read'), block: 'company' },
     {
       icon: <Building2 />,
       name: 'Organization',
-      block: 'workspace',
+      block: 'company',
       tKey: 'sectionOrganization',
       subItems: [
         {
@@ -349,7 +352,14 @@ const AppSidebar: React.FC = () => {
     }
     return [{ ...item, subItems: visible }];
   });
-  const sections: NavSection[] = [{ key: 'main', items: navItems }];
+  // Each block of related items is its own section; a rule is drawn between sections.
+  const sections: NavSection[] = [];
+  navItems.forEach((item) => {
+    const key = item.block ?? 'main';
+    const last = sections[sections.length - 1];
+    if (last && last.key === key) last.items.push(item);
+    else sections.push({ key, items: [item] });
+  });
 
   useEffect(() => {
     let matched: OpenSubmenu = null;
@@ -418,16 +428,9 @@ const AppSidebar: React.FC = () => {
       <ul className="flex flex-col gap-4">
         {items.map((nav, index) => {
           const visibleSubItems = nav.subItems;
-          const startsBlock = index > 0 && nav.block !== items[index - 1].block;
 
           return (
             <li key={nav.name}>
-              {startsBlock && (
-                <div
-                  role="separator"
-                  className="mb-4 border-t border-gray-200 dark:border-gray-800"
-                />
-              )}
               {visibleSubItems ? (
                 <>
                   <button
@@ -489,46 +492,63 @@ const AppSidebar: React.FC = () => {
                         {visibleSubItems.map((subItem, subIndex) => (
                           <li key={subItem.path}>
                             {subItem.group && subItem.group !== visibleSubItems[subIndex - 1]?.group && (
-                              <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
-                                {t(subItem.group)}
-                              </p>
+                              <div className="flex items-center justify-between gap-2 px-3 pb-1 pt-3">
+                                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                                  {t(subItem.group)}
+                                </p>
+                                {subItem.heading && (
+                                  <Link
+                                    to={subItem.path}
+                                    title={t('manageMyPages')}
+                                    className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                                      isActive(subItem.path)
+                                        ? 'bg-brand-500 text-white'
+                                        : 'bg-gray-100 text-gray-600 hover:bg-brand-50 hover:text-brand-500 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-brand-500/15 dark:hover:text-brand-400'
+                                    }`}
+                                  >
+                                    {t(subItem.tKey ?? subItem.name)}
+                                  </Link>
+                                )}
+                              </div>
                             )}
-                            <Link
-                              to={subItem.path}
-                              className={`menu-dropdown-item ${
-                                isActive(subItem.path)
-                                  ? 'menu-dropdown-item-active'
-                                  : 'menu-dropdown-item-inactive'
-                              }`}
-                            >
-                              {t(subItem.tKey ?? subItem.name)}
-                              <span
-                                className={`flex items-center gap-1 ${dir === 'ltr' ? 'ml-auto' : 'mr-auto'}`}
+                            {!subItem.heading && (
+                              <Link
+                                to={subItem.path}
+                                className={`menu-dropdown-item ${
+                                  isActive(subItem.path)
+                                    ? 'menu-dropdown-item-active'
+                                    : 'menu-dropdown-item-inactive'
+                                }`}
                               >
-                                {subItem.new && (
-                                  <span
-                                    className={`${dir === 'ltr' ? 'ml-auto' : 'mr-auto'} ${
-                                      isActive(subItem.path)
-                                        ? 'menu-dropdown-badge-active'
-                                        : 'menu-dropdown-badge-inactive'
-                                    } menu-dropdown-badge`}
-                                  >
-                                    {t('new')}
-                                  </span>
-                                )}
-                                {subItem.pro && (
-                                  <span
-                                    className={`${dir === 'ltr' ? 'ml-auto' : 'mr-auto'} ${
-                                      isActive(subItem.path)
-                                        ? 'menu-dropdown-badge-active'
-                                        : 'menu-dropdown-badge-inactive'
-                                    } menu-dropdown-badge`}
-                                  >
-                                    {t('pro')}
-                                  </span>
-                                )}
-                              </span>
-                            </Link>
+                                {t(subItem.tKey ?? subItem.name)}
+                                <span
+                                  className={`flex items-center gap-1 ${dir === 'ltr' ? 'ml-auto' : 'mr-auto'}`}
+                                >
+                                  {subItem.new && (
+                                    <span
+                                      className={`${dir === 'ltr' ? 'ml-auto' : 'mr-auto'} ${
+                                        isActive(subItem.path)
+                                          ? 'menu-dropdown-badge-active'
+                                          : 'menu-dropdown-badge-inactive'
+                                      } menu-dropdown-badge`}
+                                    >
+                                      {t('new')}
+                                    </span>
+                                  )}
+                                  {subItem.pro && (
+                                    <span
+                                      className={`${dir === 'ltr' ? 'ml-auto' : 'mr-auto'} ${
+                                        isActive(subItem.path)
+                                          ? 'menu-dropdown-badge-active'
+                                          : 'menu-dropdown-badge-inactive'
+                                      } menu-dropdown-badge`}
+                                    >
+                                      {t('pro')}
+                                    </span>
+                                  )}
+                                </span>
+                              </Link>
+                            )}
                           </li>
                         ))}
                       </ul>
@@ -619,22 +639,30 @@ const AppSidebar: React.FC = () => {
       </div>
       <div className="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar">
         <nav className="mb-6">
-          <div className="flex flex-col gap-4">
-            {sections.map((section) => (
+          <div className="flex flex-col">
+            {sections.map((section, sectionIndex) => (
               <div key={section.key}>
-                <h2
-                  className={`mb-3 text-xs uppercase flex leading-[20px] text-gray-400 ${
-                    !isExpanded && !isHovered && !isMobileOpen
-                      ? 'lg:justify-center'
-                      : 'justify-start'
-                  }`}
-                >
-                  {isExpanded || isHovered || isMobileOpen ? (
-                    section.tKey ? t(section.tKey) : null
-                  ) : section.tKey ? (
-                    <HorizontaLDots className="size-6" />
-                  ) : null}
-                </h2>
+                {sectionIndex > 0 && (
+                  <div
+                    role="separator"
+                    className="-mx-5 my-5 border-t border-gray-300 dark:border-gray-700"
+                  />
+                )}
+                {section.tKey && (
+                  <h2
+                    className={`mb-3 text-xs uppercase flex leading-[20px] text-gray-400 ${
+                      !isExpanded && !isHovered && !isMobileOpen
+                        ? 'lg:justify-center'
+                        : 'justify-start'
+                    }`}
+                  >
+                    {isExpanded || isHovered || isMobileOpen ? (
+                      t(section.tKey)
+                    ) : (
+                      <HorizontaLDots className="size-6" />
+                    )}
+                  </h2>
+                )}
                 {renderMenuItems(section.items, section.key)}
               </div>
             ))}
