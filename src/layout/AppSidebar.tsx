@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 
 import {
@@ -13,7 +13,7 @@ import {
   Sparkles,
   UsersRound,
 } from 'lucide-react';
-import { HorizontaLDots } from '../icons';
+import { ChevronDownIcon, HorizontaLDots } from '../icons';
 import { useSidebar } from '../context/SidebarContext';
 import { useAuth } from '../context/AuthContext';
 import { useCompanies } from '../hooks/queries/useCompanies';
@@ -123,6 +123,13 @@ const AppSidebar: React.FC = () => {
     return mergedIds.length === 1;
   }, [user]);
 
+  type OpenSubmenu = { section: string; index: number } | null;
+  const [openSubmenu, setOpenSubmenu] = useState<OpenSubmenu>(null);
+  const [subMenuHeight, setSubMenuHeight] = useState<Record<string, number>>(
+    {}
+  );
+  const subMenuRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
   const isActive = useCallback(
     (path: string) => location.pathname === path,
     [location.pathname]
@@ -133,8 +140,8 @@ const AppSidebar: React.FC = () => {
   // can switch them see the page.
   const canManageAiFeatures = can('Company Management', 'write');
 
-  // One group per area of the product. A group left with a single visible
-  // child is shown as a plain link.
+  // One collapsible group per area of the product. A group left with a single
+  // visible child is shown as a plain link instead of a one-item submenu.
   const rawItems: NavItem[] = [
     { icon: <Home />, name: 'Home', tKey: 'home', path: '/home', block: 'overview' },
     {
@@ -354,94 +361,227 @@ const AppSidebar: React.FC = () => {
     else sections.push({ key, items: [item] });
   });
 
-  // Every area is a heading with its links always visible, like the mobile
-  // app's More screen. Collapsed to icons, an area is one icon that opens its
-  // first link.
-  const renderMenuItems = (items: NavItem[]) => {
-    const open = isExpanded || isHovered || isMobileOpen;
-    return (
-      <ul className="flex flex-col gap-5">
-        {items.map((nav) => {
-          const links = nav.subItems?.filter((l) => !l.heading);
-          const target = nav.path ?? links?.[0]?.path;
-          const active = nav.path ? isActive(nav.path) : Boolean(links?.some((l) => isActive(l.path)));
-          const iconClass = `menu-item-icon-size ${active ? 'menu-item-icon-active' : 'menu-item-icon-inactive'}`;
-
-          if (!nav.subItems || !open) {
-            return (
-              <li key={nav.name}>
-                {target && (
-                  <Link
-                    to={target}
-                    title={open ? undefined : t(nav.tKey ?? nav.name)}
-                    className={`menu-item group ${active ? 'menu-item-active' : 'menu-item-inactive'} ${open ? '' : 'lg:justify-center'}`}
-                  >
-                    <span className={iconClass}>{nav.icon}</span>
-                    {open && <span className="menu-item-text">{t(nav.tKey ?? nav.name)}</span>}
-                  </Link>
-                )}
-              </li>
-            );
+  useEffect(() => {
+    let matched: OpenSubmenu = null;
+    sections.forEach((section) => {
+      section.items.forEach((nav, index) => {
+        nav.subItems?.forEach((subItem) => {
+          if (isActive(subItem.path)) {
+            matched = { section: section.key, index };
           }
+        });
+      });
+    });
 
-          const subItems = nav.subItems;
+    // Keep the previous object when nothing changed so this doesn't trigger
+    // a re-render on every run.
+    setOpenSubmenu((prev) => {
+      const next = matched as OpenSubmenu;
+      if (prev === next) return prev;
+      if (
+        prev &&
+        next &&
+        prev.section === next.section &&
+        prev.index === next.index
+      )
+        return prev;
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, location.search, isActive, applicantPageSubItems]);
+
+  // Measure the open submenu, and measure again whenever its contents change
+  // size: after a refresh the menu opens before "My pages" have loaded, and a
+  // height taken only once would cut off the pages that arrive later.
+  useEffect(() => {
+    if (openSubmenu === null) return;
+    const key = `${openSubmenu.section}-${openSubmenu.index}`;
+    const el = subMenuRefs.current[key];
+    if (!el) return;
+    const measure = () =>
+      setSubMenuHeight((prevHeights) =>
+        prevHeights[key] === el.scrollHeight ? prevHeights : { ...prevHeights, [key]: el.scrollHeight }
+      );
+    measure();
+    const inner = el.firstElementChild;
+    if (!inner || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, [openSubmenu, isExpanded, isHovered, isMobileOpen]);
+
+  const handleSubmenuToggle = (index: number, menuType: string) => {
+    setOpenSubmenu((prevOpenSubmenu) => {
+      if (
+        prevOpenSubmenu &&
+        prevOpenSubmenu.section === menuType &&
+        prevOpenSubmenu.index === index
+      ) {
+        return null;
+      }
+      return { section: menuType, index };
+    });
+  };
+
+  const renderMenuItems = (items: NavItem[], menuType: string) => {
+    return (
+      <ul className="flex flex-col gap-4">
+        {items.map((nav, index) => {
+          const visibleSubItems = nav.subItems;
+
           return (
             <li key={nav.name}>
-              <h3 className="mb-2 px-3 text-xs font-semibold uppercase leading-[20px] tracking-wide text-gray-400">
-                {t(nav.tKey ?? nav.name)}
-              </h3>
-              <ul className="space-y-1">
-                {subItems.map((subItem, subIndex) => (
-                  <li key={subItem.path}>
-                    {subItem.group && subItem.group !== subItems[subIndex - 1]?.group && (
-                      <div className="flex items-center justify-between gap-2 px-3 pb-1 pt-3">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
-                          {t(subItem.group)}
-                        </p>
-                        {subItem.heading && (
-                          <Link
-                            to={subItem.path}
-                            title={t('manageMyPages')}
-                            className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                              isActive(subItem.path)
-                                ? 'bg-brand-500 text-white'
-                                : 'bg-gray-100 text-gray-600 hover:bg-brand-50 hover:text-brand-500 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-brand-500/15 dark:hover:text-brand-400'
-                            }`}
-                          >
-                            {t(subItem.tKey ?? subItem.name)}
-                          </Link>
-                        )}
-                      </div>
+              {visibleSubItems ? (
+                <>
+                  <button
+                    onClick={() => handleSubmenuToggle(index, menuType)}
+                    className={`menu-item group ${
+                      openSubmenu?.section === menuType &&
+                      openSubmenu?.index === index
+                        ? 'menu-item-active'
+                        : 'menu-item-inactive'
+                    } cursor-pointer ${
+                      !isExpanded && !isHovered
+                        ? 'lg:justify-center'
+                        : 'lg:justify-start'
+                    }`}
+                  >
+                    <span
+                      className={`menu-item-icon-size  ${
+                        openSubmenu?.section === menuType &&
+                        openSubmenu?.index === index
+                          ? 'menu-item-icon-active'
+                          : 'menu-item-icon-inactive'
+                      }`}
+                    >
+                      {nav.icon}
+                    </span>
+                    {(isExpanded || isHovered || isMobileOpen) && (
+                      <span className="menu-item-text">
+                        {t(nav.tKey ?? nav.name)}
+                      </span>
                     )}
-                    {!subItem.heading && (
-                      <Link
-                        to={subItem.path}
-                        className={`menu-dropdown-item ${
-                          isActive(subItem.path) ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'
+                    {(isExpanded || isHovered || isMobileOpen) && (
+                      <ChevronDownIcon
+                        className={`${dir === 'ltr' ? 'ml-auto' : 'mr-auto'} w-5 h-5 transition-transform duration-200 ${
+                          openSubmenu?.section === menuType &&
+                          openSubmenu?.index === index
+                            ? 'rotate-180 text-brand-500'
+                            : ''
                         }`}
-                      >
-                        {t(subItem.tKey ?? subItem.name)}
-                        <span className={`flex items-center gap-1 ${dir === 'ltr' ? 'ml-auto' : 'mr-auto'}`}>
-                          {subItem.new && (
-                            <span
-                              className={`${isActive(subItem.path) ? 'menu-dropdown-badge-active' : 'menu-dropdown-badge-inactive'} menu-dropdown-badge`}
-                            >
-                              {t('new')}
-                            </span>
-                          )}
-                          {subItem.pro && (
-                            <span
-                              className={`${isActive(subItem.path) ? 'menu-dropdown-badge-active' : 'menu-dropdown-badge-inactive'} menu-dropdown-badge`}
-                            >
-                              {t('pro')}
-                            </span>
-                          )}
-                        </span>
-                      </Link>
+                      />
                     )}
-                  </li>
-                ))}
-              </ul>
+                  </button>
+                  {(isExpanded || isHovered || isMobileOpen) && (
+                    <div
+                      ref={(el) => {
+                        subMenuRefs.current[`${menuType}-${index}`] = el;
+                      }}
+                      className="overflow-hidden transition-all duration-300"
+                      style={{
+                        height:
+                          openSubmenu?.section === menuType &&
+                          openSubmenu?.index === index
+                            ? `${subMenuHeight[`${menuType}-${index}`]}px`
+                            : '0px',
+                      }}
+                    >
+                      <ul
+                        className={`mt-2 space-y-1 ${dir === 'ltr' ? 'ml-9' : 'mr-9'}`}
+                      >
+                        {visibleSubItems.map((subItem, subIndex) => (
+                          <li key={subItem.path}>
+                            {subItem.group && subItem.group !== visibleSubItems[subIndex - 1]?.group && (
+                              <div className="flex items-center justify-between gap-2 px-3 pb-1 pt-3">
+                                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                                  {t(subItem.group)}
+                                </p>
+                                {subItem.heading && (
+                                  <Link
+                                    to={subItem.path}
+                                    title={t('manageMyPages')}
+                                    className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                                      isActive(subItem.path)
+                                        ? 'bg-brand-500 text-white'
+                                        : 'bg-gray-100 text-gray-600 hover:bg-brand-50 hover:text-brand-500 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-brand-500/15 dark:hover:text-brand-400'
+                                    }`}
+                                  >
+                                    {t(subItem.tKey ?? subItem.name)}
+                                  </Link>
+                                )}
+                              </div>
+                            )}
+                            {!subItem.heading && (
+                              <Link
+                                to={subItem.path}
+                                className={`menu-dropdown-item ${
+                                  isActive(subItem.path)
+                                    ? 'menu-dropdown-item-active'
+                                    : 'menu-dropdown-item-inactive'
+                                }`}
+                              >
+                                {t(subItem.tKey ?? subItem.name)}
+                                <span
+                                  className={`flex items-center gap-1 ${dir === 'ltr' ? 'ml-auto' : 'mr-auto'}`}
+                                >
+                                  {subItem.new && (
+                                    <span
+                                      className={`${dir === 'ltr' ? 'ml-auto' : 'mr-auto'} ${
+                                        isActive(subItem.path)
+                                          ? 'menu-dropdown-badge-active'
+                                          : 'menu-dropdown-badge-inactive'
+                                      } menu-dropdown-badge`}
+                                    >
+                                      {t('new')}
+                                    </span>
+                                  )}
+                                  {subItem.pro && (
+                                    <span
+                                      className={`${dir === 'ltr' ? 'ml-auto' : 'mr-auto'} ${
+                                        isActive(subItem.path)
+                                          ? 'menu-dropdown-badge-active'
+                                          : 'menu-dropdown-badge-inactive'
+                                      } menu-dropdown-badge`}
+                                    >
+                                      {t('pro')}
+                                    </span>
+                                  )}
+                                </span>
+                              </Link>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
+              ) : (
+                nav.path && (
+                  <Link
+                    to={nav.path}
+                    className={`menu-item group ${
+                      isActive(nav.path)
+                        ? 'menu-item-active'
+                        : 'menu-item-inactive'
+                    }`}
+                  >
+                    <span
+                      className={`menu-item-icon-size ${
+                        isActive(nav.path)
+                          ? 'menu-item-icon-active'
+                          : 'menu-item-icon-inactive'
+                      }`}
+                    >
+                      {nav.icon}
+                    </span>
+                    {(isExpanded || isHovered || isMobileOpen) && (
+                      <span className="menu-item-text">
+                        {t(nav.tKey ?? nav.name)}
+                      </span>
+                    )}
+                  </Link>
+                )
+              )}
             </li>
           );
         })}
@@ -523,7 +663,7 @@ const AppSidebar: React.FC = () => {
                     )}
                   </h2>
                 )}
-                {renderMenuItems(section.items)}
+                {renderMenuItems(section.items, section.key)}
               </div>
             ))}
           </div>
