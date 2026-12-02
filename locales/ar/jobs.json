@@ -196,6 +196,8 @@
   "createValStartDate": "تاريخ بداية التسجيل مطلوب.",
   "createValEndDate": "تاريخ نهاية التسجيل مطلوب.",
   "createValGroupFieldLabel": "حقل المجموعة #{number} يجب أن يحتوي على تسمية.",
+  "createValFieldLabel": "السؤال #{number} يجب أن يحتوي على عنوان.",
+  "createValSubFieldLabel": "السؤال #{number}: السؤال الفرعي #{sub} يجب أن يحتوي على عنوان.",
   "previewLoadingTitle": "جاري التحميل...",
   "previewLoadingDesc": "جاري تحميل تفاصيل الوظيفة",
   "previewBreadcrumb": "الوظيفة",

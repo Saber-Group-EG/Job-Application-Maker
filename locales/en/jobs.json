@@ -196,6 +196,8 @@
   "createValStartDate": "Registration start date is required.",
   "createValEndDate": "Registration end date is required.",
   "createValGroupFieldLabel": "Group Field #{number} must have a label.",
+  "createValFieldLabel": "Question #{number} must have a title.",
+  "createValSubFieldLabel": "Question #{number}: sub-question #{sub} must have a title.",
   "previewLoadingTitle": "Loading...",
   "previewLoadingDesc": "Loading job details",
   "previewBreadcrumb": "Job",

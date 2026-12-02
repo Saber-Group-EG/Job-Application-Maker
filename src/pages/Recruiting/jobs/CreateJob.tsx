@@ -461,6 +461,16 @@ export default function CreateJob() {
       if (unnamedGroup !== -1) {
         return failValidation(t('createValGroupFieldLabel', 'jobs', { number: unnamedGroup + 1 }));
       }
+      const unnamedField = jobForm.customFields.findIndex((f) => !f.label.trim() && !f.labelAr?.trim());
+      if (unnamedField !== -1) {
+        return failValidation(t('createValFieldLabel', 'jobs', { number: unnamedField + 1 }));
+      }
+      for (const [fi, f] of jobForm.customFields.entries()) {
+        const unnamedSub = (f.subFields ?? []).findIndex((sf) => !sf.label.trim() && !sf.labelAr?.trim());
+        if (unnamedSub !== -1) {
+          return failValidation(t('createValSubFieldLabel', 'jobs', { number: fi + 1, sub: unnamedSub + 1 }));
+        }
+      }
 
       const payload = buildJobPayload(jobForm, {
         isEditMode,
