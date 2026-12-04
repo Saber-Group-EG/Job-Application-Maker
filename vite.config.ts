@@ -45,6 +45,8 @@ export default defineConfig({
         // fetched network-first (always the newest version when online, last copy when
         // offline) and the hashed build files are cached as they are first used.
         globPatterns: ["pwa/*.png", "images/favicon.ico"],
+        // Desktop notifications: the push and notification-click handlers.
+        importScripts: ["push-sw.js"],
         navigateFallback: null,
         cleanupOutdatedCaches: true,
         skipWaiting: true,

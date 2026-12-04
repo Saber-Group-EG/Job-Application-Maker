@@ -1,6 +1,7 @@
 // hooks/queries/useAuth.ts
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { authService } from "../../services/authService";
+import { unsubscribeWebPushOnSignOut } from "../../lib/webPush";
 import type { 
   LoginRequest, 
   RegisterRequest, 
@@ -86,6 +87,9 @@ export function useLogoutMutation() {
 
   return useMutation({
     mutationFn: async () => {
+      // This browser stops getting the user's desktop notifications
+      // (needs the token, so before it's cleared).
+      await unsubscribeWebPushOnSignOut();
       // Clear tokens first
       tokenStorage.clearTokens();
       // Call logout (if it makes API call)

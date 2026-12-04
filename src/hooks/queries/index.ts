@@ -9,4 +9,4 @@ export * from './useSystemSettings';
 export * from './useSendEmail';
 export * from './useInquiries';
 export * from './usePromos';
-
+export * from './useNotifications';

@@ -5,6 +5,7 @@ import i18n from '../pages/Landing/i18n/index';
 import { useSidebar } from '../context/SidebarContext';
 import { ThemeToggleButton } from '../components/common/ThemeToggleButton';
 import UserDropdown from '../components/header/UserDropdown';
+import NotificationDropdown from '../components/header/NotificationDropdown';
 import { useLocale } from '../context/LocaleContext';
 import { useCompanyFilter } from '../context/CompanyFilterContext';
 import { Search, Loader2, X, Sparkles } from 'lucide-react';
@@ -279,6 +280,11 @@ onFocus={() => { if (searchResults.length > 0) setShowSearchResults(true); }}
             )}
           </div>
 
+          {/* Phones: the bell stays in the top row (the rest is behind the menu button). */}
+          <div className="ms-auto lg:hidden">
+            <NotificationDropdown />
+          </div>
+
           <button
             onClick={toggleApplicationMenu}
             className={`${dir === 'rtl' ? 'ml-5' : 'mr-5'} flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-gray-700 rounded-lg z-99999 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 lg:hidden`}
@@ -429,6 +435,9 @@ onFocus={() => { if (searchResults.length > 0) setShowSearchResults(true); }}
             )}
           </div>
           <ThemeToggleButton />
+          <div className="hidden lg:block">
+            <NotificationDropdown />
+          </div>
           <UserDropdown />
         </div>
       </div>

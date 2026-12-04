@@ -90,6 +90,8 @@ export const paths = {
     plans: '/admin-plans',
   },
 
+  notifications: '/notifications',
+
   inquiries: {
     root: '/inquiries',
     preview: (id: string) => `/inquiries/${id}`,

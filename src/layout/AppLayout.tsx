@@ -11,6 +11,7 @@ import QuotaBlockedScreen from './QuotaBlockedScreen';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import LoadErrorBanner from './LoadErrorBanner';
 import { InlineErrorProvider } from '../context/InlineErrorContext';
+import { useNotificationSignals } from '../hooks/useNotificationSignals';
 
 const RENEW_PATH = '/recruiting/subscription';
 
@@ -19,6 +20,7 @@ const LayoutContent: React.FC = () => {
   const { dir } = useLocale();
   const { quotaExceeded } = useQuota();
   const { pathname } = useLocation();
+  useNotificationSignals();
 
   // The renew route stays reachable even while blocked, or the admin
   // could never actually fix the problem.

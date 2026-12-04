@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useLocation } from 'react-router';
 import {
     ChevronLeft,
     ChevronRight,
@@ -402,6 +403,25 @@ export default function MailPreview() {
         setExpanded(false);
         setView('detail');
     };
+
+    // ?id=<mailId> opens that email directly (e.g. from a notification).
+    const { search } = useLocation();
+    const linkedId = new URLSearchParams(search).get('id');
+    useEffect(() => {
+        if (!linkedId) return;
+        let alive = true;
+        mailService
+            .get(linkedId)
+            .then((mail) => {
+                if (alive && mail) openMail(mail);
+            })
+            .catch(() => {
+                /* gone or not allowed: the inbox list stays */
+            });
+        return () => {
+            alive = false;
+        };
+    }, [linkedId]);
 
     const handleBackToList = () => {
         setView('list');
