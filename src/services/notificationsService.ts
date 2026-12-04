@@ -30,6 +30,10 @@ export interface NotificationPage {
   unreadCount: number;
 }
 
+export interface NotificationPreferences {
+  kinds: { kind: string; enabled: boolean }[];
+}
+
 export interface NotificationListParams {
   page?: number;
   limit?: number;
@@ -52,6 +56,12 @@ export const notificationsService = {
   unreadCount: () => call<{ count: number }>(() => axios.get('/notifications/unread-count')).then((r) => r.count ?? 0),
   markRead: (id: string) => call<{ count: number }>(() => axios.post(`/notifications/${encodeURIComponent(id)}/read`)),
   markAllRead: () => call<{ count: number }>(() => axios.post('/notifications/read-all')),
+
+  // Which kinds the user wants (same on the app, web and desktop).
+  preferences: () =>
+    call<{ data: NotificationPreferences }>(() => axios.get('/notifications/preferences')).then((r) => r.data),
+  setPreferences: (kinds: Record<string, boolean>) =>
+    call<{ data: NotificationPreferences }>(() => axios.put('/notifications/preferences', { kinds })).then((r) => r.data),
 
   // Desktop notifications (Web Push).
   webPushKey: () => call<{ key: string | null }>(() => axios.get('/notifications/web-push/key')).then((r) => r.key),

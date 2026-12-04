@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, CheckCheck } from 'lucide-react';
+import { Bell, CheckCheck, Settings } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { Dropdown } from '../ui/dropdown/Dropdown';
 import { useLocale } from '../../context/LocaleContext';
@@ -102,16 +102,30 @@ export default function NotificationDropdown() {
 
         <div className="space-y-2 border-t border-gray-100 px-2 pt-2 dark:border-gray-800">
           <DesktopNotificationsToggle compact />
-          <button
-            type="button"
-            onClick={() => {
-              close();
-              navigate(paths.notifications);
-            }}
-            className="w-full rounded-lg px-3 py-2 text-center text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
-          >
-            {t('viewAll', 'notifications')}
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                navigate(paths.notifications);
+              }}
+              className="flex-1 rounded-lg px-3 py-2 text-center text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
+            >
+              {t('viewAll', 'notifications')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                navigate(`${paths.notifications}#settings`);
+              }}
+              aria-label={t('settings', 'notifications')}
+              title={t('settings', 'notifications')}
+              className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5"
+            >
+              <Settings className="size-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </Dropdown>
     </div>

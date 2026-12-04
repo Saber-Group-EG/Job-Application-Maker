@@ -1,10 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { notificationsService, type NotificationListParams } from '../../services/notificationsService';
+import { notificationsService, type NotificationListParams, type NotificationPreferences } from '../../services/notificationsService';
 
 export const notificationKeys = {
   all: ['notifications'] as const,
   list: (params: NotificationListParams) => ['notifications', 'list', params] as const,
   unread: ['notifications', 'unread'] as const,
+  preferences: ['notifications', 'preferences'] as const,
 };
 
 // How often the bell checks for new notifications while the dashboard is open
@@ -45,5 +46,30 @@ export function useMarkAllNotificationsRead() {
   return useMutation({
     mutationFn: () => notificationsService.markAllRead(),
     onSuccess: () => qc.invalidateQueries({ queryKey: notificationKeys.all }),
+  });
+}
+
+export function useNotificationPreferences() {
+  return useQuery({ queryKey: notificationKeys.preferences, queryFn: notificationsService.preferences });
+}
+
+// Flips one kind right away in the screen; puts it back if saving fails.
+export function useSetNotificationPreference() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ kind, enabled }: { kind: string; enabled: boolean }) => notificationsService.setPreferences({ [kind]: enabled }),
+    onMutate: async ({ kind, enabled }) => {
+      await qc.cancelQueries({ queryKey: notificationKeys.preferences });
+      const before = qc.getQueryData<NotificationPreferences>(notificationKeys.preferences);
+      if (before)
+        qc.setQueryData<NotificationPreferences>(notificationKeys.preferences, {
+          kinds: before.kinds.map((k) => (k.kind === kind ? { ...k, enabled } : k)),
+        });
+      return { before };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.before) qc.setQueryData(notificationKeys.preferences, ctx.before);
+    },
+    onSuccess: (data) => qc.setQueryData(notificationKeys.preferences, data),
   });
 }

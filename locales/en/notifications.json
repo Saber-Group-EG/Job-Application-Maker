@@ -29,5 +29,21 @@
   "turnOff": "Turn off",
   "turnedOn": "Desktop notifications are on",
   "turnedOff": "Desktop notifications are off",
-  "failed": "Couldn't change desktop notifications"
+  "failed": "Couldn't change desktop notifications",
+  "prefsTitle": "What to notify me about",
+  "prefsText": "Turn off what you don't need. This applies here, in the mobile app and to desktop notifications.",
+  "prefsFailed": "Couldn't save the setting",
+  "kind_newApplicant": "New applicants",
+  "kindDesc_newApplicant": "Someone applies to a job you can see",
+  "kind_interviewScheduled": "Interview scheduled",
+  "kindDesc_interviewScheduled": "Someone schedules an interview for you to conduct",
+  "kind_interviewReminder": "Interview reminders",
+  "kindDesc_interviewReminder": "Shortly before an interview you conduct",
+  "kind_whatsappReply": "WhatsApp replies",
+  "kindDesc_whatsappReply": "A candidate replies on the company's WhatsApp",
+  "kind_newEmail": "New emails",
+  "kindDesc_newEmail": "An email arrives in the company's mail inbox",
+  "kind_newInquiry": "Support requests",
+  "kindDesc_newInquiry": "Someone sends the contact or support form",
+  "settings": "Settings"
 }

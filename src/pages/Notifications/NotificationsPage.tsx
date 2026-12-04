@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { Bell, CheckCheck, CheckCircle2 } from 'lucide-react';
 import PageMeta from '../../components/common/PageMeta';
 import { useLocale } from '../../context/LocaleContext';
@@ -14,6 +14,7 @@ import { notificationLink } from '../../utils/notificationLink';
 import { Button, Card, CardToolbar, EmptyState, ErrorState, PageShell, Pagination, Segmented } from '../../components/ui/kit';
 import NotificationItem from '../../components/notifications/NotificationItem';
 import DesktopNotificationsToggle from '../../components/notifications/DesktopNotificationsToggle';
+import NotificationPreferences from '../../components/notifications/NotificationPreferences';
 import Swal from '../../utils/swal';
 
 const PAGE_SIZE = 20;
@@ -33,6 +34,12 @@ export default function NotificationsPage() {
   const markRead = useMarkNotificationRead();
   const markAll = useMarkAllNotificationsRead();
   const items = data?.data ?? [];
+
+  // /notifications#settings (the bell's gear) scrolls to the settings.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === '#settings') document.getElementById('settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [hash]);
 
   const open = (n: AppNotification) => {
     if (!n.readAt) markRead.mutate(n._id);
@@ -60,9 +67,6 @@ export default function NotificationsPage() {
     >
       <PageMeta title={t('pageTitle', 'notifications')} description={t('pageDesc', 'notifications')} />
 
-      <div className="mb-4">
-        <DesktopNotificationsToggle />
-      </div>
 
       <Card>
         <CardToolbar>
@@ -106,6 +110,12 @@ export default function NotificationsPage() {
           <Pagination page={page} totalPages={data.totalPages} totalCount={data.totalCount} onChange={setPage} busy={isFetching} />
         )}
       </Card>
+
+      <section id="settings" className="mt-6 space-y-3">
+        <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">{t('settings', 'notifications')}</h2>
+        <DesktopNotificationsToggle />
+        <NotificationPreferences />
+      </section>
     </PageShell>
   );
 }

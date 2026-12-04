@@ -29,5 +29,21 @@
   "turnOff": "إيقاف",
   "turnedOn": "تم تفعيل إشعارات سطح المكتب",
   "turnedOff": "تم إيقاف إشعارات سطح المكتب",
-  "failed": "تعذّر تغيير إشعارات سطح المكتب"
+  "failed": "تعذّر تغيير إشعارات سطح المكتب",
+  "prefsTitle": "ما الذي تريد أن نُعلمك به",
+  "prefsText": "أوقف ما لا تحتاجه. ينطبق ذلك هنا وفي تطبيق الجوال وعلى إشعارات سطح المكتب.",
+  "prefsFailed": "تعذّر حفظ الإعداد",
+  "kind_newApplicant": "المتقدمون الجدد",
+  "kindDesc_newApplicant": "عندما يتقدم شخص لوظيفة يمكنك رؤيتها",
+  "kind_interviewScheduled": "تحديد مقابلة",
+  "kindDesc_interviewScheduled": "عندما يحدد أحد مقابلة تجريها أنت",
+  "kind_interviewReminder": "تذكير بالمقابلات",
+  "kindDesc_interviewReminder": "قبل موعد مقابلة تجريها بوقت قصير",
+  "kind_whatsappReply": "ردود واتساب",
+  "kindDesc_whatsappReply": "عندما يرد مرشح على واتساب الشركة",
+  "kind_newEmail": "رسائل البريد الجديدة",
+  "kindDesc_newEmail": "عند وصول بريد إلى صندوق بريد الشركة",
+  "kind_newInquiry": "طلبات الدعم",
+  "kindDesc_newInquiry": "عندما يرسل أحد نموذج التواصل أو الدعم",
+  "settings": "الإعدادات"
 }
