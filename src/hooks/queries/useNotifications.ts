@@ -12,11 +12,17 @@ export const notificationKeys = {
 // (also on tab focus and when a desktop notification arrives).
 const POLL_MS = 45_000;
 
+// Notification writes don't touch applicants: no applicants-table refetch.
+const meta = { skipApplicantsTable: true };
+
 export function useNotificationList(params: NotificationListParams, enabled = true) {
   return useQuery({
     queryKey: notificationKeys.list(params),
     queryFn: () => notificationsService.list(params),
     placeholderData: keepPreviousData,
+    // Always current when shown (the app's default keeps data 5 minutes).
+    staleTime: 0,
+    refetchOnMount: true,
     refetchOnWindowFocus: true,
     enabled,
   });
@@ -27,6 +33,8 @@ export function useUnreadNotificationCount() {
     queryKey: notificationKeys.unread,
     queryFn: notificationsService.unreadCount,
     refetchInterval: POLL_MS,
+    staleTime: 0,
+    refetchOnMount: true,
     refetchOnWindowFocus: true,
     // A failed check just waits for the next one.
     retry: false,
@@ -37,6 +45,7 @@ export function useMarkNotificationRead() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => notificationsService.markRead(id),
+    meta,
     onSuccess: () => qc.invalidateQueries({ queryKey: notificationKeys.all }),
   });
 }
@@ -45,12 +54,13 @@ export function useMarkAllNotificationsRead() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => notificationsService.markAllRead(),
+    meta,
     onSuccess: () => qc.invalidateQueries({ queryKey: notificationKeys.all }),
   });
 }
 
 export function useNotificationPreferences() {
-  return useQuery({ queryKey: notificationKeys.preferences, queryFn: notificationsService.preferences });
+  return useQuery({ queryKey: notificationKeys.preferences, queryFn: notificationsService.preferences, staleTime: 0, refetchOnMount: true });
 }
 
 // Flips one kind right away in the screen; puts it back if saving fails.
@@ -58,6 +68,7 @@ export function useSetNotificationPreference() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ kind, enabled }: { kind: string; enabled: boolean }) => notificationsService.setPreferences({ [kind]: enabled }),
+    meta,
     onMutate: async ({ kind, enabled }) => {
       await qc.cancelQueries({ queryKey: notificationKeys.preferences });
       const before = qc.getQueryData<NotificationPreferences>(notificationKeys.preferences);

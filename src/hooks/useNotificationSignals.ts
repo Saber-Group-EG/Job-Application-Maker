@@ -19,6 +19,11 @@ export function useNotificationSignals() {
   const unread = useUnreadNotificationCount().data ?? 0;
   const markRead = useMarkNotificationRead();
 
+  // A new count from the poll: lists shown or cached are refreshed too.
+  useEffect(() => {
+    qc.invalidateQueries({ queryKey: ['notifications', 'list'] });
+  }, [unread, qc]);
+
   // "(3) Page title": re-applied whenever a page sets its own title.
   useEffect(() => {
     const label = unread > 99 ? '99+' : String(unread);

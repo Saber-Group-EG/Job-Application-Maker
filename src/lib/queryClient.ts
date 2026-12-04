@@ -7,7 +7,9 @@ export const queryClient: QueryClient = new QueryClient({
   // if the table is on screen, and the server re-reads just what changed).
   mutationCache: new MutationCache({
     onSuccess: (_data, _variables, _context, mutation) => {
-      queryClient.invalidateQueries({ queryKey: ["applicants", "table"] });
+      // Mutations that can't change applicants (e.g. marking a notification
+      // read) opt out with meta: { skipApplicantsTable: true }.
+      if (!mutation.meta?.skipApplicantsTable) queryClient.invalidateQueries({ queryKey: ["applicants", "table"] });
       // Lists edited in another tab (opened from a "Manage" link) reload there.
       broadcastInvalidate(syncTabsOf(mutation.meta));
     },

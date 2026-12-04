@@ -79,6 +79,11 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (!id) return;
+          // Vite's lazy-loading helper (and Rollup's CommonJS helpers) get a
+          // chunk of their own. Left alone, Rollup put the preload helper in
+          // vendor.jspdf, so every first visit downloaded jsPDF and its
+          // compression libraries (~450 kB) just to lazy-load a page.
+          if (id.includes('vite/preload-helper') || id.includes('commonjsHelpers')) return 'vite-helpers';
           if (id.includes('node_modules')) {
             const parts = id.toString().split('node_modules/')[1].split('/');
             // Handle scoped packages
