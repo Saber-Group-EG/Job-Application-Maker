@@ -4,7 +4,6 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { store } from './store/store';
 import { queryClient } from './lib/queryClient';
 import './index.css';
-import 'swiper/swiper-bundle.css';
 import 'flatpickr/dist/flatpickr.css';
 import App from './router/Router.tsx';
 import { AppWrapper } from './components/common/PageMeta.tsx';

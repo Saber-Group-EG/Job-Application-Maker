@@ -30,7 +30,7 @@ export default function NotificationPreferences() {
             <div key={i} className="h-10 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800" />
           ))}
         </div>
-      ) : isError || !data ? (
+      ) : isError || !Array.isArray(data?.kinds) ? (
         <p className="text-sm text-slate-500">
           {t('somethingWentWrong', 'common')}{' '}
           <button type="button" className="font-medium text-brand-600 hover:underline" onClick={() => refetch()}>

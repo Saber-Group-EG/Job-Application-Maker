@@ -59,7 +59,7 @@ export const notificationsService = {
 
   // Which kinds the user wants (same on the app, web and desktop).
   preferences: () =>
-    call<{ data: NotificationPreferences }>(() => axios.get('/notifications/preferences')).then((r) => r.data),
+    call<{ data: NotificationPreferences }>(() => axios.get('/notifications/preferences')).then((r) => ({ kinds: r.data?.kinds ?? [] })),
   setPreferences: (kinds: Record<string, boolean>) =>
     call<{ data: NotificationPreferences }>(() => axios.put('/notifications/preferences', { kinds })).then((r) => r.data),
 
