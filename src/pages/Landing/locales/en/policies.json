@@ -24,7 +24,7 @@
       },
       {
         "title": "Mobile App",
-        "content": "The SG Hiring mobile app for iOS and Android uses the same account and data as the website. On your device it stores only your sign-in session (in the device's secure storage) and your language and appearance choices. It asks for the microphone only when you start recording an interview, for the camera and photos only when you choose a company logo, and for notifications so it can alert you about new applicants, interviews, emails and support requests. For notifications we keep a push token for your device and its language; signing out removes it. The app shows no ads, does not track you across other apps or websites, and does not collect your location."
+        "content": "The SG Hiring mobile app for iOS and Android uses the same account and data as the website. On your device it stores only your sign-in session (in the device's secure storage) and your language and appearance choices. It asks for the microphone only when you start recording an interview, for the camera and photos only when you choose a company logo, and for notifications so it can alert you about new applicants, interviews, emails and support requests. For notifications we keep a push token for your device and its language; signing out removes it. The app shows no ads, does not track you across other apps or websites, and does not collect your location. When our platforms or the app run into an error, Sentry receives an error report (what went wrong, the app or browser version and the device type, but not your name, email or applicant data) so we can fix it."
       },
       {
         "title": "Applicant (Candidate) Data",
@@ -36,7 +36,7 @@
       },
       {
         "title": "Data Sharing & Disclosure",
-        "content": "We share data only with service providers that help us run the platforms, strictly for that purpose: Render (application hosting), our database provider, Cloudflare (file storage), Resend and Google (email, including Gmail inboxes a company connects), Meta (WhatsApp Business messages a company sends or receives), Expo, Apple and Google (push notifications), OpenAI and Anthropic (transcription and AI features), and Paymob (payments). We may also disclose your information if required by applicable law, court order, or governmental authority, or to protect our legal rights and the security of our platforms."
+        "content": "We share data only with service providers that help us run the platforms, strictly for that purpose: Render (application hosting), our database provider, Cloudflare (file storage), Resend and Google (email, including Gmail inboxes a company connects), Meta (WhatsApp Business messages a company sends or receives), Expo, Apple and Google (push notifications), OpenAI and Anthropic (transcription and AI features), Sentry (error reports), and Paymob (payments). We may also disclose your information if required by applicable law, court order, or governmental authority, or to protect our legal rights and the security of our platforms."
       },
       {
         "title": "Data Security",
