@@ -937,7 +937,7 @@ span.flatpickr-weekday,
 }
 
 
-/* Rich text editor (react-quill) */
+/* Rich text editor (react-quill-new, Quill 2) */
 .rich-text-editor .ql-toolbar {
   border-top: none;
   border-left: none;
