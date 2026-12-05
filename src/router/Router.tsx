@@ -32,6 +32,7 @@ const NotFound = lazy(() => import('../pages/OtherPage/NotFound'));
 const AppLayout = lazy(() => import('../layout/AppLayout'));
 const Home = lazy(() => import('../pages/Dashboard/Home'));
 const NotificationsPage = lazy(() => import('../pages/Notifications/NotificationsPage'));
+const InterviewsPage = lazy(() => import('../pages/Interviews/InterviewsPage'));
 const Reports = lazy(() => import('../pages/Reports/Reports'));
 
 // Recruiting
@@ -227,6 +228,7 @@ export default function App() {
               <Route path={paths.dashboard.home} element={<Home />} />
               <Route path={paths.reports} element={<Reports />} />
               <Route path={paths.notifications} element={<NotificationsPage />} />
+              <Route path={paths.interviews} element={<InterviewsPage />} />
 
               {/* Recruiting */}
               <Route path={paths.recruiting.root} element={<CreateCompany />} />

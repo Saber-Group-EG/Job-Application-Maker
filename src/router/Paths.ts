@@ -92,6 +92,8 @@ export const paths = {
 
   notifications: '/notifications',
 
+  interviews: '/interviews',
+
   inquiries: {
     root: '/inquiries',
     preview: (id: string) => `/inquiries/${id}`,

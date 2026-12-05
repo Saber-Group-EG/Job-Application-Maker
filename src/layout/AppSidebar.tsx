@@ -157,6 +157,11 @@ const AppSidebar: React.FC = () => {
           show: can('Applicant Management', 'read'),
         },
         {
+          name: 'Interviews',
+          tKey: 'interviews',
+          path: '/interviews',
+        },
+        {
           name: 'Manage my pages',
           tKey: 'manageShort',
           path: '/applicants/my-pages',

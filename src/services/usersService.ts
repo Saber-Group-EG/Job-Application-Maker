@@ -231,6 +231,8 @@ class UsersService extends BaseService {
     direction?: 'future' | 'past';
     status?: string;
     company?: string;
+    from?: string;
+    to?: string;
     page?: number;
     limit?: number;
   }): Promise<any> {

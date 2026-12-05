@@ -23,6 +23,8 @@ interface UseMyInterviewsParams {
   direction?: 'future' | 'past';
   status?: string;
   company?: string;
+  from?: string;
+  to?: string;
   page?: number;
   limit?: number;
   enabled?: boolean;
@@ -402,11 +404,11 @@ export function useDeleteSavedQuestionGroup() {
 
 // ===== My Interviews =====
 export function useMyInterviews(params: UseMyInterviewsParams = {}) {
-  const { direction = 'future', status, company, page = 1, limit = 20, enabled = true } = params;
+  const { direction = 'future', status, company, from, to, page = 1, limit = 20, enabled = true } = params;
 
   return useQuery({
-    queryKey: myInterviewsKeys.list({ direction, status, company, page, limit }),
-    queryFn: () => usersService.getMyInterviews({ direction, status, company, page, limit }),
+    queryKey: myInterviewsKeys.list({ direction, status, company, from, to, page, limit }),
+    queryFn: () => usersService.getMyInterviews({ direction, status, company, from, to, page, limit }),
     staleTime: 2 * 60 * 1000,
     enabled,
   });

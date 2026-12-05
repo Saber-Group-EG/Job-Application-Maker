@@ -92,7 +92,9 @@ function formatDate(dateStr: string | undefined, locale: string) {
     dayName:  d.toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'short' }),
     day:      d.getDate(),
     month:    d.toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US', { month: 'short' }),
-    time:     d.toLocaleTimeString(locale === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }),
+    // Local time: interviews are saved as real instants (ApplicantDetails), so
+    // showing them in UTC put every time hours off (2-3 h in Egypt).
+    time:     d.toLocaleTimeString(locale === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
     full:     d.toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
   };
 }
@@ -258,6 +260,7 @@ function PastRow({ interview, t, locale, showPeople }: { interview: InterviewLik
 
 export default function InterviewScheduleWidget({ companyId }: { companyId?: string | null }) {
   const { t, dir, locale } = useLocale();
+  const navigate = useNavigate();
   const { selectedCompanyId } = useCompanyFilter();
   const [tab, setTab] = useState<'mine' | 'company'>('mine');
   const [direction, setDirection] = useState<'future' | 'past'>('future');
@@ -372,6 +375,7 @@ export default function InterviewScheduleWidget({ companyId }: { companyId?: str
           </div>
         </div>
 
+        <div className="flex items-center gap-2 flex-wrap">
         {/* Toggle */}
         <div className="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 p-1">
           {(['future', 'past'] as const).map((d) => (
@@ -387,6 +391,14 @@ export default function InterviewScheduleWidget({ companyId }: { companyId?: str
               {d === 'future' ? t('upcoming', 'interview') : t('past', 'interview')}
             </button>
           ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate(paths.interviews)}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition hover:bg-brand-600"
+        >
+          {t('manageAll', 'interview')}
+        </button>
         </div>
       </div>
 
