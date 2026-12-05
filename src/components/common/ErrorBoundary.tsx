@@ -2,6 +2,7 @@ import { Component, type ReactNode } from 'react';
 import { AlertTriangle, Home, RefreshCw, Sparkles } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { Button } from '../ui/kit';
+import { reportError } from '../../lib/crashReporting';
 
 // After a deploy, a tab opened before it asks for page files that no longer
 // exist. That isn't a bug the user can do anything about: reload once to
@@ -50,6 +51,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error) {
     if (isNewVersionError(error)) reloadOnceForNewVersion();
+    else reportError(error);
   }
 
   componentDidUpdate(prev: Props) {

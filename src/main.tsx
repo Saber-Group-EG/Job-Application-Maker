@@ -13,6 +13,9 @@ import { LocaleProvider } from './context/LocaleContext.tsx';
 import { ErrorBoundary, reloadOnceForNewVersion } from './components/common/ErrorBoundary.tsx';
 import { UndoProvider } from './context/UndoContext.tsx';
 import { pruneFormDrafts } from './hooks/formDraftStorage.ts';
+import { initCrashReporting } from './lib/crashReporting.ts';
+
+initCrashReporting();
 
 pruneFormDrafts();
 
