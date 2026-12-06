@@ -135,7 +135,9 @@ export default function Home() {
     update();
     const id = setInterval(update, 30 * 1000);
     return () => clearInterval(id);
-  }, [lastRefetch]);
+    // t/locale: re-word it when the language changes (or its strings load),
+    // or "now" stayed in English on the Arabic dashboard.
+  }, [lastRefetch, t, locale]);
 
   const handleStatusCardClick = (statusName: string) => {
     const params = new URLSearchParams();
