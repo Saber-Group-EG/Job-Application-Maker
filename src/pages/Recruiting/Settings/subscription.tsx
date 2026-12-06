@@ -50,6 +50,7 @@ import {
 } from '../../../hooks/queries/useCompanies';
 import Swal from '../../../utils/swal';
 import { useCompanyFilter } from '../../../context/CompanyFilterContext';
+import { CompanyPickerState, useCompanyFromUrl } from '../../../components/common/CompanyPicker';
 import { requestsToCredits } from '../../../utils/credits';
 import type {
   SubscriptionCard,
@@ -136,8 +137,15 @@ export default function SubscriptionPage() {
   const canEdit = hasPermission('Billing Management', 'write');
   const navigate = useNavigate();
   const { data: companies = [] } = useCompanies();
-  const { selectedCompanyId } = useCompanyFilter();
-  const companyId = selectedCompanyId ?? (companies as CompanyShape[])[0]?._id;
+  const { companyOptions } = useCompanyFilter();
+  // The header's company (kept in ?company=). With "All Companies" the page
+  // used to fall back to whichever company came first; now the admin picks.
+  const companyId = useCompanyFromUrl() ?? '';
+  const company = (companies as CompanyShape[]).find((c) => c._id === companyId);
+  const companyName =
+    typeof company?.name === 'string'
+      ? company.name
+      : (locale === 'ar' ? company?.name?.ar || company?.name?.en : company?.name?.en || company?.name?.ar) || '';
 
   const { data, isLoading, isError } = useSubscription(companyId ?? '');
   const { data: topUpPacks = [] } = useTopUpPacks();
@@ -177,9 +185,13 @@ export default function SubscriptionPage() {
   if (!companyId) {
     return (
       <PageShell title={pageTitle}>
-        <Card>
-          <EmptyState icon={<CreditCard className="size-6" />} title={t('subscription.noCompany', 'settings')} />
-        </Card>
+        {companyOptions.length > 0 ? (
+          <CompanyPickerState icon={<CreditCard className="size-6" />} />
+        ) : (
+          <Card>
+            <EmptyState icon={<CreditCard className="size-6" />} title={t('subscription.noCompany', 'settings')} />
+          </Card>
+        )}
       </PageShell>
     );
   }
@@ -193,6 +205,21 @@ export default function SubscriptionPage() {
             className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white motion-reduce:animate-none dark:border-slate-800 dark:bg-slate-900"
           />
         ))}
+      </PageShell>
+    );
+  }
+
+  // No subscription record: the company predates billing and is exempt.
+  if (!isError && !data) {
+    return (
+      <PageShell title={pageTitle}>
+        <Card>
+          <EmptyState
+            icon={<CreditCard className="size-6" />}
+            title={t('subscription.exemptTitle', 'settings')}
+            text={t('subscription.exemptText', 'settings', { company: companyName })}
+          />
+        </Card>
       </PageShell>
     );
   }

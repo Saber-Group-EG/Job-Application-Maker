@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useCompanyFilter } from '../../../context/CompanyFilterContext';
+import { CompanyPickerState, useCompanyFromUrl } from '../../../components/common/CompanyPicker';
 import Swal from '../../../utils/swal';
 import { useAuth } from "../../../context/AuthContext";
 import { useLocale } from "../../../context/LocaleContext";
@@ -34,7 +34,7 @@ type Props = {
 };
 
 export default function CompanySettingsPage({ companyId: _companyId, onSaved, onChange }: Props) {
-  const { selectedCompanyId } = useCompanyFilter();
+  const selectedCompanyId = useCompanyFromUrl();
 
   const { data: companiesData } = useCompanies();
   // A `= []` default is a new array every render while data is loading,
@@ -148,6 +148,15 @@ export default function CompanySettingsPage({ companyId: _companyId, onSaved, on
             text={t('restrictedProtocolDesc', 'companies')}
           />
         </Card>
+      </PageShell>
+    );
+  }
+
+  if (!selectedCompanyId) {
+    return (
+      <PageShell title={t('companyCommSettings', 'companies')} subtitle={t('companyCommSettingsDesc', 'companies')}>
+        <PageMeta title={t('settingsPageTitle', 'companies')} description={t('settingsPageDesc', 'companies')} />
+        <CompanyPickerState icon={<Mail className="size-6" />} />
       </PageShell>
     );
   }

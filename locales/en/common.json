@@ -472,5 +472,8 @@
   "verify": "Verify",
   "send2FACodesBy": "Send two-factor codes by",
   "whatsAppCodeRecent": "A code was sent less than a minute ago. Use that code, or wait a moment and press Resend.",
-  "phoneCountry": "Country code"
+  "phoneCountry": "Country code",
+  "pickCompanyTitle": "Choose a company",
+  "pickCompanyText": "You're viewing all companies. This page holds one company's settings, so pick the company to work on.",
+  "pickCompanyLabel": "Company"
 }

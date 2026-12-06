@@ -490,5 +490,7 @@
   "statusSettings.addReason": "Add reason",
   "statusSettings.reasonsDone": "Done",
   "aiFeatures.jobPostWriter.title": "AI Job Post Writer",
-  "aiFeatures.jobPostWriter.desc": "Write ready-to-post job ads for LinkedIn, Facebook, Instagram, WhatsApp, X and Telegram from the job details, in English or Arabic."
+  "aiFeatures.jobPostWriter.desc": "Write ready-to-post job ads for LinkedIn, Facebook, Instagram, WhatsApp, X and Telegram from the job details, in English or Arabic.",
+  "subscription.exemptTitle": "No subscription – exempt",
+  "subscription.exemptText": "{company} was set up before billing existed, so it isn't billed. Nothing to pay and no usage limits apply."
 }

@@ -488,5 +488,7 @@
   "statusSettings.addReason": "إضافة سبب",
   "statusSettings.reasonsDone": "تم",
   "aiFeatures.jobPostWriter.title": "كاتب منشورات الوظائف بالذكاء الاصطناعي",
-  "aiFeatures.jobPostWriter.desc": "اكتب إعلانات وظائف جاهزة للنشر على لينكدإن وفيسبوك وإنستجرام وواتساب وX وتيليجرام من تفاصيل الوظيفة، بالعربية أو الإنجليزية."
+  "aiFeatures.jobPostWriter.desc": "اكتب إعلانات وظائف جاهزة للنشر على لينكدإن وفيسبوك وإنستجرام وواتساب وX وتيليجرام من تفاصيل الوظيفة، بالعربية أو الإنجليزية.",
+  "subscription.exemptTitle": "لا يوجد اشتراك – معفاة",
+  "subscription.exemptText": "تم إنشاء {company} قبل تفعيل نظام الفوترة، لذلك لا تُحتسب عليها رسوم ولا تنطبق عليها حدود استخدام."
 }
