@@ -5,6 +5,7 @@ import { getQuestionId } from '../utils/interviewUtils';
 import { useLocale } from '../../../../../../context/LocaleContext';
 import type { FieldSaveStatus } from '../hooks/useInterviewActions';
 import QuestionEvaluation from './QuestionEvaluation';
+import { rangeFill } from '../../../../../../utils/rangeFill';
 
 export type QuestionRowProps = {
   question: InterviewAnswer;
@@ -27,7 +28,7 @@ export const QuestionRow = ({
   onChange,
   onDelete,
 }: QuestionRowProps) => {
-  const { t } = useLocale();
+  const { t, dir } = useLocale();
   const qId = getQuestionId(question);
   const answerType = String(question?.answerType || 'text');
   const score = Number(question?.score || 0);
@@ -317,7 +318,7 @@ export const QuestionRow = ({
             onPointerUp={() => setIsDragging(false)}
             onPointerLeave={() => setIsDragging(false)}
             style={{
-              background: `linear-gradient(to right, #3b82f6 ${displayPct}%, #e5e7eb ${displayPct}%)`,
+              background: rangeFill(displayPct, dir),
             }}
             className="w-full h-1.5 bg-gray-200 rounded-lg cursor-pointer accent-blue-600 disabled:opacity-60 disabled:cursor-not-allowed"
           />

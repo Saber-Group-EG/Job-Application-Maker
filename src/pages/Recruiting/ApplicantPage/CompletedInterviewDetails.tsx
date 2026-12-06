@@ -37,6 +37,7 @@ import { InterviewAiReviewCard } from './components/InterviewData/components/Int
 import {
   formatDate,
 } from './components/history/historyUtils';
+import { rangeFill } from '../../../utils/rangeFill';
 
 type CompletedInterview = Interview & { id?: string };
 
@@ -128,7 +129,7 @@ const QuestionDisplay: React.FC<{
   onChange?: (updated: InterviewAnswer) => void;
   fullTags?: string[];
 }> = ({ question, index, editable, onChange, fullTags }) => {
-  const { t } = useLocale();
+  const { t, dir } = useLocale();
   const score = Number(question?.score || 0);
   const achieved = Number(question?.achievedScore || 0);
   const percentage = score > 0 ? Math.round((achieved / score) * 100) : 0;
@@ -449,7 +450,7 @@ const QuestionDisplay: React.FC<{
               handleChange('achievedScore', newAchieved);
             }}
             style={{
-              background: `linear-gradient(to right, #3b82f6 ${percentage}%, #e5e7eb ${percentage}%)`,
+              background: rangeFill(percentage, dir),
             }}
             className="w-full h-1.5 bg-gray-200 rounded-lg cursor-pointer accent-blue-600"
           />

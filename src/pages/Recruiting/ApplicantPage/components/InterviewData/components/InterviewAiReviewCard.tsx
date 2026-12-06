@@ -15,6 +15,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import type { InterviewAnswer } from '../../../../../../types/applicants';
 import type { ApplyOverrides, ExtraQuestion, ReviewItem } from '../../../../../../types/interviewRecording';
+import { rangeFill } from '../../../../../../utils/rangeFill';
 
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
@@ -67,6 +68,7 @@ const ScoreSlider = ({
   onChange: (score: number | undefined) => void;
   label: string;
 }) => {
+  const { dir } = useLocale();
   const current = value === '' ? 0 : Number(value);
   const pct = max > 0 ? Math.round((current / max) * 100) : 0;
   return (
@@ -80,7 +82,7 @@ const ScoreSlider = ({
         value={current}
         disabled={disabled}
         onChange={(e) => onChange(clampScore(e.target.value, max))}
-        style={{ background: `linear-gradient(to right, #3b82f6 ${pct}%, #e5e7eb ${pct}%)` }}
+        style={{ background: rangeFill(pct, dir) }}
         className="h-1.5 w-full cursor-pointer rounded-lg accent-blue-600 disabled:cursor-not-allowed"
       />
       <span className="shrink-0 font-semibold tabular-nums text-gray-800">
