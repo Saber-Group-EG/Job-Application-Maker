@@ -8,7 +8,6 @@ import {
     Mail,
     Search,
     Inbox,
-    Star,
     Filter,
     CheckCircle2,
     AlertCircle,
@@ -49,7 +48,8 @@ import type { MailDirection, MailListParams, MailRecord, MailStatusKey } from '.
 
 type TFn = (key: string, ns?: string, params?: Record<string, string | number>) => string;
 
-type Folder = 'all' | 'inbound' | 'outbound' | 'unassigned' | 'marked';
+// No 'marked' folder: it was opened + clicked mail, which the Opened chip shows.
+type Folder = 'all' | 'inbound' | 'outbound' | 'unassigned';
 
 type MailEventType = 'queued' | 'provider_accepted' | 'delivered' | 'open' | 'click' | 'bounce' | 'complaint' | 'received';
 
@@ -283,7 +283,6 @@ const FOLDER_PARAMS: Record<Folder, Partial<MailListParams>> = {
     inbound: { direction: 'inbound' },
     outbound: { direction: 'outbound' },
     unassigned: { unassigned: true },
-    marked: { marked: true },
 };
 
 export default function MailPreview() {
@@ -303,7 +302,7 @@ export default function MailPreview() {
     // ?folder=unassigned (etc.) opens a folder directly, e.g. from the homepage.
     const [folder, setFolder] = useState<Folder>(() => {
         const q = new URLSearchParams(window.location.search).get('folder');
-        return (['all', 'inbound', 'outbound', 'unassigned', 'marked'] as const).includes(q as Folder) ? (q as Folder) : 'all';
+        return (['all', 'inbound', 'outbound', 'unassigned'] as const).includes(q as Folder) ? (q as Folder) : 'all';
     });
     const [statusFilter, setStatusFilter] = useState<Set<MailStatusKey>>(new Set());
     const [searchTerm, setSearchTerm] = useState('');
@@ -472,7 +471,6 @@ export default function MailPreview() {
                                 <SidebarNavItem icon={Reply} label={t('sidebarReceived', 'mailPreview')} count={counts?.inbound} loading={isCountsLoading} active={folder === 'inbound'} onClick={() => selectFolder('inbound')} />
                                 <SidebarNavItem icon={UserX} label={t('sidebarUnassigned', 'mailPreview')} count={counts?.unassigned} loading={isCountsLoading} active={folder === 'unassigned'} onClick={() => selectFolder('unassigned')} />
                                 <SidebarNavItem icon={Send} label={t('sidebarSent', 'mailPreview')} count={counts?.outbound} loading={isCountsLoading} active={folder === 'outbound'} onClick={() => selectFolder('outbound')} />
-                                <SidebarNavItem icon={Star} label={t('sidebarMarked', 'mailPreview')} count={counts?.marked} loading={isCountsLoading} active={folder === 'marked'} onClick={() => selectFolder('marked')} />
                             </div>
                         </div>
                     </aside>
@@ -481,7 +479,7 @@ export default function MailPreview() {
                     <div className="flex min-w-0 flex-1 flex-col">
                         {/* Folders on small screens */}
                         <div className="flex gap-2 overflow-x-auto border-b border-slate-200 bg-white px-4 py-2 no-scrollbar dark:border-slate-800 dark:bg-slate-900 lg:hidden" role="tablist">
-                            {(['all', 'inbound', 'unassigned', 'outbound', 'marked'] as Folder[]).map((f) => (
+                            {(['all', 'inbound', 'unassigned', 'outbound'] as Folder[]).map((f) => (
                                 <button
                                     key={f}
                                     role="tab"
@@ -489,7 +487,7 @@ export default function MailPreview() {
                                     onClick={() => selectFolder(f)}
                                     className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium ${folder === f ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}
                                 >
-                                    {t({ all: 'sidebarInbox', inbound: 'sidebarReceived', unassigned: 'sidebarUnassigned', outbound: 'sidebarSent', marked: 'sidebarMarked' }[f], 'mailPreview')}
+                                    {t({ all: 'sidebarInbox', inbound: 'sidebarReceived', unassigned: 'sidebarUnassigned', outbound: 'sidebarSent' }[f], 'mailPreview')}
                                 </button>
                             ))}
                         </div>
@@ -506,6 +504,8 @@ export default function MailPreview() {
                                         {STATUS_OPTIONS.map((opt) => {
                                             const count = counts?.status?.[opt.key] ?? 0;
                                             const isOn = statusFilter.has(opt.key);
+                                            // A bucket with nothing in it is noise; keep it only while it's switched on.
+                                            if (count === 0 && !isOn) return null;
                                             return (
                                                 <button
                                                     key={opt.key}
