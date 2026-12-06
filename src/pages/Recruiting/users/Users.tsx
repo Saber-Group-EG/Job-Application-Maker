@@ -415,7 +415,12 @@ export default function Users() {
                     </div>
                     <div className="flex items-center gap-2">
                       <Building2 className="size-4 shrink-0 text-slate-400" />
-                      <span className="truncate">{t('companiesCount', 'users', { count: user.companies?.length || 0 })}</span>
+                      <span className="truncate">
+                        {/* A Super Admin sees every company without being a member of any. */}
+                        {String(roleNameOf(user)).trim().toLowerCase() === 'super admin'
+                          ? t('companiesAll', 'users')
+                          : t('companiesCount', 'users', { count: user.companies?.length || 0 })}
+                      </span>
                     </div>
                   </div>
 

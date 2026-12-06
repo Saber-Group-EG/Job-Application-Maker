@@ -218,7 +218,12 @@ export default function PreviewUser() {
       <Card>
         <CardToolbar>
           <SectionTitle icon={<Building2 className="size-4" />}>{t('previewCompanySection', 'users')}</SectionTitle>
-          <span className="text-sm text-slate-500 dark:text-slate-400">{t('companiesCount', 'users', { count: userCompanies.length })}</span>
+          <span className="text-sm text-slate-500 dark:text-slate-400">
+            {/* A Super Admin sees every company without being a member of any. */}
+            {String(roleName).trim().toLowerCase() === 'super admin'
+              ? t('companiesAll', 'users')
+              : t('companiesCount', 'users', { count: userCompanies.length })}
+          </span>
         </CardToolbar>
         {userCompanies.length === 0 ? (
           <EmptyState icon={<Building2 className="size-6" />} title={t('previewNoOrganizationalTies', 'users')} />

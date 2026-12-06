@@ -106,5 +106,8 @@
   "featureCvParse": "CV Parser",
   "featureInterviewReview": "Interview Recording & AI Review",
   "featureReportBuilder": "AI Report Builder",
-  "featureJobPostWriter": "AI job post writer"
+  "featureJobPostWriter": "AI job post writer",
+  "statusExempt": "Exempt",
+  "noPlan": "No plan",
+  "notLimited": "Not limited"
 }

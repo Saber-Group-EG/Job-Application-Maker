@@ -106,5 +106,8 @@
   "featureCvParse": "محلل السيرة الذاتية",
   "featureInterviewReview": "تسجيل المقابلات ومراجعتها بالذكاء الاصطناعي",
   "featureReportBuilder": "منشئ التقارير بالذكاء الاصطناعي",
-  "featureJobPostWriter": "كتابة منشورات الوظائف بالذكاء الاصطناعي"
+  "featureJobPostWriter": "كتابة منشورات الوظائف بالذكاء الاصطناعي",
+  "statusExempt": "معفاة",
+  "noPlan": "بدون خطة",
+  "notLimited": "غير محدود"
 }

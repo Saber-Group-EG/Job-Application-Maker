@@ -199,5 +199,6 @@
   "editCompanyAccessHint": "الشركات التي يعمل بها هذا المستخدم، مع إمكانية حصره في أقسام معينة.",
   "editAddCompanyButton": "إضافة",
   "editDepartmentHint": "اترك الكل دون تحديد لمنح الوصول لجميع الأقسام.",
-  "editRemoveCompany": "إزالة {name}"
+  "editRemoveCompany": "إزالة {name}",
+  "companiesAll": "الشركات: الكل"
 }

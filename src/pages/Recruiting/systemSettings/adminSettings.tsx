@@ -32,6 +32,7 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   suspended: 'red',
   expired: 'red',
   cancelled: 'slate',
+  exempt: 'blue',
 };
 
 const STATUS_LABEL_KEY: Record<string, string> = {
@@ -40,6 +41,7 @@ const STATUS_LABEL_KEY: Record<string, string> = {
   suspended: 'statusSuspended',
   expired: 'statusExpired',
   cancelled: 'statusCancelled',
+  exempt: 'statusExempt',
 };
 
 function UsageBar({ used, limit }: { used: number; limit: number }) {
@@ -79,8 +81,12 @@ export default function AdminUsagePage() {
   const rows: CompanyUsageRow[] = data?.data ?? [];
   const hasNext = rows.length === PAGE_SIZE;
 
-  const companyName = (row: CompanyUsageRow) =>
-    locale === 'ar' ? row.companyName.ar || row.companyName.en : row.companyName.en || row.companyName.ar;
+  // Older companies store the name as a plain string, not { en, ar }.
+  const companyName = (row: CompanyUsageRow) => {
+    const n = row.companyName;
+    if (typeof n === 'string') return n;
+    return (locale === 'ar' ? n?.ar || n?.en : n?.en || n?.ar) || '';
+  };
 
   return (
     <PageShell title={t('adminPageTitle', 'systemSettings')} subtitle={t('adminPageSubtitle', 'systemSettings')}>
@@ -133,20 +139,24 @@ export default function AdminUsagePage() {
                             <img src={row.companyLogo} alt="" className="size-7 rounded-full object-cover" />
                           ) : (
                             <span className="flex size-7 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">
-                              {row.companyName.en.charAt(0)}
+                              {name.charAt(0)}
                             </span>
                           )}
                           {name}
                         </button>
                       </Td>
-                      <Td>{row.planName}</Td>
+                      <Td>{row.planName ?? <span className="text-slate-400">{t('noPlan', 'systemSettings')}</span>}</Td>
                       <Td>
                         <Badge tone={STATUS_TONE[row.subscriptionStatus] ?? 'slate'}>
                           {labelKey ? t(labelKey, 'systemSettings') : row.subscriptionStatus}
                         </Badge>
                       </Td>
                       <Td>
-                        <UsageBar used={row.requestQuota.used} limit={row.requestQuota.limit} />
+                        {row.requestQuota.limit === null ? (
+                          <span className="text-xs text-slate-500 dark:text-slate-400">{t('notLimited', 'systemSettings')}</span>
+                        ) : (
+                          <UsageBar used={row.requestQuota.used} limit={row.requestQuota.limit} />
+                        )}
                       </Td>
                       <Td>
                         <UsageBar used={row.aiCredits.used} limit={row.aiCredits.limit} />

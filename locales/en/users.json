@@ -199,5 +199,6 @@
   "editCompanyAccessHint": "Companies this user works in, optionally limited to certain departments.",
   "editAddCompanyButton": "Add",
   "editDepartmentHint": "Leave all unselected to give access to every department.",
-  "editRemoveCompany": "Remove {name}"
+  "editRemoveCompany": "Remove {name}",
+  "companiesAll": "Companies: all"
 }

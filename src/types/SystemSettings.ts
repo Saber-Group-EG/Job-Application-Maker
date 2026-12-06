@@ -73,11 +73,14 @@ export type UpdateRecommendedFieldRequest = {
 
 export interface CompanyUsageRow {
   companyId: string;
-  companyName: { en: string; ar: string };
+  companyName: { en: string; ar: string } | string;
   companyLogo: string | null;
-  planName: string;
+  /** null for a company with no subscription (exempt from billing). */
+  planName: string | null;
+  /** 'exempt' when the company has no subscription. */
   subscriptionStatus: string;
-  requestQuota: { used: number; limit: number };
+  /** limit is null when there's no plan to meter against. */
+  requestQuota: { used: number; limit: number | null };
   aiCredits: { used: number; limit: number };
   aiEnabled: boolean;
   featureToggles: Record<string, boolean>;
