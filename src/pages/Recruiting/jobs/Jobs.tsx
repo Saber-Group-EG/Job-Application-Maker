@@ -75,6 +75,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { queryClient } from '../../../lib/queryClient';
+import { countJobs } from '../../../utils/jobCounts';
 
 const getTranslation = (value: any, defaultValue = '', locale?: string): string => {
   const plain = toPlainString(value, locale);
@@ -98,8 +99,8 @@ const isJobExpired = (job: any): boolean => {
   if (!job?.registrationEnd) return false;
   const end = new Date(job.registrationEnd);
   if (Number.isNaN(end.getTime())) return false;
-  const endOfDay = end.getTime() + 24 * 60 * 60 * 1000 - 1;
-  return endOfDay < Date.now();
+  // The stored end is already the last instant of the closing day (Cairo).
+  return end.getTime() < Date.now();
 };
 
 const getJobOrderValue = (job: any): number => {
@@ -950,6 +951,11 @@ export default function Jobs() {
           )}
         </Card>
 
+        {jobsGroupedByCompany.length > 1 && (
+          <p className="text-xs text-slate-500 dark:text-slate-400" title={t('jobsCountsHint', 'jobs')}>
+            {t('jobsCountsAll', 'jobs', { ...countJobs(filteredJobs) })}
+          </p>
+        )}
         {filteredJobs.length === 0 ? null : viewMode === 'grid' ? (
           <DndContext
             sensors={sensors}
@@ -967,8 +973,8 @@ export default function Jobs() {
                       <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
                         {getTranslation(group.companyName, '', locale)}
                       </h2>
-                      <span className="text-xs text-slate-500 dark:text-slate-400">
-                        {t('jobsPositions', 'jobs', { count: group.jobs.length })}
+                      <span className="text-xs text-slate-500 dark:text-slate-400" title={t('jobsCountsHint', 'jobs')}>
+                        {t('jobsCounts', 'jobs', { ...countJobs(group.jobs) })}
                       </span>
                     </div>
 
@@ -1073,8 +1079,8 @@ export default function Jobs() {
                     <tr className="border-t border-slate-200 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-800/30">
                       <td colSpan={5} className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
                         {getTranslation(group.companyName, '', locale)}
-                        <span className="ms-2 font-normal text-slate-500 dark:text-slate-400">
-                          ({group.jobs.length})
+                        <span className="ms-2 font-normal text-slate-500 dark:text-slate-400" title={t('jobsCountsHint', 'jobs')}>
+                          {t('jobsCounts', 'jobs', { ...countJobs(group.jobs) })}
                         </span>
                       </td>
                     </tr>

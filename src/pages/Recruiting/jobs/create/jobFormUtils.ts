@@ -21,6 +21,7 @@ import type {
   LibraryGroupField,
   SubFieldDraft,
 } from './types';
+import { toHiringDay } from '../../../../utils/hiringDates';
 
 export const emptyJobForm = (companyId = ''): JobForm => ({
   companyId,
@@ -70,7 +71,8 @@ const enOf = (value: unknown): string =>
 const arOf = (value: unknown): string =>
   value && typeof value === 'object' ? ((value as { ar?: string }).ar ?? '') : '';
 
-const toDateInput = (date?: string) => (date ? new Date(date).toISOString().split('T')[0] : '');
+// The day in Cairo, not UTC: a window starting 00:00 Cairo is 22:00 UTC the day before.
+const toDateInput = (date?: string) => toHiringDay(date);
 
 export function normalizeEmploymentType(val: unknown): EmploymentType | undefined {
   if (!val) return undefined;

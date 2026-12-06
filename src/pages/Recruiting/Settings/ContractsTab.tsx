@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import {
   FileSignature,
   PlusCircle,
-  DollarSign,
+  Banknote,
   Calendar,
   Gift,
   FileText,
@@ -30,6 +30,7 @@ import {
   useUpdateContractSectionTemplates,
 } from '../../../hooks/queries/useCompanies';
 import type { SectionTemplate } from '../../../types/companies';
+import { formatAmount } from '../../../utils/money';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -76,8 +77,8 @@ function TemplateCard({
       badge={{ tone: CONTRACT_TYPE_TONES[contract.contractType] ?? 'slate', label: typeLabels[contract.contractType] ?? contract.contractType }}
       meta={[
         contract.salary.basic != null && {
-          icon: <DollarSign className="size-3.5" />,
-          label: `${contract.salary.basic.toLocaleString()} ${contract.salary.currency}`,
+          icon: <Banknote className="size-3.5" aria-hidden="true" />,
+          label: formatAmount(contract.salary.basic, contract.salary.currency, locale),
         },
         contract.probationPeriod != null && {
           icon: <Calendar className="size-3.5" />,

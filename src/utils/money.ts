@@ -21,3 +21,24 @@ export function parseMoneyToCents(input: string | number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.round(value * 100);
 }
+
+/**
+ * A whole-unit amount (salaries on offers and contracts are stored in units,
+ * not cents) in the record's own currency: "EGP 10,000", "١٠٬٠٠٠ ج.م.".
+ * An unknown currency code falls back to "10,000 XYZ" instead of throwing.
+ */
+export function formatAmount(amount: number, currency = 'EGP', locale: string = 'en') {
+  const tag = locale === 'ar' ? 'ar-EG' : 'en-EG';
+  const code = (currency || 'EGP').toUpperCase();
+  try {
+    return new Intl.NumberFormat(tag, {
+      style: 'currency',
+      currency: code,
+      currencyDisplay: 'code',
+      maximumFractionDigits: 2,
+      minimumFractionDigits: 0,
+    }).format(amount);
+  } catch {
+    return `${amount.toLocaleString(tag)} ${code}`;
+  }
+}

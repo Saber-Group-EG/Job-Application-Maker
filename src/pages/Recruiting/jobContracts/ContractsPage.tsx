@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   PlusCircle,
   FileSignature,
-  DollarSign,
+  Banknote,
   Copy,
   Trash2,
   CheckCircle2,
@@ -39,6 +39,7 @@ import {
   useJobContractStatusCounts,
   useDeleteJobContract,
 } from '../../../hooks/queries/useContracts';
+import { formatAmount } from '../../../utils/money';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -337,8 +338,8 @@ export default function JobContractsPage() {
                         <Badge tone={CONTRACT_TYPE_TONE[contract.contractType] ?? 'slate'}>{t(contractTypeKey(contract.contractType), 'modals')}</Badge>
                         {contract.salary.basic != null && (
                           <span className="inline-flex items-center gap-1 tabular-nums">
-                            <DollarSign className="size-3.5" />
-                            {contract.salary.basic.toLocaleString()} {contract.salary.currency}
+                            <Banknote className="size-3.5" aria-hidden="true" />
+                            {formatAmount(contract.salary.basic, contract.salary.currency, locale)}
                           </span>
                         )}
                         {contract.startDate && (

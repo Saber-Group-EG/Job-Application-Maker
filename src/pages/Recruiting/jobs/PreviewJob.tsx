@@ -43,6 +43,7 @@ import {
 import { toPlainString } from "../../../utils/strings";
 import { normalizeFieldConfig } from "../../../utils/jobUtils";
 import type { JobFieldConfig } from "../../../utils/jobUtils";
+import { formatHiringDate } from '../../../utils/hiringDates';
 
 // Helper to handle multilingual objects or strings and always return plain text
 const getTranslation = (value: any, defaultValue = "", locale?: string): string => {
@@ -219,11 +220,7 @@ export default function PreviewJob() {
 
   const formatDate = (dateString?: string) => {
     if (!dateString) return t('previewNa', 'jobs');
-    return new Date(dateString).toLocaleDateString(locale, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
+    return formatHiringDate(dateString, locale);
   };
 
   const formatEmploymentType = (val: any) => {

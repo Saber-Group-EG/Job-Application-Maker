@@ -369,5 +369,8 @@
   "promoteImageRemake": "Make again",
   "cjManageLibrary": "Manage",
   "cjSaveToMyFields": "Save to my saved fields for other jobs",
-  "cjInMyFields": "In your saved fields"
+  "cjInMyFields": "In your saved fields",
+  "jobsCounts": "{total} jobs · {active} active · {live} on careers page",
+  "jobsCountsAll": "All companies: {total} jobs · {active} active · {live} on careers page",
+  "jobsCountsHint": "Active jobs are switched on. Jobs on the careers page are active and inside their application dates."
 }

@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   PlusCircle,
   FileText,
-  DollarSign,
+  Banknote,
   Briefcase,
   Copy,
   Trash2,
@@ -38,6 +38,7 @@ import { OfferDetail } from './OfferDetail';
 import JobOffersTab from '../Settings/JobOffersTab';
 import { ResendModal } from './OffersActions';
 import { offerToContractDefaults } from '../../../utils/OfferToContract';
+import { formatAmount } from '../../../utils/money';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -375,8 +376,8 @@ export default function JobOffersPage() {
                         <Badge tone={WORK_TYPE_TONE[offer.workType] ?? 'slate'}>{t(workTypeKey(offer.workType), 'modals')}</Badge>
                         {offer.salary.basic != null && (
                           <span className="inline-flex items-center gap-1 tabular-nums">
-                            <DollarSign className="size-3.5" />
-                            {offer.salary.basic.toLocaleString()} {offer.salary.currency}
+                            <Banknote className="size-3.5" aria-hidden="true" />
+                            {formatAmount(offer.salary.basic, offer.salary.currency, locale)}
                           </span>
                         )}
                         {companies.length !== 1 && (

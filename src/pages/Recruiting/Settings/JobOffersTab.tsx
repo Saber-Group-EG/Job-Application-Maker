@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import {
   FileText,
   PlusCircle,
-  DollarSign,
+  Banknote,
   Clock,
   Hash,
 } from 'lucide-react';
@@ -23,6 +23,7 @@ import { TemplateCard as TemplateTile, TemplateGrid } from './components/Templat
 import SectionTemplatesPanel from '../../../components/settings/SectionTemplatesPanel';
 import { useCompanies, useUpdateOfferSectionTemplates } from '../../../hooks/queries/useCompanies';
 import type { SectionTemplate } from '../../../types/companies';
+import { formatAmount } from '../../../utils/money';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -69,8 +70,8 @@ function TemplateCard({
       badge={{ tone: WORK_TYPE_TONES[offer.workType] ?? 'slate', label: workTypeLabels[offer.workType] ?? offer.workType }}
       meta={[
         offer.salary.basic != null && {
-          icon: <DollarSign className="size-3.5" />,
-          label: `${offer.salary.basic.toLocaleString()} ${offer.salary.currency}`,
+          icon: <Banknote className="size-3.5" aria-hidden="true" />,
+          label: formatAmount(offer.salary.basic, offer.salary.currency, locale),
         },
         !!offer.workHours && !!(offer.workHours.en || offer.workHours.ar) && {
           icon: <Clock className="size-3.5" />,

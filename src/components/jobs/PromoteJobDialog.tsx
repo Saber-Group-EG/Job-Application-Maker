@@ -29,6 +29,7 @@ import {
 import { jobDistributionService, type SharePlatform } from '../../services/jobDistributionService';
 import { uploadToR2 } from '../../utils/uploadToR2';
 import { paths } from '../../router/Paths';
+import { HIRING_TIME_ZONE } from '../../utils/hiringDates';
 
 type Lang = 'en' | 'ar';
 
@@ -88,6 +89,7 @@ const templatePost = (job: any, platform: SharePlatform, lang: Lang): string => 
         day: 'numeric',
         month: 'long',
         year: 'numeric',
+        timeZone: HIRING_TIME_ZONE,
       })
     : '';
   const description = textOf(job.description, lang).replace(/\s+/g, ' ').slice(0, 280);
