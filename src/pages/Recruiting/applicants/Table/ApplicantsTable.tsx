@@ -808,13 +808,34 @@ export default function Applicants({
     ]
   );
   const {
-    data: tableData,
+    data: searchedData,
     error,
     refetch: refetchApplicants,
     isFetching: isApplicantsFetching,
     isFetched: isApplicantsFetched,
     isPlaceholderData: isTablePlaceholder,
   } = useApplicantsTable(tableRequest, { enabled: Boolean(user), fetchAll: unseenMode });
+
+  // A header search (?search=) that matches nothing must not empty the table:
+  // keep the unfiltered list on screen behind a "no matches" notice. The
+  // search result never replaces the base list; clearing the search drops it.
+  const searchFoundNothing =
+    Boolean(effectiveSearch) &&
+    !isTablePlaceholder &&
+    searchedData !== undefined &&
+    (searchedData.total ?? 0) === 0;
+  const baseRequest = useMemo(() => ({ ...tableRequest, search: undefined }), [tableRequest]);
+  const { data: baseData } = useApplicantsTable(baseRequest, {
+    enabled: Boolean(user) && searchFoundNothing,
+    fetchAll: unseenMode,
+  });
+  const tableData = searchFoundNothing ? baseData ?? searchedData : searchedData;
+  const clearHeaderSearch = useCallback(() => {
+    const next = new URLSearchParams(location.search);
+    next.delete('search');
+    const qs = next.toString();
+    navigate(`${location.pathname}${qs ? `?${qs}` : ''}`, { replace: true });
+  }, [location.pathname, location.search, navigate]);
   const pageRows: ApplicantTableRow[] = useMemo(() => tableData?.rows ?? [], [tableData]);
   const totalRows = tableData?.total ?? 0;
 
@@ -3540,6 +3561,29 @@ export default function Applicants({
                 {error && (
                   <div className="m-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300" role="alert">
                     {describeError(error).message}
+                  </div>
+                )}
+
+                {effectiveSearch && !isTablePlaceholder && searchedData !== undefined && (
+                  <div
+                    role="status"
+                    className={`flex flex-col gap-2 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${
+                      searchFoundNothing
+                        ? 'border-amber-100 bg-amber-50/60 dark:border-amber-500/20 dark:bg-amber-500/10'
+                        : 'border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40'
+                    }`}
+                  >
+                    <p className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-200">
+                      <Search className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        {searchFoundNothing
+                          ? t('searchNoMatches', 'applicants', { query: effectiveSearch })
+                          : t('searchResultsFor', 'applicants', { query: effectiveSearch, count: searchedData.total ?? 0 })}
+                      </span>
+                    </p>
+                    <Button size="sm" variant="secondary" onClick={clearHeaderSearch}>
+                      {t('clearSearch', 'applicants')}
+                    </Button>
                   </div>
                 )}
 

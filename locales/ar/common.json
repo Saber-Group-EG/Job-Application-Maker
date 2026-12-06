@@ -475,5 +475,9 @@
   "phoneCountry": "رمز الدولة",
   "pickCompanyTitle": "اختر شركة",
   "pickCompanyText": "أنت تعرض كل الشركات. هذه الصفحة تخص إعدادات شركة واحدة، فاختر الشركة التي تريد العمل عليها.",
-  "pickCompanyLabel": "الشركة"
+  "pickCompanyLabel": "الشركة",
+  "deepSearch.placeholder": "ابحث في المتقدمين…",
+  "deepSearch.noResults": "لا توجد نتائج",
+  "deepSearch.clear": "مسح البحث",
+  "deepSearch.unknownName": "غير معروف"
 }

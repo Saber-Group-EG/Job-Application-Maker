@@ -9,7 +9,7 @@ import NotificationDropdown from '../components/header/NotificationDropdown';
 import { useLocale } from '../context/LocaleContext';
 import { useCompanyFilter } from '../context/CompanyFilterContext';
 import { Search, Loader2, X, Sparkles } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { applicantsService } from '../services/applicantsService';
 import { paths } from '../router/Paths';
 import type { Applicant } from '../types/applicants';
@@ -28,6 +28,7 @@ const AppHeader: React.FC = () => {
 
   const { isMobileOpen, toggleSidebar, toggleMobileSidebar } = useSidebar();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<Applicant[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -117,6 +118,28 @@ const AppHeader: React.FC = () => {
     }
   };
 
+  // On the applicants page the box shows the page's ?search=, so clearing it
+  // from the page's own notice empties the box too.
+  const urlSearch = location.pathname.startsWith('/applicants')
+    ? new URLSearchParams(location.search).get('search') ?? ''
+    : null;
+  useEffect(() => {
+    if (urlSearch !== null) setSearchQuery(urlSearch);
+  }, [urlSearch]);
+
+  // Clearing the box drops only the ?search= it put on the applicants page,
+  // so the full list comes back without a reload.
+  const clearSearch = () => {
+    setSearchQuery('');
+    setSearchResults([]);
+    setShowSearchResults(false);
+    const params = new URLSearchParams(location.search);
+    if (!params.has('search')) return;
+    params.delete('search');
+    const qs = params.toString();
+    navigate(`${location.pathname}${qs ? `?${qs}` : ''}`, { replace: true });
+  };
+
   const handleSelectResult = (applicant: Applicant) => {
     setShowSearchResults(false);
     setSearchQuery('');
@@ -194,15 +217,18 @@ const AppHeader: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && searchQuery.trim()) {
+                  if (e.key !== 'Enter') return;
+                  if (searchQuery.trim()) {
                     runSearch();
                     navigate(
                       `/applicants?search=${encodeURIComponent(searchQuery.trim())}`
                     );
+                  } else {
+                    clearSearch();
                   }
                 }}
 onFocus={() => { if (searchResults.length > 0) setShowSearchResults(true); }}
-                placeholder="Deep Searching..."
+                placeholder={t('deepSearch.placeholder', 'common')}
                 className="w-44 bg-transparent outline-none text-slate-700 placeholder-slate-400 dark:text-slate-200 dark:placeholder-slate-500"
               />
 
@@ -230,14 +256,10 @@ onFocus={() => { if (searchResults.length > 0) setShowSearchResults(true); }}
 
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSearchResults([]);
-                  setShowSearchResults(false);
-                  navigate('/applicants');
-                }}
+                onClick={clearSearch}
                 className="flex items-center justify-center rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-300"
-                title="Reset filters"
+                title={t('deepSearch.clear', 'common')}
+                aria-label={t('deepSearch.clear', 'common')}
               >
                 <X className="size-3.5" />
               </button>
@@ -246,7 +268,7 @@ onFocus={() => { if (searchResults.length > 0) setShowSearchResults(true); }}
               <div className="absolute left-0 z-50 mt-1 w-80 overflow-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-800 max-h-80">
                 {searchResults.length === 0 ? (
                   <div className="px-3 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                    No results found
+                    {t('deepSearch.noResults', 'common')}
                   </div>
                 ) : (
                   searchResults.map((applicant) => (
@@ -265,7 +287,7 @@ onFocus={() => { if (searchResults.length > 0) setShowSearchResults(true); }}
                         <div className="truncate font-medium text-slate-800 dark:text-slate-100">
                           {applicant.fullName ||
                             `${applicant.firstName || ''} ${applicant.lastName || ''}`.trim() ||
-                            'Unknown'}
+                            t('deepSearch.unknownName', 'common')}
                         </div>
                         {applicant.email && (
                           <div className="truncate text-xs text-slate-500 dark:text-slate-400">

@@ -237,5 +237,7 @@
   "noShowDeselectOne": "إزالة من التحديد",
   "noShowDeselectShort": "إزالة",
   "noShowDeselectAll": "إزالة الكل ({count}) من التحديد",
-  "importApplicants": "استيراد المتقدمين"
+  "importApplicants": "استيراد المتقدمين",
+  "searchNoMatches": "لا يوجد متقدمون مطابقون لـ «{query}». يتم عرض كل المتقدمين بدلًا من ذلك.",
+  "searchResultsFor": "{count} متقدم مطابق لـ «{query}»."
 }

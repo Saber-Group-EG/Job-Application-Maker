@@ -237,5 +237,7 @@
   "noShowDeselectOne": "Take out of the selection",
   "noShowDeselectShort": "Remove",
   "noShowDeselectAll": "Remove all {count} from the selection",
-  "importApplicants": "Import applicants"
+  "importApplicants": "Import applicants",
+  "searchNoMatches": "No applicants match “{query}”. Showing all applicants instead.",
+  "searchResultsFor": "{count} applicants match “{query}”."
 }

@@ -475,5 +475,9 @@
   "phoneCountry": "Country code",
   "pickCompanyTitle": "Choose a company",
   "pickCompanyText": "You're viewing all companies. This page holds one company's settings, so pick the company to work on.",
-  "pickCompanyLabel": "Company"
+  "pickCompanyLabel": "Company",
+  "deepSearch.placeholder": "Search applicants…",
+  "deepSearch.noResults": "No results found",
+  "deepSearch.clear": "Clear search",
+  "deepSearch.unknownName": "Unknown"
 }
