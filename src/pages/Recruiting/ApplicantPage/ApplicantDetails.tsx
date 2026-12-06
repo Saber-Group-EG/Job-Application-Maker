@@ -1441,6 +1441,7 @@ const ApplicantDetails: React.FC = () => {
                   jobPosition={fetchedJobPosition}
                   editable={isEditing}
                   onSpecChange={handleSpecAnswerChange}
+                  aiScore={applicant?.matchScore?.score ?? null}
                 />
               </div>
 

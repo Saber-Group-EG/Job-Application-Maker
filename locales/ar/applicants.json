@@ -213,7 +213,7 @@
   "aiCandidateSummary": "ملخص المرشح بالذكاء الاصطناعي",
   "generateSummary": "إنشاء ملخص",
   "regenerate": "إعادة الإنشاء",
-  "aiMatchScore": "درجة الذكاء الاصطناعي",
+  "aiMatchScore": "درجة التوافق بالذكاء الاصطناعي",
   "generating": "جاري الإنشاء...",
   "generatingSummaryText": "جاري تحليل بيانات المرشح — قد يستغرق ذلك بضع ثوانٍ.",
   "noSummaryYet": "لم يتم إنشاء ملخص بعد.",
@@ -239,5 +239,13 @@
   "noShowDeselectAll": "إزالة الكل ({count}) من التحديد",
   "importApplicants": "استيراد المتقدمين",
   "searchNoMatches": "لا يوجد متقدمون مطابقون لـ «{query}». يتم عرض كل المتقدمين بدلًا من ذلك.",
-  "searchResultsFor": "{count} متقدم مطابق لـ «{query}»."
+  "searchResultsFor": "{count} متقدم مطابق لـ «{query}».",
+  "requirementsScore": "درجة المتطلبات",
+  "requirementsScoreHint": "مدى استيفاء المتقدم لمتطلبات الوظيفة، بناءً على إجاباته على أسئلة الوظيفة.",
+  "aiMatchScoreHint": "مدى توافق السيرة الذاتية والإجابات مع الوظيفة بشكل عام، بتقييم الذكاء الاصطناعي.",
+  "shortlistBy": "الترشيح حسب",
+  "shortlistByRequirements": "درجة المتطلبات",
+  "shortlistByAi": "درجة التوافق بالذكاء الاصطناعي",
+  "shortlistScore": "درجة الترشيح",
+  "shortlistFallback": "لا توجد درجة ذكاء اصطناعي لهذا المتقدم، لذلك تُستخدم درجة المتطلبات."
 }

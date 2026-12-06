@@ -338,6 +338,8 @@ export interface JobSpecProps {
   } | null;
   editable?: boolean;
   onSpecChange?: (id: string, answer: boolean) => void;
+  /** The applicant's AI match score, if any: decides which score shortlists them. */
+  aiScore?: number | null;
 }
 
 export type JobSpecLike = {

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Layers, CheckCircle2, XCircle, Percent, ChevronDown } from 'lucide-react';
+import { Layers, CheckCircle2, XCircle, Percent, ChevronDown, Star } from 'lucide-react';
+import { effectiveShortlistBasis, useShortlistBasis } from '../../../../../hooks/useShortlistScore';
 import type { JobSpecItem, JobSpecProps } from '../../../../../types/applicants';
 import { useLocale } from '../../../../../context/LocaleContext';
 
@@ -27,7 +28,9 @@ const getSpecText = (item: any): string => {
   return String(item.title ?? item.label ?? item.name ?? '').trim().toLowerCase();
 };
 
-const JobSpec: React.FC<JobSpecProps> = ({ specs: providedSpecs, jobPosition, editable = false, onSpecChange }) => {
+const JobSpec: React.FC<JobSpecProps> = ({ specs: providedSpecs, jobPosition, editable = false, onSpecChange, aiScore }) => {
+  const [shortlistBasis] = useShortlistBasis();
+  const shortlistsBy = effectiveShortlistBasis(shortlistBasis, aiScore);
   const { t, locale } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
   // ── Build weight map from jobPosition ONLY (ignores item.weight) ──
@@ -121,11 +124,20 @@ const JobSpec: React.FC<JobSpecProps> = ({ specs: providedSpecs, jobPosition, ed
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className="flex items-center justify-between w-full text-left"
+          className="flex items-center justify-between w-full text-start"
         >
           <div className="flex items-center gap-2">
             <Percent className="h-5 w-5 text-blue-500" />
-            <h3 className="text-sm font-semibold text-gray-700">{t('compatibilityScore', 'jobSpec')}</h3>
+            <h3 className="text-sm font-semibold text-gray-700">{t('requirementsScore', 'applicants')}</h3>
+            {shortlistsBy === 'requirements' && (
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700"
+                title={shortlistBasis === 'ai' ? t('shortlistFallback', 'applicants') : undefined}
+              >
+                <Star className="size-3 fill-amber-400 text-amber-500" aria-hidden="true" />
+                {t('shortlistScore', 'applicants')}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-3">
             <span className={`text-2xl font-bold ${achievedScore === totalWeight ? 'text-green-600' : 'text-orange-600'}`}>
@@ -139,6 +151,10 @@ const JobSpec: React.FC<JobSpecProps> = ({ specs: providedSpecs, jobPosition, ed
           </div>
         </button>
         
+        <p className="mt-1 text-xs text-gray-500">
+          {t('requirementsScoreHint', 'applicants')}
+          {shortlistsBy === 'requirements' && shortlistBasis === 'ai' && ` ${t('shortlistFallback', 'applicants')}`}
+        </p>
         {/* Progress Bar */}
         <div className="relative pt-1">
           <div className="flex mb-2 items-center justify-between">
@@ -147,7 +163,7 @@ const JobSpec: React.FC<JobSpecProps> = ({ specs: providedSpecs, jobPosition, ed
                 {t('requirementsMet', 'jobSpec')}
               </span>
             </div>
-            <div className="text-right">
+            <div className="text-end">
               <span className="text-xs font-semibold inline-block text-gray-600">
                 {achievedScore}% / {totalWeight}%
               </span>

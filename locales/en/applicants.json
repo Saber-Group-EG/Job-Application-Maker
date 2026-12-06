@@ -213,7 +213,7 @@
   "aiCandidateSummary": "AI Candidate Summary",
   "generateSummary": "Generate Summary",
   "regenerate": "Regenerate",
-  "aiMatchScore": "AI Score",
+  "aiMatchScore": "AI match score",
   "generating": "Generating...",
   "generatingSummaryText": "Analyzing candidate data — this may take a few seconds.",
   "noSummaryYet": "No summary generated yet.",
@@ -239,5 +239,13 @@
   "noShowDeselectAll": "Remove all {count} from the selection",
   "importApplicants": "Import applicants",
   "searchNoMatches": "No applicants match “{query}”. Showing all applicants instead.",
-  "searchResultsFor": "{count} applicants match “{query}”."
+  "searchResultsFor": "{count} applicants match “{query}”.",
+  "requirementsScore": "Requirements score",
+  "requirementsScoreHint": "How much of the job's requirements this applicant meets, from their answers to the job's questions.",
+  "aiMatchScoreHint": "How well the CV and answers fit the job overall, judged by AI.",
+  "shortlistBy": "Shortlist by",
+  "shortlistByRequirements": "Requirements score",
+  "shortlistByAi": "AI match score",
+  "shortlistScore": "Shortlisting score",
+  "shortlistFallback": "No AI score for this applicant, so the requirements score is used."
 }

@@ -3,6 +3,8 @@ import { useGenerateCandidateSummary } from '../../../../../hooks/queries';
 import { getErrorMessage } from '../../../../../utils/errorHandler';
 import { useLocale } from '../../../../../context/LocaleContext';
 import type { Applicant } from '../../../../../types/applicants';
+import { Star } from 'lucide-react';
+import { effectiveShortlistBasis, useShortlistBasis } from '../../../../../hooks/useShortlistScore';
 
 interface AiInsightsCardProps {
   applicantId: string;
@@ -45,6 +47,8 @@ const AiInsightsCard: React.FC<AiInsightsCardProps> = ({
   };
 
   const hasScore = typeof matchScore?.score === 'number';
+  const [shortlistBasis] = useShortlistBasis();
+  const shortlistsByAi = effectiveShortlistBasis(shortlistBasis, matchScore?.score) === 'ai';
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-100 flex-shrink-0 overflow-hidden">
@@ -59,7 +63,11 @@ const AiInsightsCard: React.FC<AiInsightsCardProps> = ({
             {t('aiInsights', 'applicants')}
           </h3>
           {hasScore && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 text-xs font-semibold">
+            <span
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 text-xs font-semibold"
+              title={`${t('aiMatchScore', 'applicants')}${shortlistsByAi ? ` · ${t('shortlistScore', 'applicants')}` : ''}`}
+            >
+              {shortlistsByAi && <Star className="size-3 fill-amber-400 text-amber-500" aria-label={t('shortlistScore', 'applicants')} />}
               {matchScore!.score}%
             </span>
           )}
@@ -99,6 +107,7 @@ const AiInsightsCard: React.FC<AiInsightsCardProps> = ({
                 </span>
               </div>
 
+              <p className="mb-2 text-xs text-gray-500">{t('aiMatchScoreHint', 'applicants')}</p>
               {matchScore!.reasoning && (
                 <p className="text-sm text-gray-700 leading-relaxed">
                   {matchScore!.reasoning}

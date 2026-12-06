@@ -54,8 +54,10 @@ import {
 } from 'material-react-table';
 import { ThemeProvider, createTheme } from '@mui/material';
 import { Skeleton } from '@mui/material';
-import { Copy, Flag, FileSignature, FileText, Mail, CalendarClock, RefreshCw, RotateCcw, Search, SlidersHorizontal, Trash2, X, ArrowRightLeft, UserPlus, Upload } from 'lucide-react';
-import { Button, Card, Dialog, IconButton, PageShell, focusRing, inputClass } from '../../../../components/ui/kit';
+import { Copy, Flag, FileSignature, FileText, Mail, CalendarClock, RefreshCw, RotateCcw, Search, SlidersHorizontal, Star, Trash2, X, ArrowRightLeft, UserPlus, Upload } from 'lucide-react';
+import { useShortlistBasis, type ShortlistBasis } from '../../../../hooks/useShortlistScore';
+import ScoreHeader from './ScoreHeader';
+import { Button, Card, Dialog, IconButton, PageShell, filterSelectClass, focusRing, inputClass } from '../../../../components/ui/kit';
 
 // Table surface colours, matching the kit's slate palette.
 const SURFACE = {
@@ -647,6 +649,7 @@ export default function Applicants({
   }, [companyScopeIds]);
 
   const [globalFilter, setGlobalFilter] = useState('');
+  const [shortlistBasis, setShortlistBasis] = useShortlistBasis();
 
   const {
     data: jobPositions = [],
@@ -2668,7 +2671,15 @@ export default function Applicants({
       },
       {
         id: 'sscore',
-        header: t('score', 'applicants'),
+        header: t('requirementsScore', 'applicants'),
+        Header: () => (
+          <ScoreHeader
+            label={t('requirementsScore', 'applicants')}
+            hint={t('requirementsScoreHint', 'applicants')}
+            primary={shortlistBasis === 'requirements'}
+            primaryLabel={t('shortlistScore', 'applicants')}
+          />
+        ),
         size: columnSizeConfig.sscore,
         enableColumnFilter: false,
         enableSorting: true,
@@ -2691,6 +2702,14 @@ export default function Applicants({
       {
         id: 'aiMatchScore',
         header: t('aiMatchScore', 'applicants'),
+        Header: () => (
+          <ScoreHeader
+            label={t('aiMatchScore', 'applicants')}
+            hint={t('aiMatchScoreHint', 'applicants')}
+            primary={shortlistBasis === 'ai'}
+            primaryLabel={t('shortlistScore', 'applicants')}
+          />
+        ),
         size: columnSizeConfig.aiMatchScore,
         enableColumnFilter: false,
         enableSorting: true,
@@ -2712,7 +2731,13 @@ export default function Applicants({
               className="text-inherit no-underline hover:no-underline"
               onClick={(e) => handleApplicantLinkClick(e, row)}
               onAuxClick={handleApplicantLinkAuxClick}
-              title={row.original?.matchScore?.reasoning || ''}
+              title={
+                typeof score === 'number'
+                  ? row.original?.matchScore?.reasoning || ''
+                  : shortlistBasis === 'ai'
+                    ? t('shortlistFallback', 'applicants')
+                    : ''
+              }
             >
               {typeof score === 'number' ? `${score}%` : '-'}
             </a>
@@ -3095,6 +3120,7 @@ export default function Applicants({
       dir,
       unfilteredCounts,
       isDarkMode,
+      shortlistBasis,
     ]
   );
 
@@ -3337,6 +3363,19 @@ export default function Applicants({
             </button>
           )}
         </div>
+        <label className="inline-flex h-9 items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+          <Star className="size-4 text-amber-500" aria-hidden="true" />
+          <span className="hidden lg:inline">{t('shortlistBy', 'applicants')}</span>
+          <select
+            value={shortlistBasis}
+            onChange={(e) => setShortlistBasis(e.target.value as ShortlistBasis)}
+            aria-label={t('shortlistBy', 'applicants')}
+            className={`${filterSelectClass} h-9`}
+          >
+            <option value="requirements">{t('shortlistByRequirements', 'applicants')}</option>
+            <option value="ai">{t('shortlistByAi', 'applicants')}</option>
+          </select>
+        </label>
         <button
           type="button"
           aria-pressed={duplicatesOnlyEnabled}
