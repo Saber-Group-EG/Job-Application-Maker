@@ -5,7 +5,6 @@ const Home = () => {
   const { t, isArabic } = useTranslation();
   const items = t('home:software.items', { returnObjects: true });
   const features = t('home:software.features', { returnObjects: true });
-  const statsItems = t('home:stats.items', { returnObjects: true });
 
   return (
     <section
@@ -90,25 +89,6 @@ const Home = () => {
             ))}
           </div>
         )}
-
-      {/* Stats strip */}
-      <div className="max-w-5xl mx-auto px-4 md:px-6 py-16 border-t border-light-200/60 dark:border-dark-700/60">
-        <span className="text-xs font-semibold text-primary-500 uppercase tracking-wider">
-          {t('home:stats.eyebrow')}
-        </span>
-        <div className="grid grid-cols-3 gap-4 mt-4">
-          {statsItems.map((s, i) => (
-            <div key={i} className="text-center md:text-start">
-              <p className="text-3xl md:text-4xl font-bold text-light-900 dark:text-white tracking-tight">
-                {s.value}
-              </p>
-              <p className="text-sm text-light-500 dark:text-light-400 mt-1">
-                {s.label}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
 
       {/* Closing CTA */}
       <div className="max-w-3xl mx-auto px-4 md:px-6 py-16 border-t border-light-200/60 dark:border-dark-700/60 text-center">

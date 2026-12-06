@@ -208,7 +208,7 @@ export const serviceContent = {
     sla: [
       { label: 'Technical Support', value: 'Sat – Thu, 9 AM – 6 PM' },
       { label: 'Response Time', value: 'Within 4 business hours' },
-      { label: 'Platform Uptime', value: '99.5% uptime guarantee' },
+      { label: 'Platform Uptime', value: 'Planned maintenance announced at least 24 hours ahead' },
       { label: 'Data Backup', value: 'Automatic daily backup' },
     ],
     slaTitle: 'Service Level Commitments',
@@ -244,7 +244,7 @@ export const serviceContent = {
     sla: [
       { label: 'الدعم الفني', value: 'السبت – الخميس، 9 ص – 6 م' },
       { label: 'وقت الاستجابة', value: 'خلال 4 ساعات عمل' },
-      { label: 'وقت تشغيل المنصة', value: '99.5% ضمان الجاهزية' },
+      { label: 'وقت تشغيل المنصة', value: 'إعلان الصيانة المجدولة قبلها بـ 24 ساعة على الأقل' },
       { label: 'النسخ الاحتياطي', value: 'يومي تلقائي' },
     ],
     slaTitle: 'مستوى الخدمة المضمون',

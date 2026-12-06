@@ -39,7 +39,7 @@ const termsContent = {
       {
         title: 'Service Availability & Maintenance',
         content:
-          'We strive to maintain 99.5% platform uptime. Planned maintenance windows will be communicated at least 24 hours in advance. Saber Group is not liable for downtime caused by factors outside our control, including internet outages, third-party infrastructure failures, or force majeure events. In the event of extended unplanned outages, we will assess compensation on a case-by-case basis.',
+          'We work to keep the platform available at all times. Planned maintenance windows will be communicated at least 24 hours in advance. Saber Group is not liable for downtime caused by factors outside our control, including internet outages, third-party infrastructure failures, or force majeure events. In the event of extended unplanned outages, we will assess compensation on a case-by-case basis.',
       },
       {
         title: 'Limitation of Liability',
@@ -95,7 +95,7 @@ const termsContent = {
       {
         title: 'توفر الخدمة والصيانة',
         content:
-          'نسعى إلى الحفاظ على جاهزية المنصة بنسبة 99.5%. سيتم إبلاغك بنوافذ الصيانة المجدولة قبل 24 ساعة على الأقل. لن تكون Saber Group مسؤولة عن أي انقطاع ناجم عن عوامل خارجة عن سيطرتنا، كانقطاع الإنترنت أو أعطال البنية التحتية للطرف الثالث أو أحداث القوة القاهرة. في حالة انقطاعات غير مخططة ممتدة، سنقيّم التعويض المناسب على أساس كل حالة على حدة.',
+          'نعمل على إتاحة المنصة في كل الأوقات. سيتم إبلاغك بنوافذ الصيانة المجدولة قبل 24 ساعة على الأقل. لن تكون Saber Group مسؤولة عن أي انقطاع ناجم عن عوامل خارجة عن سيطرتنا، كانقطاع الإنترنت أو أعطال البنية التحتية للطرف الثالث أو أحداث القوة القاهرة. في حالة انقطاعات غير مخططة ممتدة، سنقيّم التعويض المناسب على أساس كل حالة على حدة.',
       },
       {
         title: 'تحديد المسؤولية',

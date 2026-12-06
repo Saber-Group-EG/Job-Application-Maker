@@ -5,7 +5,6 @@ import { valueIcons } from '../components/icons/ValueIcons';
 const AboutUs = () => {
   const { t, isArabic } = useTranslation();
 
-  const stats = t('about:stats', { returnObjects: true });
   const valuesList = t('about:values.list', { returnObjects: true });
 
   return (
@@ -22,23 +21,6 @@ const AboutUs = () => {
           <p className="text-lg text-light-600 dark:text-light-400 max-w-2xl mx-auto leading-relaxed">
             {t('about:subheadline')}
           </p>
-        </div>
-
-        {/* ── Stats ── */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-16">
-          {stats.map((stat, i) => (
-            <div
-              key={i}
-              className="bg-white/80 dark:bg-dark-800/80 border border-light-200/50 dark:border-dark-700/50 rounded-2xl p-6 text-center"
-            >
-              <p className="text-3xl font-bold text-primary-500 mb-1 tracking-tight">
-                {stat.value}
-              </p>
-              <p className="text-sm text-light-500 dark:text-light-400">
-                {stat.label}
-              </p>
-            </div>
-          ))}
         </div>
 
         {/* ── Story + Vision ── */}

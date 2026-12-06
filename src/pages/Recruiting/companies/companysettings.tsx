@@ -40,7 +40,10 @@ export default function CompanySettingsPage({ companyId: _companyId, onSaved, on
   // A `= []` default is a new array every render while data is loading,
   // which re-ran the effect below (and its setState) on every render.
   const companies = companiesData ?? EMPTY_COMPANIES;
-  const { hasPermission } = useAuth();
+  const { hasPermission, user } = useAuth();
+  // The reply subdomain needs DNS and Resend set up by the platform operator,
+  // so only Super Admins see it; a company admin can't act on those steps.
+  const isSuperAdmin = String(user?.roleId?.name || '').trim().toLowerCase() === 'super admin';
   const { t, locale } = useLocale();
   const { offerUndo } = useUndo();
   const updateMailMutation = useUpdateMailSettings();
@@ -231,6 +234,7 @@ export default function CompanySettingsPage({ companyId: _companyId, onSaved, on
                 className={inputClass}
               />
             </Field>
+            {isSuperAdmin && (<>
             <Field label={t('replySubdomain', 'companies')} htmlFor="cs-reply-domain" hint={t('replySubdomainDesc', 'companies')}>
               <input
                 id="cs-reply-domain"
@@ -246,6 +250,7 @@ export default function CompanySettingsPage({ companyId: _companyId, onSaved, on
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
               {t('replySubdomainWarning', 'companies')}
             </p>
+            </>)}
           </div>
         </Card>
 
