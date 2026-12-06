@@ -5,7 +5,7 @@
   "listPageSubtitle": "قارن جميع الخطط جنباً إلى جنب. كل مفتاح وحد أدناه يُحفظ فوراً.",
   "colName": "الاسم",
   "colPrice": "السعر",
-  "colRequestQuota": "حصة الطلبات",
+  "colRequestQuota": "طلبات المنصة (ليست إيميلات)",
   "colActive": "نشطة",
   "activeYes": "نشطة",
   "activeNo": "غير نشطة",

@@ -44,7 +44,7 @@ const servicesContent = {
           'Relabel the sidebar per company so your team sees the statuses and jobs that matter to them, not a generic menu',
         ],
         notes:
-          'Email sending is capped at 100 per day across the system; teams that need more can talk to us about a higher limit.',
+          "Emails sent through our shared sending service are capped at 100 a day. Companies that need more can pay for a higher email allowance, or connect their own Gmail account and send from it. Plan credits measure platform usage, not emails.",
       },
 
     },

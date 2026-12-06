@@ -492,5 +492,6 @@
   "aiFeatures.jobPostWriter.title": "AI Job Post Writer",
   "aiFeatures.jobPostWriter.desc": "Write ready-to-post job ads for LinkedIn, Facebook, Instagram, WhatsApp, X and Telegram from the job details, in English or Arabic.",
   "subscription.exemptTitle": "No subscription – exempt",
-  "subscription.exemptText": "{company} was set up before billing existed, so it isn't billed. Nothing to pay and no usage limits apply."
+  "subscription.exemptText": "{company} was set up before billing existed, so it isn't billed. Nothing to pay and no usage limits apply.",
+  "subscription.creditsNotEmails": "Credits measure platform usage, not emails. Email through the shared sending service is capped at 100 a day; ask us for a paid higher allowance, or connect your own Gmail."
 }

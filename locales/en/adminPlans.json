@@ -5,7 +5,7 @@
   "listPageSubtitle": "Compare all plans side by side. Every toggle and limit below saves immediately.",
   "colName": "Name",
   "colPrice": "Price",
-  "colRequestQuota": "Request Quota",
+  "colRequestQuota": "Platform requests (not emails)",
   "colActive": "Active",
   "activeYes": "Active",
   "activeNo": "Inactive",

@@ -201,6 +201,7 @@ export default function PlansPage() {
       </div>
 
       <p className="text-xs text-slate-500 dark:text-slate-400">{t('subscription.plansNote', 'settings')}</p>
+      <p className="text-xs text-slate-500 dark:text-slate-400">{t('subscription.creditsNotEmails', 'settings')}</p>
     </PageShell>
   );
 }
