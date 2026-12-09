@@ -237,6 +237,12 @@ const AppSidebar: React.FC = () => {
           path: '/employees',
           show: can('Employee Management', 'read'),
         },
+        {
+          name: 'Org chart',
+          tKey: 'orgChart',
+          path: '/org-chart',
+          show: can('Employee Management', 'read'),
+        },
       ],
     },
     { icon: <BarChart3 />, name: 'Reports', tKey: 'reports', path: '/reports', show: can('Applicant Management', 'read'), block: 'company' },

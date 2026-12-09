@@ -8,9 +8,10 @@ import { useAuth } from '../../context/AuthContext';
 import { CompanyPickerState, useCompanyFromUrl } from '../../components/common/CompanyPicker';
 import { useAddHistoryChange, useEmployee, useEmployeeAudit, useEmployees, useUpdateEmployee } from '../../hooks/queries/useEmployees';
 import { useDepartments } from '../../hooks/queries/useDepartments';
+import { usePositions } from '../../hooks/queries/useOrgStructure';
 import EmployeeFormDialog from '../../components/hr/EmployeeFormDialog';
 import { EmployeeStatusBadge } from '../../components/hr/EmployeeStatusBadge';
-import { departmentLabel, formatDay, formatSalary } from '../../utils/hrFormat';
+import { departmentLabel, formatDay, formatSalary, positionLabel } from '../../utils/hrFormat';
 import {
   BackLink, Badge, Button, Card, Dialog, EmptyState, ErrorState, Field, PageShell, SectionTitle, SkeletonRows, TabBar,
   Table, Td, Th, inputClass, rowClass, selectClass,
@@ -43,6 +44,7 @@ export default function EmployeeProfile() {
   const { data: departments = [] } = useDepartments(companyId || undefined, { enabled: !!companyId });
   const { data: people } = useEmployees(companyId, { limit: 200, status: '' });
   const update = useUpdateEmployee(companyId, id);
+  const { data: allPositions = [] } = usePositions(companyId);
   const canWrite = hasPermission('Employee Management', 'write');
 
   const depById = useMemo(() => Object.fromEntries((departments as Array<{ _id: string; name?: { en?: string; ar?: string } }>).map((d) => [d._id, d])), [departments]);
@@ -84,7 +86,14 @@ export default function EmployeeProfile() {
         ]}
       />
 
-      {tab === 'overview' && <Overview emp={emp} depName={(d) => departmentLabel(depById[d], locale)} managerName={(m) => nameById[m]} />}
+      {tab === 'overview' && (
+        <Overview
+          emp={emp}
+          depName={(d) => departmentLabel(depById[d], locale)}
+          posName={(p) => positionLabel(allPositions.find((x) => x._id === p), locale)}
+          managerName={(m) => nameById[m]}
+        />
+      )}
 
       {tab === 'history' && (
         <Card>
@@ -129,7 +138,7 @@ export default function EmployeeProfile() {
   );
 }
 
-function Overview({ emp, depName, managerName }: { emp: Employee; depName: (id: string) => string; managerName: (id: string) => string | undefined }) {
+function Overview({ emp, depName, posName, managerName }: { emp: Employee; depName: (id: string) => string; posName: (id: string) => string; managerName: (id: string) => string | undefined }) {
   const { t, locale } = useLocale();
   const cur = emp.current;
   return (
@@ -139,6 +148,7 @@ function Overview({ emp, depName, managerName }: { emp: Employee; depName: (id: 
         <dl className="mt-4 grid grid-cols-2 gap-4">
           <Info label={t('jobTitle', 'hr')}>{cur?.jobTitle}</Info>
           <Info label={t('department', 'hr')}>{cur?.departmentId ? depName(cur.departmentId) : null}</Info>
+          <Info label={t('position', 'hr')}>{cur?.positionId ? posName(cur.positionId) : null}</Info>
           <Info label={t('manager', 'hr')}>{cur?.managerId ? managerName(cur.managerId) || '…' : null}</Info>
           <Info label={t('employmentType', 'hr')}>{cur?.employmentType ? t(`type_${cur.employmentType}`, 'hr') : null}</Info>
           <Info label={t('salaryMonthly', 'hr')}>
@@ -248,11 +258,13 @@ function ChangeDialog({
   const { hasPermission } = useAuth();
   const canSalary = hasPermission('Employee Sensitive Data', 'write');
   const add = useAddHistoryChange(companyId, emp._id);
+  const { data: positions = [] } = usePositions(companyId);
   const cur = emp.current;
   const [f, setF] = useState({
     effectiveFrom: todayKey(),
     jobTitle: cur?.jobTitle || '',
     departmentId: cur?.departmentId || '',
+    positionId: cur?.positionId || '',
     managerId: cur?.managerId || '',
     employmentType: cur?.employmentType || 'full_time',
     workLocation: cur?.workLocation || '',
@@ -267,6 +279,7 @@ function ChangeDialog({
     const body: Record<string, unknown> = { effectiveFrom: f.effectiveFrom, reason: f.reason.trim() };
     if (f.jobTitle !== (cur?.jobTitle || '')) body.jobTitle = f.jobTitle.trim();
     if (f.departmentId !== (cur?.departmentId || '')) body.departmentId = f.departmentId || null;
+    if (f.positionId !== (cur?.positionId || '')) body.positionId = f.positionId || null;
     if (f.managerId !== (cur?.managerId || '')) body.managerId = f.managerId || null;
     if (f.employmentType !== (cur?.employmentType || 'full_time')) body.employmentType = f.employmentType;
     if (f.workLocation !== (cur?.workLocation || '')) body.workLocation = f.workLocation.trim();
@@ -301,6 +314,22 @@ function ChangeDialog({
           <select id="chg-dep" className={selectClass} value={f.departmentId} onChange={set('departmentId')}>
             <option value="">—</option>
             {departments.map((d) => <option key={d._id} value={d._id}>{departmentLabel(d, locale)}</option>)}
+          </select>
+        </Field>
+        <Field label={t('position', 'hr')} htmlFor="chg-pos">
+          <select
+            id="chg-pos"
+            className={selectClass}
+            value={f.positionId}
+            onChange={(e) => {
+              const pos = positions.find((p) => p._id === e.target.value);
+              setF((s) => ({ ...s, positionId: e.target.value, departmentId: pos?.departmentId || s.departmentId, jobTitle: pos ? positionLabel(pos, locale) : s.jobTitle }));
+            }}
+          >
+            <option value="">—</option>
+            {positions
+              .filter((p) => !f.departmentId || !p.departmentId || p.departmentId === f.departmentId)
+              .map((p) => <option key={p._id} value={p._id}>{positionLabel(p, locale)}</option>)}
           </select>
         </Field>
         <Field label={t('manager', 'hr')} htmlFor="chg-mgr">

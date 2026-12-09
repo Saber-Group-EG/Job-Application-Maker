@@ -3,7 +3,7 @@
 import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
-import type { AuditEntry, ConversionPrefill, Employee, EmployeeInput, HistoryRow, JobInput } from '../types/hr';
+import type { AuditEntry, ConversionPrefill, Employee, EmployeeInput, HistoryRow, JobInput, OrgChart, Position, PositionInput } from '../types/hr';
 
 const BASE = '/v1/hr';
 
@@ -42,4 +42,11 @@ export const hrService = {
     call<{ created: boolean; data: { _id: string } }>(companyId, 'post', '/employees/convert', body),
   employeeByApplicant: (companyId: string, applicantId: string) =>
     call<{ data: { _id: string; fullName: string; status: string } | null }>(companyId, 'get', `/employees/by-applicant/${applicantId}`).then((r) => r.data),
+
+  listPositions: (companyId: string) => call<{ data: Position[] }>(companyId, 'get', '/positions').then((r) => r.data),
+  createPosition: (companyId: string, body: PositionInput) => call<{ data: Position }>(companyId, 'post', '/positions', body).then((r) => r.data),
+  updatePosition: (companyId: string, id: string, body: PositionInput) => call<{ data: Position }>(companyId, 'patch', `/positions/${id}`, body).then((r) => r.data),
+  deletePosition: (companyId: string, id: string) => call<{ success: boolean }>(companyId, 'delete', `/positions/${id}`),
+  orgChart: (companyId: string, rootId?: string) =>
+    call<{ data: OrgChart }>(companyId, 'get', '/org-chart', undefined, rootId ? { rootId } : undefined).then((r) => r.data),
 };

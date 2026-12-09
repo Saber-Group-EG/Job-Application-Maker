@@ -17,3 +17,8 @@ export function departmentLabel(d: { name?: { en?: string; ar?: string } } | und
 export function formatSalary(amount: number | null | undefined, currency: string, locale: string) {
   return amount == null ? '—' : formatAmount(amount, currency, locale);
 }
+
+export function positionLabel(p: { title?: { en?: string; ar?: string } } | undefined, locale: string) {
+  if (!p) return '';
+  return (locale === 'ar' ? p.title?.ar || p.title?.en : p.title?.en || p.title?.ar) || '';
+}

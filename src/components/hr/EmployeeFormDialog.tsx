@@ -6,6 +6,8 @@ import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
 import { useDepartments } from '../../hooks/queries/useDepartments';
 import { useEmployees } from '../../hooks/queries/useEmployees';
+import { usePositions } from '../../hooks/queries/useOrgStructure';
+import { positionLabel } from '../../utils/hrFormat';
 import { Button, Dialog, Field, inputClass, selectClass } from '../../pages/promos/components/PromoUI';
 import { EMPLOYMENT_TYPES, type EmployeeInput, type EmploymentType, type JobInput } from '../../types/hr';
 
@@ -30,6 +32,7 @@ type FormState = {
   hireDate: string;
   jobTitle: string;
   departmentId: string;
+  positionId: string;
   managerId: string;
   employmentType: string;
   salary: string;
@@ -60,6 +63,7 @@ const toState = (i: EmployeeFormInitial = {}): FormState => ({
   hireDate: dayOnly(i.hireDate) || new Date().toISOString().slice(0, 10),
   jobTitle: i.job?.jobTitle || '',
   departmentId: i.job?.departmentId || '',
+  positionId: i.job?.positionId || '',
   managerId: i.job?.managerId || '',
   employmentType: i.job?.employmentType || 'full_time',
   salary: i.job?.salary != null ? String(i.job.salary) : '',
@@ -97,6 +101,7 @@ export default function EmployeeFormDialog({
   const [f, setF] = useState<FormState>(() => toState(initial));
   const [touched, setTouched] = useState(false);
   const { data: departments = [] } = useDepartments(companyId, { enabled: open && mode !== 'edit' });
+  const { data: positions = [] } = usePositions(companyId, open && mode !== 'edit');
   const { data: managers } = useEmployees(open && mode !== 'edit' ? companyId : null, { limit: 200, status: 'active,on_leave' });
 
   const set = (k: keyof FormState) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
@@ -124,6 +129,7 @@ export default function EmployeeFormDialog({
       const job: JobInput = {
         jobTitle: f.jobTitle.trim(),
         departmentId: f.departmentId || null,
+        positionId: f.positionId || null,
         managerId: f.managerId || null,
         employmentType: (f.employmentType || null) as EmploymentType | null,
         currency: f.currency.trim().toUpperCase() || 'EGP',
@@ -217,6 +223,31 @@ export default function EmployeeFormDialog({
                 {(departments as Array<{ _id: string; name?: { en?: string; ar?: string } }>).map((d) => (
                   <option key={d._id} value={d._id}>{depName(d)}</option>
                 ))}
+              </select>
+            </Field>
+            <Field label={t('position', 'hr')} htmlFor="emp-pos" optional>
+              <select
+                id="emp-pos"
+                className={selectClass}
+                value={f.positionId}
+                onChange={(e) => {
+                  const pos = positions.find((p) => p._id === e.target.value);
+                  setF((s) => ({
+                    ...s,
+                    positionId: e.target.value,
+                    departmentId: s.departmentId || pos?.departmentId || '',
+                    jobTitle: s.jobTitle || (pos ? positionLabel(pos, locale) : ''),
+                  }));
+                }}
+              >
+                <option value="">—</option>
+                {positions
+                  .filter((p) => !f.departmentId || !p.departmentId || p.departmentId === f.departmentId)
+                  .map((p) => (
+                    <option key={p._id} value={p._id}>
+                      {positionLabel(p, locale)}{p.vacancies > 0 ? ` · ${t('vacanciesCount', 'hr', { count: p.vacancies })}` : ''}
+                    </option>
+                  ))}
               </select>
             </Field>
             <Field label={t('manager', 'hr')} htmlFor="emp-mgr" optional>

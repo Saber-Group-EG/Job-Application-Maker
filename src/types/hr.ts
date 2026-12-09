@@ -101,3 +101,44 @@ export interface AuditEntry {
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
 }
+
+export interface Position {
+  _id: string;
+  departmentId: string | null;
+  title: { en: string; ar: string };
+  grade: string;
+  headcountBudget: number;
+  reportsToPositionId: string | null;
+  filled: number;
+  vacancies: number;
+  overBudget: number;
+}
+
+export interface PositionInput {
+  title?: { en: string; ar: string };
+  departmentId?: string | null;
+  grade?: string;
+  headcountBudget?: number;
+  reportsToPositionId?: string | null;
+}
+
+export interface OrgNode {
+  _id: string;
+  fullName: string;
+  fullNameAr: string;
+  photo: string | null;
+  status: EmployeeStatus;
+  employeeNo: number | null;
+  jobTitle: string;
+  positionId: string | null;
+  departmentId: string | null;
+  managerId: string | null;
+  children: OrgNode[];
+}
+
+export interface OrgChart {
+  tree: OrgNode[];
+  positions: Position[];
+  departments: Array<{ _id: string; name: { en?: string; ar?: string }; managerUserId: string | null }>;
+  total: number;
+}

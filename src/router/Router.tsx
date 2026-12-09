@@ -110,6 +110,7 @@ const MailPreview = lazy(
 );
 const EmployeesPage = lazy(() => import('../pages/HR/EmployeesPage'));
 const EmployeeProfile = lazy(() => import('../pages/HR/EmployeeProfile'));
+const OrgChartPage = lazy(() => import('../pages/HR/OrgChartPage'));
 const JobOffersPage = lazy(
   () => import('../pages/Recruiting/jobOffers/JobOffersPage')
 );
@@ -237,6 +238,7 @@ export default function App() {
               <Route element={<PermissionProtectedRoute requiredPermissions={['Employee Management']} />}>
                 <Route path={paths.hr.employees} element={<EmployeesPage />} />
                 <Route path="/employees/:id" element={<EmployeeProfile />} />
+                <Route path={paths.hr.orgChart} element={<OrgChartPage />} />
               </Route>
               <Route path={paths.notifications} element={<NotificationsPage />} />
               <Route path={paths.interviews} element={<InterviewsPage />} />
