@@ -4,9 +4,10 @@ import { CalendarRange, FileText, Languages, ListChecks, Loader2, Wallet } from 
 import type { ReactNode } from 'react';
 import { useLocale } from '../../../../context/LocaleContext';
 import { toPlainString } from '../../../../utils/strings';
+import { CURRENCIES, companyCurrency } from '../../../../utils/money';
+import { useCompanies } from '../../../../hooks/queries';
 import type { JobFieldConfig } from '../../../../types/jobPositions';
 import {
-  AdornedInput,
   Button,
   Card,
   CardToolbar,
@@ -226,19 +227,40 @@ export function JobDetailsCard({
 
 export function CompensationCard({ form, setForm }: { form: JobForm; setForm: SetJobForm }) {
   const { t } = useLocale();
+  const { data: companies = [] } = useCompanies();
+  // Unpicked: the company's default currency (Company settings), else EGP.
+  const currency =
+    form.salaryCurrency || companyCurrency(companies.find((c) => c._id === form.companyId));
+  const options = CURRENCIES.includes(currency as (typeof CURRENCIES)[number])
+    ? CURRENCIES
+    : [currency, ...CURRENCIES];
   return (
     <Section icon={<Wallet className="size-4" />} title={t('createCompensation', 'jobs')}>
       <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
         <Field label={t('createSalaryBase', 'jobs')} htmlFor="cj-salary">
-          <AdornedInput
-            id="cj-salary"
-            unit="$"
-            type="number"
-            dir="ltr"
-            value={form.salary}
-            onChange={(e) => set(setForm, 'salary', Number(e.target.value))}
-            placeholder={t('createSalaryPlaceholder', 'jobs')}
-          />
+          <div className="flex gap-2" dir="ltr">
+            <select
+              aria-label={t('createSalaryCurrency', 'jobs')}
+              value={currency}
+              onChange={(e) => set(setForm, 'salaryCurrency', e.target.value)}
+              className={`${selectClass} !w-24 shrink-0`}
+            >
+              {options.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <input
+              id="cj-salary"
+              type="number"
+              min="0"
+              value={form.salary}
+              onChange={(e) => set(setForm, 'salary', Number(e.target.value))}
+              placeholder={t('createSalaryPlaceholder', 'jobs')}
+              className={`${inputClass} min-w-0 flex-1 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
+            />
+          </div>
         </Field>
         <Field label={t('createTotalVacancies', 'jobs')} htmlFor="cj-openings">
           <input

@@ -6,6 +6,7 @@ import { BackLink, Badge, Card, CardToolbar, IconButton, PageShell, SectionTitle
 import { DocCard, DocTimeline, Meta } from '../../../components/documents/DocumentUi';
 import { ContractActions } from './ContractActions';
 import { CONTRACT_STATUSES, CONTRACT_STATUS_TONE, CONTRACT_TYPE_TONE, contractStatusKey, contractTypeKey } from './contractMeta';
+import { formatAmount } from '../../../utils/money';
 
 export function ContractDetail({
   contract,
@@ -77,7 +78,7 @@ export function ContractDetail({
               {contract.salary.basic != null && (
                 <Meta label={t('salary', 'jobContracts')}>
                   <span className="tabular-nums">
-                    {contract.salary.basic.toLocaleString()} {contract.salary.currency}
+                    {formatAmount(contract.salary.basic, contract.salary.currency, locale)}
                   </span>
                 </Meta>
               )}

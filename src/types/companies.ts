@@ -69,6 +69,8 @@ export type CompanySet = {
   company: string;
   mailSettings?: MailSettings;
   aiSettings?: AiSettings;
+  /** ISO code for new jobs, offers and contracts (default EGP). */
+  defaultCurrency?: string;
 };
 
 export interface Company {

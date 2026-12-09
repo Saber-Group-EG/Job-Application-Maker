@@ -4,6 +4,7 @@ import { useJobContractTemplates } from '../../../hooks/queries/useContracts';
 import { ChevronDown, FileSignature } from 'lucide-react';
 import { useCompanies } from '../../../hooks/queries';
 import { useLocale } from '../../../context/LocaleContext';
+import { formatAmount } from '../../../utils/money';
 
 export function ContractTemplateSelector({
   onSelect,
@@ -78,7 +79,7 @@ export function ContractTemplateSelector({
                       <>
                         <span>·</span>
                         <span>
-                          {tmpl.salary.basic.toLocaleString()} {tmpl.salary.currency}
+                          {formatAmount(tmpl.salary.basic, tmpl.salary.currency, locale)}
                         </span>
                       </>
                     )}

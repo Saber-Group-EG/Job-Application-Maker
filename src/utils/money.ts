@@ -42,3 +42,20 @@ export function formatAmount(amount: number, currency = 'EGP', locale: string = 
     return `${amount.toLocaleString(tag)} ${code}`;
   }
 }
+
+/** Currencies offered in pickers (jobs, offers, contracts, company default). */
+export const CURRENCIES = ['EGP', 'USD', 'EUR', 'SAR', 'AED'] as const;
+export const DEFAULT_CURRENCY = 'EGP';
+
+const isCode = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z]{3}$/.test(v.trim());
+
+/** The company's default currency (Company settings), or EGP. */
+export function companyCurrency(company?: { settings?: { defaultCurrency?: string } | null } | null) {
+  const code = company?.settings?.defaultCurrency;
+  return isCode(code) ? code.trim().toUpperCase() : DEFAULT_CURRENCY;
+}
+
+/** A job's salary currency; jobs saved before it existed are EGP. */
+export function jobCurrency(job?: { salaryCurrency?: string | null } | null) {
+  return isCode(job?.salaryCurrency) ? job!.salaryCurrency!.trim().toUpperCase() : DEFAULT_CURRENCY;
+}

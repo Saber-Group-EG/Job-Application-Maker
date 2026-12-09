@@ -135,6 +135,7 @@ export type JobPosition = {
   /** Where the platform posted the job by itself (Telegram, Google). */
   distribution?: JobDistributionEntry[];
   salary?: number;
+  salaryCurrency?: string;
   salaryVisible?: boolean;
   fieldConfig?: JobFieldConfig;
   openPositions?: number;
@@ -183,6 +184,7 @@ export type CreateJobPositionRequest = {
   workArrangement: WorkArrangement;
   location?: JobLocation;
   salary?: number;
+  salaryCurrency?: string;
   salaryVisible?: boolean;
   openPositions?: number;
   registrationStart: string;

@@ -1,6 +1,7 @@
 import { AlertTriangle, User, Briefcase, Check, Zap } from 'lucide-react';
 import { ApplicantObject } from '../JobOffersModal/EmailModule';
 import { useLocale } from '../../../context/LocaleContext';
+import { formatAmount } from '../../../utils/money';
 
 export type SalarySource = 'applicant' | 'position' | 'form' | 'custom';
 export type PositionSource = 'applicant' | 'form' | 'custom';
@@ -351,7 +352,7 @@ export function BulkSalaryReview({
                     <User className="size-3 shrink-0" />
                     <span className="truncate">
                       {applicantSalary != null
-                        ? `${t('expected', 'modals')}: ${applicantSalary.toLocaleString()}`
+                        ? `${t('expected', 'modals')}: ${formatAmount(applicantSalary, currency, locale)}`
                         : t('noExpected', 'modals')}
                     </span>
                   </SourceBtn>
@@ -363,7 +364,7 @@ export function BulkSalaryReview({
                     <Briefcase className="size-3 shrink-0" />
                     <span className="truncate">
                       {positionSalary != null
-                        ? `${t('position', 'modals')}: ${positionSalary.toLocaleString()}`
+                        ? `${t('position', 'modals')}: ${formatAmount(positionSalary, currency, locale)}`
                         : t('noPositionSalary', 'modals')}
                     </span>
                   </SourceBtn>
@@ -374,7 +375,7 @@ export function BulkSalaryReview({
                     <Zap className="size-3 shrink-0" />
                     <span className="truncate">
                       {displayFormSalary != null
-                        ? `${t('formDefault', 'modals')}: ${displayFormSalary.toLocaleString()}`
+                        ? `${t('formDefault', 'modals')}: ${formatAmount(displayFormSalary, currency, locale)}`
                         : t('formDefault', 'modals')}
                     </span>
                   </SourceBtn>
@@ -414,7 +415,7 @@ export function BulkSalaryReview({
                 {resolvedSalary != null && (
                   <p className="mt-1.5 flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
                     <Check className="size-3" />
-                    {resolvedSalary.toLocaleString()} {currency}
+                    {formatAmount(resolvedSalary, currency, locale)}
                   </p>
                 )}
               </div>

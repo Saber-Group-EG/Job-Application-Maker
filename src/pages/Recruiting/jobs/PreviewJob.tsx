@@ -41,6 +41,7 @@ import {
   useJobPosition,
 } from "../../../hooks/queries";
 import { toPlainString } from "../../../utils/strings";
+import { formatAmount, jobCurrency } from "../../../utils/money";
 import { normalizeFieldConfig } from "../../../utils/jobUtils";
 import type { JobFieldConfig } from "../../../utils/jobUtils";
 import { formatHiringDate } from '../../../utils/hiringDates';
@@ -541,10 +542,10 @@ export default function PreviewJob() {
                 <DetailRow label={t('previewOpenSeats', 'jobs')} value={job.openPositions || 0} />
                 {job.salary && typeof job.salary === "number" && (
                   <DetailRow
-                    label={t('previewAnnualComp', 'jobs')}
+                    label={t('createSalaryBase', 'jobs')}
                     value={
                       <span className="inline-flex flex-wrap items-center justify-end gap-2">
-                        <span className="tabular-nums">${job.salary.toLocaleString()}</span>
+                        <span className="tabular-nums">{formatAmount(job.salary, jobCurrency(job), locale)}</span>
                         <Badge tone={job.salaryVisible ? "blue" : "slate"}>
                           {job.salaryVisible ? t('previewPublic', 'jobs') : t('previewConfidential', 'jobs')}
                         </Badge>

@@ -3,6 +3,7 @@
 // sheet you type on is the letter that prints.
 
 import type { DocLang } from './documentLabels';
+import { formatAmount } from './money';
 
 export const LETTER = {
   accent: '#1f3a5f',
@@ -139,14 +140,8 @@ export const formatLetterDate = (date: Date | string | number, lang: DocLang) =>
   });
 };
 
-export const formatLetterMoney = (
-  amount: number,
-  currency: string,
-  lang: DocLang
-) => {
-  const n = amount.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US');
-  return lang === 'ar' ? `${n} ${currency}` : `${currency} ${n}`;
-};
+export const formatLetterMoney = (amount: number, currency: string, lang: DocLang) =>
+  formatAmount(amount, currency, lang);
 
 /** Cloudinary logos come in full size; ask for a print-sized one. */
 export const letterLogoUrl = (logoPath?: string) =>

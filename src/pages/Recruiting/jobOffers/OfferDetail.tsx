@@ -7,6 +7,7 @@ import { BackLink, Badge, Button, Card, CardToolbar, IconButton, PageShell, Sect
 import { DocCard, DocTimeline, Meta } from '../../../components/documents/DocumentUi';
 import { OfferActions } from './OffersActions';
 import { OFFER_STATUSES, OFFER_STATUS_TONE, WORK_TYPE_TONE, offerStatusKey, workTypeKey } from './offerMeta';
+import { formatAmount } from '../../../utils/money';
 
 export function OfferDetail({
   offer,
@@ -103,7 +104,7 @@ export function OfferDetail({
               )}
               {offer.salary.basic != null && (
                 <Meta label={t('salary', 'jobOffers')}>
-                  <span className="tabular-nums">{offer.salary.basic.toLocaleString()} {offer.salary.currency}</span>
+                  <span className="tabular-nums">{formatAmount(offer.salary.basic, offer.salary.currency, locale)}</span>
                 </Meta>
               )}
               {offer.department && pick(offer.department) && (

@@ -1,6 +1,7 @@
 import { X, FileText } from 'lucide-react';
 import { toPlainString } from '../../../utils/strings';
 import { useLocale } from '../../../context/LocaleContext';
+import { formatAmount } from '../../../utils/money';
 
 type Props = {
   isOpen: boolean;
@@ -70,7 +71,7 @@ export default function ContractPreview({ isOpen, onClose, contract }: Props) {
                 <p className="text-sm text-slate-500">{t('basicSalary', 'modals')}</p>
                 <p className="text-sm font-medium text-slate-900 dark:text-white">
                   {salaryBasic != null
-                    ? `${salaryBasic.toLocaleString()} ${salaryCurrency}`
+                    ? formatAmount(salaryBasic, salaryCurrency, locale)
                     : '—'}
                 </p>
               </div>

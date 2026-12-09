@@ -22,6 +22,7 @@ import {
 } from '../../../hooks/queries/useJobOffers';
 import { useApplicant } from '../../../hooks/queries/useApplicants';
 import { useCompanies } from '../../../hooks/queries';
+import { companyCurrency } from '../../../utils/money';
 import Swal from '../../../utils/swal';
 import { useWhatsAppStatus } from '../../../hooks/queries/useCompanies';
 import { applicantsService } from '../../../services/applicantsService';
@@ -305,6 +306,16 @@ export default function JobOfferEditor({
   applicantObjects,
 }: JobOfferEditorProps) {
   const { t, locale } = useLocale();
+  // New offers start in the company's default currency (Company settings).
+  const { data: currencyCompanies = [] } = useCompanies();
+  const newOfferCurrency = companyCurrency(
+    currencyCompanies.find(
+      (c) =>
+        c._id ===
+        (applicantObjects?.[0]?.jobPositionId?.companyId?._id ??
+          (Array.isArray(companyId) ? companyId[0] : companyId))
+    )
+  );
 
   const [form, setForm] = useState<FormState>(emptyForm);
   // The form as it was opened (set by the init effect); null until then.
@@ -471,6 +482,7 @@ export default function JobOfferEditor({
     } else {
       initial = {
         ...emptyForm(),
+        salaryCurrency: newOfferCurrency,
         applicantIds: ids,
         isBulk: bulk,
         bulkOverrideMap: bulk
@@ -531,6 +543,7 @@ export default function JobOfferEditor({
   const sheetCompanyId =
     form.selectedApplicantObject?.jobPositionId?.companyId?._id ??
     (Array.isArray(companyId) ? companyId[0] : companyId);
+
   const sheetCompanyLogo = letterLogoUrl(
     companies.find((c) => c._id === sheetCompanyId)?.logoPath
   );

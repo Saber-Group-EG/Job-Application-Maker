@@ -50,6 +50,8 @@ export type JobForm = {
   description: string;
   descriptionAr: string;
   salary: number;
+  /** '' = the company's default currency. */
+  salaryCurrency: string;
   salaryVisible: boolean;
   fieldConfig: JobFieldConfig;
   bilingual: boolean;

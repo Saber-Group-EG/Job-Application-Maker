@@ -1,6 +1,7 @@
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import { useState, useEffect, useMemo } from "react";
 import Swal from '../../../utils/swal';
+import DefaultCurrencyCard from './components/DefaultCurrencyCard';
 import { Link, useParams } from "react-router";
 import PageMeta from "../../../components/common/PageMeta";
 import LoadingSpinner from "../../../components/common/LoadingSpinner";
@@ -534,6 +535,8 @@ export default function PreviewCompany() {
                 </ul>
               )}
             </Card>
+
+            {companyId && <DefaultCurrencyCard companyId={companyId} canEdit={canEdit} />}
 
             <Card>
               <CardToolbar>

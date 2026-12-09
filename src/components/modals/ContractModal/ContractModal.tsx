@@ -16,6 +16,7 @@ import {
 } from '../../../hooks/queries/useContracts';
 import { useApplicant } from '../../../hooks/queries/useApplicants';
 import { useCompanies } from '../../../hooks/queries';
+import { companyCurrency } from '../../../utils/money';
 import Swal from '../../../utils/swal';
 import { ApplicantSelect } from '../../form/ApplicantSelection';
 import { ContractTemplateSelector } from './ContractTemplateSelector';
@@ -347,6 +348,11 @@ export default function JobContractEditor({
   defaults,
 }: JobContractEditorProps) {
   const { t, locale } = useLocale();
+  // New contracts start in the company's default currency (Company settings).
+  const { data: currencyCompanies = [] } = useCompanies();
+  const newContractCurrency = companyCurrency(
+    currencyCompanies.find((c) => c._id === propCompanyId)
+  );
   const [form, setForm] = useState<FormState>(emptyForm);
   // The form as it was opened (set by the init effect); null until then.
   const [startForm, setStartForm] = useState<FormState | null>(null);
@@ -484,6 +490,7 @@ export default function JobContractEditor({
     } else {
       initial = {
         ...emptyForm(),
+        salaryCurrency: newContractCurrency,
         applicantIds: ids,
         isBulk: bulk,
         bulkOverrideMap: bulk
