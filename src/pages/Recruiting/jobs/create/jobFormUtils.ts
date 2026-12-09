@@ -33,6 +33,7 @@ export const emptyJobForm = (companyId = ''): JobForm => ({
   descriptionAr: '',
   salary: 0,
   salaryCurrency: '',
+  interviewPassMark: '',
   salaryVisible: true,
   fieldConfig: getDefaultFieldConfig(),
   bilingual: false,
@@ -194,6 +195,7 @@ export function duplicateJobToForm(job: JobPosition): JobForm {
     descriptionAr: typeof job.description === 'object' ? job.description.ar || '' : '',
     salary: job.salary || 0,
     salaryCurrency: job.salaryCurrency || '',
+    interviewPassMark: job.interviewPassMark != null ? String(job.interviewPassMark) : '',
     salaryVisible: job.salaryVisible ?? true,
     fieldConfig: normalizeFieldConfig(job.fieldConfig, job.salaryFieldVisible),
     bilingual: job.bilingual ?? false,
@@ -237,6 +239,7 @@ export function editJobToForm(job: JobPosition): JobForm {
       (legacySalary && typeof legacySalary === 'object' ? (legacySalary as { min?: number }).min : undefined) ||
       (typeof legacySalary === 'number' ? legacySalary : 0),
     salaryCurrency: job.salaryCurrency || '',
+    interviewPassMark: job.interviewPassMark != null ? String(job.interviewPassMark) : '',
     salaryVisible: job.salaryVisible ?? true,
     fieldConfig: normalizeFieldConfig(job.fieldConfig, job.salaryFieldVisible),
     bilingual: job.bilingual ?? false,
@@ -471,6 +474,8 @@ export function buildJobPayload(
     .map((t, idx) => makeBilingualObject(t, form.termsAndConditionsAr[idx] || t));
   payload.salary = isNaN(salaryValue) ? undefined : salaryValue;
   if (form.salaryCurrency) payload.salaryCurrency = form.salaryCurrency;
+  const passMark = form.interviewPassMark.trim();
+  payload.interviewPassMark = passMark === '' ? null : Math.min(100, Math.max(0, Number(passMark) || 0));
   payload.salaryVisible = form.salaryVisible;
   payload.fieldConfig = normalizeFieldConfig(form.fieldConfig);
   payload.openPositions = form.openPositions;

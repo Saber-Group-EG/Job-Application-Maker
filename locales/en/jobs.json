@@ -373,5 +373,7 @@
   "jobsCounts": "{total} jobs · {active} active · {live} on careers page",
   "jobsCountsAll": "All companies: {total} jobs · {active} active · {live} on careers page",
   "jobsCountsHint": "Active jobs are switched on. Jobs on the careers page are active and inside their application dates.",
-  "createSalaryCurrency": "Salary currency"
+  "createSalaryCurrency": "Salary currency",
+  "createPassMark": "Interview pass mark",
+  "createPassMarkHint": "After an interview, the applicant's page suggests Pass or Fail against this score. Leave empty for no suggestion."
 }

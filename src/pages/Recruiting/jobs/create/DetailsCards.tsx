@@ -273,6 +273,21 @@ export function CompensationCard({ form, setForm }: { form: JobForm; setForm: Se
             className={`${inputClass} tabular-nums`}
           />
         </Field>
+        <Field label={t('createPassMark', 'jobs')} htmlFor="cj-pass-mark" hint={t('createPassMarkHint', 'jobs')} optional>
+          <div className="relative" dir="ltr">
+            <input
+              id="cj-pass-mark"
+              type="number"
+              min="0"
+              max="100"
+              value={form.interviewPassMark}
+              onChange={(e) => set(setForm, 'interviewPassMark', e.target.value)}
+              placeholder="70"
+              className={`${inputClass} pe-8 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
+            />
+            <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-sm text-slate-400">%</span>
+          </div>
+        </Field>
         <div className="md:col-span-2">
           <SwitchRow
             label={t('createSalaryVisible', 'jobs')}

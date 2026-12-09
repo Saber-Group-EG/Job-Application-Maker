@@ -1,6 +1,7 @@
 import { Calendar, CalendarPlus, History, Loader2, Lock, MessageSquare, Play, Trash2, User } from 'lucide-react';
 import type { Interview } from '../../../../../../types/applicants';
 import { useLocale } from '../../../../../../context/LocaleContext';
+import { averagePercent, interviewPercent, passSuggestion } from '../../../../../../utils/interviewResult';
 
 export type InterviewsHubViewProps = {
   /** Scheduled and in-progress interviews. */
@@ -20,6 +21,8 @@ export type InterviewsHubViewProps = {
   /** "Start interview" is creating and opening an interview. */
   isStarting?: boolean;
   authUser?: { _id?: string; id?: string } | null;
+  /** The job's interview pass mark (%), if it has one. */
+  passMark?: number | null;
 };
 
 type TFn = (key: string, ns?: string, params?: Record<string, string | number>) => string;
@@ -42,6 +45,19 @@ const formatDate = (iso: string | undefined, t: TFn, locale: string): string => 
 const idOf = (v: unknown): string =>
   !v ? '' : typeof v === 'string' ? v : String((v as { _id?: string; id?: string })._id || (v as { id?: string }).id || '');
 
+function SuggestionChip({ suggestion, passMark, t }: { suggestion: 'pass' | 'fail'; passMark?: number; t: TFn }) {
+  const pass = suggestion === 'pass';
+  return (
+    <span
+      title={t('suggestionHint', 'interview')}
+      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${pass ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}
+    >
+      {t(pass ? 'suggestedPass' : 'suggestedFail', 'interview')}
+      {passMark != null && <span className="font-normal opacity-80"> · {t('passMarkIs', 'interview', { mark: passMark })}</span>}
+    </span>
+  );
+}
+
 export const InterviewsHubView = ({
   interviews,
   pastInterviews = [],
@@ -54,6 +70,7 @@ export const InterviewsHubView = ({
   onDelete,
   isStarting = false,
   authUser,
+  passMark,
 }: InterviewsHubViewProps) => {
   const { t, locale } = useLocale();
   const currentUserId = authUser?._id || authUser?.id || '';
@@ -224,6 +241,21 @@ export const InterviewsHubView = ({
             <History className="h-3.5 w-3.5" />
             {t('pastInterviews', 'interview')} ({pastInterviews.length})
           </p>
+          {(() => {
+            // All interviewers together: the average of the scored interviews.
+            const { percent, count } = averagePercent(pastInterviews);
+            if (percent == null) return null;
+            const suggestion = passSuggestion(percent, passMark);
+            return (
+              <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-6 py-3 text-sm">
+                <span className="text-slate-600">
+                  {t(count === 1 ? 'resultOne' : 'resultAverage', 'interview', { count })}:{' '}
+                  <span className="font-semibold tabular-nums text-slate-900">{percent}%</span>
+                </span>
+                {suggestion && <SuggestionChip suggestion={suggestion} passMark={passMark!} t={t} />}
+              </div>
+            );
+          })()}
           <ul className="divide-y divide-slate-100">
             {pastInterviews.map((interview, idx) => {
               const id = idOf(interview) || `past_${idx}`;
@@ -260,6 +292,9 @@ export const InterviewsHubView = ({
                         <span className="text-xs font-medium tabular-nums text-slate-600">
                           {achieved} / {total} ({Math.round((achieved / total) * 100)}%)
                         </span>
+                      )}
+                      {isCompleted && total > 0 && passSuggestion(interviewPercent(interview as never), passMark) && (
+                        <SuggestionChip suggestion={passSuggestion(interviewPercent(interview as never), passMark)!} t={t} />
                       )}
                     </div>
                     <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500">

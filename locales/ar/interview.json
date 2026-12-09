@@ -246,5 +246,11 @@
   "unassigned": "غير محدد",
   "noPermissionCompany": "ليست لديك صلاحية عرض مقابلات الشركة.",
   "when": "الموعد",
-  "deleteQuestion": "حذف هذه المقابلة مع {name}؟"
+  "deleteQuestion": "حذف هذه المقابلة مع {name}؟",
+  "resultOne": "درجة المقابلة",
+  "resultAverage": "متوسط {count} مقابلات",
+  "suggestedPass": "الاقتراح: ناجح",
+  "suggestedFail": "الاقتراح: غير ناجح",
+  "passMarkIs": "درجة النجاح {mark}%",
+  "suggestionHint": "اقتراح حسب درجة النجاح المحددة للوظيفة، والقرار في تغيير حالة المتقدم لك."
 }

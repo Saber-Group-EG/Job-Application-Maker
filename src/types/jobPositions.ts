@@ -136,6 +136,7 @@ export type JobPosition = {
   distribution?: JobDistributionEntry[];
   salary?: number;
   salaryCurrency?: string;
+  interviewPassMark?: number | null;
   salaryVisible?: boolean;
   fieldConfig?: JobFieldConfig;
   openPositions?: number;
@@ -185,6 +186,7 @@ export type CreateJobPositionRequest = {
   location?: JobLocation;
   salary?: number;
   salaryCurrency?: string;
+  interviewPassMark?: number | null;
   salaryVisible?: boolean;
   openPositions?: number;
   registrationStart: string;

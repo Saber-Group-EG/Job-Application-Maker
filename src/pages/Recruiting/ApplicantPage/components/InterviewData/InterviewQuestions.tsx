@@ -636,6 +636,11 @@ const InterviewQuestions = ({
       onDelete={handleDeleteInterview}
       isStarting={isStartingInterview}
       authUser={authUser}
+      passMark={(() => {
+        const job = (applicantData as { jobPositionId?: unknown } | undefined)?.jobPositionId;
+        const mark = job && typeof job === 'object' ? (job as { interviewPassMark?: number | null }).interviewPassMark : null;
+        return typeof mark === 'number' ? mark : null;
+      })()}
     />
   );
 

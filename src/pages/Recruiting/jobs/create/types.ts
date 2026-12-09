@@ -52,6 +52,8 @@ export type JobForm = {
   salary: number;
   /** '' = the company's default currency. */
   salaryCurrency: string;
+  /** Interview pass mark in %, '' = none. */
+  interviewPassMark: string;
   salaryVisible: boolean;
   fieldConfig: JobFieldConfig;
   bilingual: boolean;

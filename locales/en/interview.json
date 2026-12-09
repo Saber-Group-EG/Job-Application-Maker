@@ -246,5 +246,11 @@
   "unassigned": "Not assigned",
   "noPermissionCompany": "You don't have access to company interviews.",
   "when": "When",
-  "deleteQuestion": "Delete this interview with {name}?"
+  "deleteQuestion": "Delete this interview with {name}?",
+  "resultOne": "Interview score",
+  "resultAverage": "Average of {count} interviews",
+  "suggestedPass": "Suggested: Pass",
+  "suggestedFail": "Suggested: Fail",
+  "passMarkIs": "pass mark {mark}%",
+  "suggestionHint": "A suggestion from the job's pass mark. You still decide the applicant's next status."
 }
