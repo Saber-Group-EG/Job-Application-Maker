@@ -1364,6 +1364,26 @@ export default function Applicants({
     [dir]
   );
 
+  // The first columns (select, ID, photo, name) stay in place while the
+  // table scrolls sideways, on the page's start side (right in Arabic).
+  // CSS sticky with inset-inline-start, so it follows the page direction.
+  const stickySx = (table: any, columnId: string, isHead: boolean) => {
+    const cols = table.getVisibleLeafColumns() as Array<{ id: string; getSize: () => number }>;
+    const nameAt = cols.findIndex((c) => c.id === 'fullName');
+    const last = nameAt >= 0 && nameAt <= 4 ? nameAt : cols[0]?.id === 'mrt-row-select' ? 0 : -1;
+    const at = cols.findIndex((c) => c.id === columnId);
+    if (at < 0 || at > last) return {};
+    const width = (c: { id: string; getSize: () => number }) => (c.id === 'mrt-row-select' ? selectColumnWidth : c.getSize());
+    const offset = cols.slice(0, at).reduce((sum, c) => sum + width(c), 0);
+    return {
+      position: 'sticky',
+      insetInlineStart: `${offset}px`,
+      zIndex: isHead ? 4 : 2,
+      backgroundColor: isHead ? (isDarkMode ? SURFACE.headDark : SURFACE.head) : isDarkMode ? '#0f172a' : '#ffffff',
+      ...(at === last ? { boxShadow: dir === 'rtl' ? '-6px 0 6px -6px rgba(15,23,42,0.25)' : '6px 0 6px -6px rgba(15,23,42,0.25)' } : {}),
+    };
+  };
+
   const columnSizeConfig = useMemo(
     () => ({
       applicantNo: isLaptopViewport ? 56 : 80,
@@ -1378,8 +1398,8 @@ export default function Applicants({
       jobPositionId: isLaptopViewport ? 180 : 240,
       departmentId: isLaptopViewport ? 130 : 170,
       expectedSalary: isLaptopViewport ? 104 : 140,
-      sscore: isLaptopViewport ? 72 : 96,
-      aiMatchScore: isLaptopViewport ? 72 : 96,
+      sscore: isLaptopViewport ? 100 : 116,
+      aiMatchScore: isLaptopViewport ? 100 : 116,
       status: isLaptopViewport ? 190 : 240,
       submittedAt: isLaptopViewport ? 88 : 110,
       lastComment: isLaptopViewport ? 200 : 280,
@@ -3264,6 +3284,10 @@ export default function Applicants({
         muiTableHeadCellProps: {
           align: 'center',
           sx: {
+            // Pinned with the ID, photo and name columns.
+            position: 'sticky',
+            insetInlineStart: 0,
+            zIndex: 4,
             padding: 0,
             width: `${selectColumnWidth}px`,
             minWidth: `${selectColumnWidth}px`,
@@ -3275,6 +3299,10 @@ export default function Applicants({
         muiTableBodyCellProps: () => ({
           align: 'center',
           sx: {
+            position: 'sticky',
+            insetInlineStart: 0,
+            zIndex: 2,
+            backgroundColor: isDarkMode ? '#0f172a' : '#ffffff',
             padding: 0,
             width: `${selectColumnWidth}px`,
             minWidth: `${selectColumnWidth}px`,
@@ -3511,10 +3539,11 @@ export default function Applicants({
         },
       },
     },
-    muiTableBodyCellProps: ({ row, cell }) => ({
+    muiTableBodyCellProps: ({ row, cell, table }) => ({
       'data-column-id': cell.column.id,
       'data-flip-key': `${row.id}:${cell.column.id}`,
       sx: {
+        ...stickySx(table, cell.column.id, false),
         whiteSpace: 'nowrap',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
@@ -3523,14 +3552,28 @@ export default function Applicants({
         borderBottom: `1px solid ${isDarkMode ? SURFACE.borderDark : SURFACE.border}`,
       },
     }),
-    muiTableHeadCellProps: ({ column }) => ({
+    muiTableHeadCellProps: ({ column, table }) => ({
       'data-column-id': column.id,
       'data-flip-key': `head:${column.id}`,
+      // The full name on hover, for headers longer than their column.
+      title: typeof column.columnDef.header === 'string' ? column.columnDef.header : undefined,
       sx: {
-        height: '44px',
+        ...stickySx(table, column.id, true),
+        minHeight: '44px',
+        height: 'auto',
+        // Long headers wrap onto more lines (whole words) instead of being cut.
+        '& .Mui-TableHeadCell-Content-Wrapper': {
+          whiteSpace: 'normal',
+          overflow: 'visible',
+          textOverflow: 'clip',
+          lineHeight: 1.25,
+          wordBreak: 'normal',
+          overflowWrap: 'normal',
+        },
+        '& .Mui-TableHeadCell-Content-Wrapper > span': { display: 'inline' },
         fontSize: '0.75rem',
         fontWeight: 500,
-        position: 'relative',
+        position: (stickySx(table, column.id, true) as { position?: string }).position ?? 'relative',
         color: isDarkMode ? '#94a3b8' : '#64748b',
         backgroundColor: isDarkMode ? SURFACE.headDark : SURFACE.head,
         borderBottom: `1px solid ${isDarkMode ? SURFACE.borderDark : SURFACE.border}`,
@@ -3540,6 +3583,7 @@ export default function Applicants({
         '& .MuiBadge-root': { display: 'none' },
         '& .Mui-TableHeadCell-Content': {
           height: '100%',
+          minHeight: '28px',
           display: 'flex',
           alignItems: 'center',
         },

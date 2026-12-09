@@ -304,7 +304,12 @@ export function Table({
 }) {
   return (
     <div className="overflow-x-auto" aria-busy={busy || undefined}>
-      <table className="w-full text-sm" style={{ minWidth }}>
+      {/* The first column stays in place when the table scrolls sideways
+          (on the page's start side: the right in Arabic). */}
+      <table
+        className="w-full text-sm [&_tr>:first-child]:sticky [&_tr>:first-child]:start-0 [&_tr>:first-child]:z-[1] [&_td:first-child]:bg-white dark:[&_td:first-child]:bg-slate-900"
+        style={{ minWidth }}
+      >
         {children}
       </table>
     </div>
