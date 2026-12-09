@@ -2,6 +2,7 @@ import { Calendar, CalendarPlus, History, Loader2, Lock, MessageSquare, Play, Tr
 import type { Interview } from '../../../../../../types/applicants';
 import { useLocale } from '../../../../../../context/LocaleContext';
 import { averagePercent, interviewPercent, passSuggestion } from '../../../../../../utils/interviewResult';
+import { recommendationLabel } from '../components/ScorecardBar';
 
 export type InterviewsHubViewProps = {
   /** Scheduled and in-progress interviews. */
@@ -23,6 +24,8 @@ export type InterviewsHubViewProps = {
   authUser?: { _id?: string; id?: string } | null;
   /** The job's interview pass mark (%), if it has one. */
   passMark?: number | null;
+  /** The job's interview-kit stages (a stage's own pass mark wins over the job's). */
+  stages?: { kitId: string; name: string; passMark: number | null }[];
 };
 
 type TFn = (key: string, ns?: string, params?: Record<string, string | number>) => string;
@@ -71,6 +74,7 @@ export const InterviewsHubView = ({
   isStarting = false,
   authUser,
   passMark,
+  stages = [],
 }: InterviewsHubViewProps) => {
   const { t, locale } = useLocale();
   const currentUserId = authUser?._id || authUser?.id || '';
@@ -242,17 +246,40 @@ export const InterviewsHubView = ({
             {t('pastInterviews', 'interview')} ({pastInterviews.length})
           </p>
           {(() => {
-            // All interviewers together: the average of the scored interviews.
-            const { percent, count } = averagePercent(pastInterviews);
-            if (percent == null) return null;
-            const suggestion = passSuggestion(percent, passMark);
+            // All interviewers together: the average of the scored interviews,
+            // per stage when the job has an interview kit.
+            type Iv = { stage?: { kitId?: string | null; name?: string } | null };
+            const keyOf = (iv: Iv) => iv.stage?.kitId || '';
+            const keys = Array.from(new Set(pastInterviews.map((iv) => keyOf(iv as Iv))));
+            const rows = keys
+              .map((k) => {
+                const list = pastInterviews.filter((iv) => keyOf(iv as Iv) === k);
+                const { percent, count } = averagePercent(list);
+                if (percent == null) return null;
+                const kit = stages.find((st) => st.kitId === k);
+                const name = kit?.name || (list[0] as Iv).stage?.name || '';
+                const mark = kit?.passMark ?? passMark ?? null;
+                return { k, name, percent, count, mark, suggestion: passSuggestion(percent, mark) };
+              })
+              .filter(Boolean) as { k: string; name: string; percent: number; count: number; mark: number | null; suggestion: 'pass' | 'fail' | null }[];
+            if (!rows.length) return null;
+            const staged = rows.some((r) => r.k);
             return (
-              <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-6 py-3 text-sm">
-                <span className="text-slate-600">
-                  {t(count === 1 ? 'resultOne' : 'resultAverage', 'interview', { count })}:{' '}
-                  <span className="font-semibold tabular-nums text-slate-900">{percent}%</span>
-                </span>
-                {suggestion && <SuggestionChip suggestion={suggestion} passMark={passMark!} t={t} />}
+              <div className="space-y-1.5 border-b border-slate-100 px-6 py-3 text-sm">
+                {rows.map((r) => (
+                  <div key={r.k || 'none'} className="flex flex-wrap items-center gap-2">
+                    {staged && (
+                      <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                        {r.name || t('noStage', 'interview')}
+                      </span>
+                    )}
+                    <span className="text-slate-600">
+                      {t(r.count === 1 ? 'resultOne' : 'resultAverage', 'interview', { count: r.count })}:{' '}
+                      <span className="font-semibold tabular-nums text-slate-900">{r.percent}%</span>
+                    </span>
+                    {r.suggestion && <SuggestionChip suggestion={r.suggestion} passMark={r.mark ?? undefined} t={t} />}
+                  </div>
+                ))}
               </div>
             );
           })()}
@@ -293,9 +320,24 @@ export const InterviewsHubView = ({
                           {achieved} / {total} ({Math.round((achieved / total) * 100)}%)
                         </span>
                       )}
-                      {isCompleted && total > 0 && passSuggestion(interviewPercent(interview as never), passMark) && (
-                        <SuggestionChip suggestion={passSuggestion(interviewPercent(interview as never), passMark)!} t={t} />
-                      )}
+                      {(() => {
+                        const ivx = interview as { stage?: { kitId?: string | null; name?: string } | null; recommendation?: string | null };
+                        const mark = stages.find((st) => st.kitId === ivx.stage?.kitId)?.passMark ?? passMark;
+                        const suggestion = isCompleted && total > 0 ? passSuggestion(interviewPercent(interview as never), mark) : null;
+                        return (
+                          <>
+                            {ivx.stage?.name && (
+                              <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">{ivx.stage.name}</span>
+                            )}
+                            {suggestion && <SuggestionChip suggestion={suggestion} t={t} />}
+                            {ivx.recommendation && (
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                                {t('recommendation', 'interview')}: {recommendationLabel(ivx.recommendation, t)}
+                              </span>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
                     <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500">
                       {interview.type && (

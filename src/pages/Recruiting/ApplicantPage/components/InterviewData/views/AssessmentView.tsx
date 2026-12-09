@@ -21,7 +21,7 @@ export type NewCustomQuestion = {
 type GroupedGroup = {
   key: string;
   name: string;
-  source: 'company' | 'user';
+  source: 'company' | 'user' | 'job';
   questions: InterviewAnswer[];
 };
 

@@ -375,5 +375,20 @@
   "jobsCountsHint": "Active jobs are switched on. Jobs on the careers page are active and inside their application dates.",
   "createSalaryCurrency": "Salary currency",
   "createPassMark": "Interview pass mark",
-  "createPassMarkHint": "After an interview, the applicant's page suggests Pass or Fail against this score. Leave empty for no suggestion."
+  "createPassMarkHint": "After an interview, the applicant's page suggests Pass or Fail against this score. Leave empty for no suggestion.",
+  "kitTitle": "Interview kit",
+  "kitHint": "The stages this job's interviews go through, each with its own questions and weights. Starting an interview at a stage loads its questions; a stage's pass mark is used for its Pass/Fail suggestion (else the job's).",
+  "kitAddStage": "Add stage",
+  "kitStageName": "Stage name (e.g. HR screen)",
+  "kitPassMark": "Pass",
+  "kitPassMarkHint": "This stage's pass mark; empty uses the job's.",
+  "kitMoveUp": "Move up",
+  "kitMoveDown": "Move down",
+  "kitRemoveStage": "Remove stage",
+  "kitWeight": "Weight",
+  "kitRemoveQuestion": "Remove question",
+  "kitTotal": "Total weight: {total}",
+  "kitNewQuestion": "Type a question",
+  "kitAddQuestion": "Add",
+  "kitFromLibrary": "Add from question library…"
 }

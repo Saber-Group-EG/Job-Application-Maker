@@ -54,6 +54,8 @@ export type JobForm = {
   salaryCurrency: string;
   /** Interview pass mark in %, '' = none. */
   interviewPassMark: string;
+  /** Interview kit: stages with their questions. */
+  interviewKits: KitStageForm[];
   salaryVisible: boolean;
   fieldConfig: JobFieldConfig;
   bilingual: boolean;
@@ -109,3 +111,14 @@ export type LibraryGroupField = {
 };
 
 export type Translate = (key: string, ns?: string, params?: Record<string, string | number>) => string;
+
+export type KitQuestionForm = {
+  _id?: string;
+  question: string;
+  score: number;
+  answerType: string;
+  description?: string;
+  tags?: string[];
+  choices?: { text: string; score?: number }[];
+};
+export type KitStageForm = { _id?: string; name: string; passMark: string; questions: KitQuestionForm[] };

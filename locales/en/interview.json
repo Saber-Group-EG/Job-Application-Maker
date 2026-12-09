@@ -252,5 +252,15 @@
   "suggestedPass": "Suggested: Pass",
   "suggestedFail": "Suggested: Fail",
   "passMarkIs": "pass mark {mark}%",
-  "suggestionHint": "A suggestion from the job's pass mark. You still decide the applicant's next status."
+  "suggestionHint": "A suggestion from the job's pass mark. You still decide the applicant's next status.",
+  "jobStageGroup": "This job's interview stage",
+  "stage": "Stage",
+  "recommendation": "Your recommendation",
+  "recStrongYes": "Strong yes",
+  "recYes": "Yes",
+  "recNo": "No",
+  "recStrongNo": "Strong no",
+  "recHint": "Your overall call after this interview. Only a suggestion; the status is still changed by hand.",
+  "byStage": "By stage",
+  "noStage": "Other interviews"
 }

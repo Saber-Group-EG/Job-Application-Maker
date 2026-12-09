@@ -137,6 +137,7 @@ export type JobPosition = {
   salary?: number;
   salaryCurrency?: string;
   interviewPassMark?: number | null;
+  interviewKits?: { _id?: string; name: string; passMark?: number | null; questions: { _id?: string; question: string; score: number; answerType?: string; description?: string; tags?: string[]; choices?: { text: string; score?: number }[] }[] }[];
   salaryVisible?: boolean;
   fieldConfig?: JobFieldConfig;
   openPositions?: number;
@@ -187,6 +188,7 @@ export type CreateJobPositionRequest = {
   salary?: number;
   salaryCurrency?: string;
   interviewPassMark?: number | null;
+  interviewKits?: { _id?: string; name: string; passMark?: number | null; questions: { _id?: string; question: string; score: number; answerType?: string; description?: string; tags?: string[]; choices?: { text: string; score?: number }[] }[] }[];
   salaryVisible?: boolean;
   openPositions?: number;
   registrationStart: string;

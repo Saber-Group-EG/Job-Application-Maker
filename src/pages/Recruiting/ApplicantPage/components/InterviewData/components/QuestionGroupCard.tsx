@@ -9,7 +9,7 @@ import type { FieldSaveStatus } from '../hooks/useInterviewActions';
 export type QuestionGroupCardProps = {
   groupKey: string;
   groupName: string;
-  source: 'company' | 'user';
+  source: 'company' | 'user' | 'job';
   questions: InterviewAnswer[];
   isOpen: boolean;
   isInteractive: boolean;
@@ -79,7 +79,7 @@ export const QuestionGroupCard = ({
             <p className="text-xs text-slate-500">
               {t('nQuestionsCount', 'interview', { count: questions.length })}
               <span className="text-slate-400 mx-1.5">·</span>
-              {source === 'company' ? t('companyLibrary', 'interview') : t('myLibrary', 'interview')}
+              {source === 'job' ? t('jobStageGroup', 'interview') : source === 'company' ? t('companyLibrary', 'interview') : t('myLibrary', 'interview')}
             </p>
           </div>
         </button>

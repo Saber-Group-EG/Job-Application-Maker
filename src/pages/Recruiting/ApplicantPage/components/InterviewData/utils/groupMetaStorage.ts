@@ -1,4 +1,4 @@
-export type GroupSource = 'company' | 'user';
+export type GroupSource = 'company' | 'user' | 'job';
 
 export type GroupMeta = {
   key: string;

@@ -157,7 +157,7 @@ export const QuestionPickerView = ({
               const isSelected = selectedKeys.includes(group.key);
               const groupTotal = group.questions.reduce((s, q) => s + (q.score || 0), 0);
               const SourceIcon = group.source === 'company' ? Building2 : Library;
-              const sourceLabel = group.source === 'company' ? t('companyLibrary', 'interview') : t('myLibrary', 'interview');
+              const sourceLabel = group.source === 'job' ? t('jobStageGroup', 'interview') : group.source === 'company' ? t('companyLibrary', 'interview') : t('myLibrary', 'interview');
               return (
                 <div
                   key={group.key}

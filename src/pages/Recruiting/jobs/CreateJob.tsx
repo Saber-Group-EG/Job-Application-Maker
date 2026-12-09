@@ -46,6 +46,7 @@ import {
   remapFormTexts,
 } from './create/jobFormUtils';
 import type { CompanyStatusOption, CustomFieldDraft, JobForm, LibraryField } from './create/types';
+import { InterviewKitCard } from './create/InterviewKitCard';
 
 const ADMIN_ROLE_NAMES = new Set(['admin', 'super_admin', 'superadmin', 'super admin']);
 const SUPER_ADMIN_ROLE_NAMES = new Set(['super admin', 'superadmin', 'super_admin']);
@@ -576,6 +577,7 @@ export default function CreateJob() {
             translatingAll={translatingAll}
           />
           <CompensationCard form={jobForm} setForm={setJobForm} />
+          <InterviewKitCard form={jobForm} setForm={setJobForm} />
           <ApplicationWindowCard form={jobForm} setForm={setJobForm} statuses={companyStatuses} />
           <ApplicantFieldsCard form={jobForm} setForm={setJobForm} />
           <TermsCard form={jobForm} setForm={setJobForm} />

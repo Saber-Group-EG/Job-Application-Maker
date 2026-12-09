@@ -34,6 +34,7 @@ export const emptyJobForm = (companyId = ''): JobForm => ({
   salary: 0,
   salaryCurrency: '',
   interviewPassMark: '',
+  interviewKits: [],
   salaryVisible: true,
   fieldConfig: getDefaultFieldConfig(),
   bilingual: false,
@@ -196,6 +197,7 @@ export function duplicateJobToForm(job: JobPosition): JobForm {
     salary: job.salary || 0,
     salaryCurrency: job.salaryCurrency || '',
     interviewPassMark: job.interviewPassMark != null ? String(job.interviewPassMark) : '',
+    interviewKits: (job.interviewKits ?? []).map((k) => ({ _id: k._id, name: k.name, passMark: k.passMark != null ? String(k.passMark) : '', questions: (k.questions ?? []).map((q) => ({ ...q, answerType: q.answerType || 'text' })) })),
     salaryVisible: job.salaryVisible ?? true,
     fieldConfig: normalizeFieldConfig(job.fieldConfig, job.salaryFieldVisible),
     bilingual: job.bilingual ?? false,
@@ -240,6 +242,7 @@ export function editJobToForm(job: JobPosition): JobForm {
       (typeof legacySalary === 'number' ? legacySalary : 0),
     salaryCurrency: job.salaryCurrency || '',
     interviewPassMark: job.interviewPassMark != null ? String(job.interviewPassMark) : '',
+    interviewKits: (job.interviewKits ?? []).map((k) => ({ _id: k._id, name: k.name, passMark: k.passMark != null ? String(k.passMark) : '', questions: (k.questions ?? []).map((q) => ({ ...q, answerType: q.answerType || 'text' })) })),
     salaryVisible: job.salaryVisible ?? true,
     fieldConfig: normalizeFieldConfig(job.fieldConfig, job.salaryFieldVisible),
     bilingual: job.bilingual ?? false,
@@ -476,6 +479,25 @@ export function buildJobPayload(
   if (form.salaryCurrency) payload.salaryCurrency = form.salaryCurrency;
   const passMark = form.interviewPassMark.trim();
   payload.interviewPassMark = passMark === '' ? null : Math.min(100, Math.max(0, Number(passMark) || 0));
+  // Stages without a name are dropped; an empty kit clears it.
+  payload.interviewKits = form.interviewKits
+    .filter((k) => k.name.trim())
+    .map((k) => ({
+      ...(k._id ? { _id: k._id } : {}),
+      name: k.name.trim(),
+      passMark: k.passMark.trim() === '' ? null : Math.min(100, Math.max(0, Number(k.passMark) || 0)),
+      questions: k.questions
+        .filter((q) => q.question.trim())
+        .map(({ _id, question, score, answerType, description, tags, choices }) => ({
+          ...(_id ? { _id } : {}),
+          question: question.trim(),
+          score: Math.max(0, Number(score) || 0),
+          answerType: answerType || 'text',
+          ...(description ? { description } : {}),
+          ...(tags?.length ? { tags } : {}),
+          ...(choices?.length ? { choices: choices.map((c) => ({ text: c.text, score: c.score ?? 0 })) } : {}),
+        })),
+    }));
   payload.salaryVisible = form.salaryVisible;
   payload.fieldConfig = normalizeFieldConfig(form.fieldConfig);
   payload.openPositions = form.openPositions;

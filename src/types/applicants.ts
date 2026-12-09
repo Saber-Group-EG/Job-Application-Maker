@@ -26,9 +26,9 @@ export type Interview = {
   updatedAt?: string;
   notifications?: {
     channels: { email: boolean; sms: boolean; whatsapp: boolean };
-    emailOption?: 'company' | 'user' | 'custom';
+    emailOption?: 'company' | 'user' | 'job' | 'custom';
     customEmail?: string;
-    phoneOption?: 'company' | 'user' | 'whatsapp' | 'custom';
+    phoneOption?: 'company' | 'user' | 'job' | 'whatsapp' | 'custom';
     customPhone?: string;
   };
 };
@@ -45,7 +45,7 @@ export type InterviewAnswer = {
   tags?: string[];
   groupKey?: string;
   groupName?: string;
-  groupSource?: 'company' | 'user';
+  groupSource?: 'company' | 'user' | 'job';
 };
 
 export type Message = {
@@ -82,9 +82,9 @@ export type StatusHistory = {
   reasonsUpdatedAt?: string;
   notifications?: {
     channels: { email: boolean; sms: boolean; whatsapp: boolean };
-    emailOption?: 'company' | 'user' | 'custom';
+    emailOption?: 'company' | 'user' | 'job' | 'custom';
     customEmail?: string;
-    phoneOption?: 'company' | 'user' | 'whatsapp' | 'custom';
+    phoneOption?: 'company' | 'user' | 'job' | 'whatsapp' | 'custom';
     customPhone?: string;
   };
 };
@@ -179,9 +179,9 @@ export type UpdateStatusRequest = {
   notes?: string;
   notifications?: {
     channels: { email: boolean; sms: boolean; whatsapp: boolean };
-    emailOption?: 'company' | 'user' | 'custom';
+    emailOption?: 'company' | 'user' | 'job' | 'custom';
     customEmail?: string;
-    phoneOption?: 'company' | 'user' | 'whatsapp' | 'custom';
+    phoneOption?: 'company' | 'user' | 'job' | 'whatsapp' | 'custom';
     customPhone?: string;
   };
   reasons?: string[];

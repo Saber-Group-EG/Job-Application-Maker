@@ -6,7 +6,9 @@ import { normalizeChoices } from '../../../../../../types/companies';
 
 export type PoolGroup = {
   key: string;
-  source: 'company' | 'user';
+  source: 'company' | 'user' | 'job';
+  /** For 'job' groups: the interview-kit stage this group is. */
+  stage?: { kitId: string; name: string; passMark: number | null };
   name: string;
   questions: Array<{
     _id?: string;
@@ -61,7 +63,15 @@ const normalizeGroup = (
   return { key, source, name: baseName, questions };
 };
 
-export const useQuestionPool = (companyId: string) => {
+/** A job's interview-kit stage, as the job stores it. */
+export type KitStage = {
+  _id?: string;
+  name: string;
+  passMark?: number | null;
+  questions?: RawGroup['questions'];
+};
+
+export const useQuestionPool = (companyId: string, kitStages: KitStage[] = []) => {
   const { t } = useLocale();
   const untitledLabel = t('untitledGroup', 'interview');
   const enabled = !!companyId;
@@ -73,6 +83,13 @@ export const useQuestionPool = (companyId: string) => {
   const pool = useMemo<PoolGroup[]>(() => {
     const groups: PoolGroup[] = [];
     const seen = new Set<string>();
+
+    // The job's own interview stages come first.
+    kitStages.forEach((st, idx) => {
+      const kitId = String(st?._id || idx);
+      const g = normalizeGroup('job', kitId, { name: st.name, questions: st.questions }, seen, untitledLabel);
+      if (g) groups.push({ ...g, stage: { kitId, name: st.name, passMark: st.passMark ?? null } });
+    });
 
     const companyInterviewSettings =
       (companyData as { settings?: { interviewSettings?: { groups?: RawGroup[] } } } | null | undefined)?.settings
@@ -102,7 +119,7 @@ export const useQuestionPool = (companyId: string) => {
     }
 
     return groups;
-  }, [companyData, savedGroups]);
+  }, [companyData, savedGroups, kitStages]);
 
   return {
     pool,

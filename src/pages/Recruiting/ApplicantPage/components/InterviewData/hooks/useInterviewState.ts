@@ -11,7 +11,7 @@ import {
   computeTotalScore,
 } from '../utils/interviewUtils';
 import { useGroupMeta } from './useGroupMeta';
-import { useQuestionPool, type PoolGroup } from './useQuestionPool';
+import { useQuestionPool, type KitStage, type PoolGroup } from './useQuestionPool';
 
 export type InterviewViewName =
   | 'selection'
@@ -52,7 +52,13 @@ export const useInterviewState = (
   const { data: fetchedData } = useApplicant(applicantId, { enabled: !!applicantId && !externalApplicantData });
   const applicantData = externalApplicantData ?? fetchedData;
   const companyId = useMemo(() => resolveApplicantCompanyId(applicantData), [applicantData]);
-  const { pool: questionPool } = useQuestionPool(companyId);
+  // The job's interview kit (stages with their questions), if it has one.
+  const kitStages = useMemo<KitStage[]>(() => {
+    const job = (applicantData as { jobPositionId?: unknown } | undefined)?.jobPositionId;
+    const kits = job && typeof job === 'object' ? (job as { interviewKits?: KitStage[] }).interviewKits : undefined;
+    return Array.isArray(kits) ? kits : [];
+  }, [applicantData]);
+  const { pool: questionPool } = useQuestionPool(companyId, kitStages);
   const { t } = useLocale();
 
   const allInterviews = useMemo<ExistingInterview[]>(
@@ -430,7 +436,7 @@ export const useInterviewState = (
             : [],
           groupKey: meta?.key || q?.groupKey,
           groupName: meta?.name || q?.groupName,
-          groupSource: (meta?.source || q?.groupSource) as 'company' | 'user' | undefined,
+          groupSource: (meta?.source || q?.groupSource) as 'company' | 'user' | 'job' | undefined,
         } as InterviewAnswer;
       })
       .filter((item): item is InterviewAnswer => item !== null);
@@ -441,14 +447,14 @@ export const useInterviewState = (
     Array<{
       key: string;
       name: string;
-      source: 'company' | 'user';
+      source: 'company' | 'user' | 'job';
       questions: ExistingQuestion[];
     }>
   >(() => {
     if (flatExistingQuestions.length === 0) return [];
     const groups: Record<
       string,
-      { name: string; source: 'company' | 'user'; questions: ExistingQuestion[] }
+      { name: string; source: 'company' | 'user' | 'job'; questions: ExistingQuestion[] }
     > = {};
     const order: string[] = [];
     flatExistingQuestions.forEach((q) => {
@@ -459,8 +465,8 @@ export const useInterviewState = (
         groups[key] = {
           name: meta?.name || q?.groupName || 'Questions',
           source:
-            (meta?.source as 'company' | 'user') ||
-            (q?.groupSource as 'company' | 'user') ||
+            (meta?.source as 'company' | 'user' | 'job') ||
+            (q?.groupSource as 'company' | 'user' | 'job') ||
             'company',
           questions: [],
         };

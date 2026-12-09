@@ -26,6 +26,7 @@ import { InterviewRecorder, type InterviewRecorderHandle } from './components/In
 import type { NewCustomQuestion } from './views/AssessmentView';
 import { InterviewsHubView } from './views/InterviewsHubView';
 import { QuestionPickerView } from './views/QuestionPickerView';
+import { ScorecardBar, type Recommendation } from './components/ScorecardBar';
 import type { PoolGroup } from './hooks/useQuestionPool';
 import type { FieldSaveStatus } from './hooks/useInterviewActions';
 
@@ -78,8 +79,39 @@ const InterviewQuestions = ({
   // Timer (ticks when in-progress)
   const { elapsedMs } = useInterviewTimer(state.selectedInterview);
 
+  // Interview kit: the stage this interview is for, and the interviewer's
+  // recommendation, saved on the interview itself.
+  const fieldsMutation = useUpdateInterviewStatus();
+  const saveInterviewFields = useCallback(
+    async (data: Record<string, unknown>) => {
+      const id = state.selectedInterview ? getInterviewId(state.selectedInterview as Interview) : '';
+      if (!id || !applicantId) return;
+      try {
+        await fieldsMutation.mutateAsync({ applicantId, interviewId: id, data: data as UpdateInterviewStatusRequest });
+      } catch {
+        // The mutation shows the server's error.
+      }
+    },
+    [state.selectedInterview, applicantId, fieldsMutation]
+  );
+  /** The job stage whose questions were picked, if any (first one wins). */
+  const stageFromKeys = useCallback(
+    (keys: string[]) => {
+      const g = state.questionPool.find((pg) => keys.includes(pg.key) && pg.source === 'job' && pg.stage);
+      return g?.stage ? { kitId: g.stage.kitId, name: g.stage.name } : null;
+    },
+    [state.questionPool]
+  );
+
   // Picker local state
   const [pickerSelectedKeys, setPickerSelectedKeys] = useState<string[]>([]);
+  // An interview scheduled for a stage opens with that stage's questions picked.
+  const selectedStageKitId = (state.selectedInterview as { stage?: { kitId?: string | null } } | null)?.stage?.kitId || '';
+  useEffect(() => {
+    if (state.view !== 'question-picker' || !selectedStageKitId) return;
+    const key = state.questionPool.find((pg) => pg.source === 'job' && pg.stage?.kitId === selectedStageKitId)?.key;
+    if (key) setPickerSelectedKeys((prev) => (prev.length ? prev : [key]));
+  }, [state.view, selectedStageKitId, state.questionPool]);
   const [pendingAddGroups, setPendingAddGroups] = useState<string[]>([]);
   const [newCustomQuestions, setNewCustomQuestions] = useState<NewCustomQuestion[]>([]);
   const [pendingRemoveIds, setPendingRemoveIds] = useState<string[]>([]);
@@ -407,10 +439,12 @@ const InterviewQuestions = ({
     registerPickerIntent(built);
     const ok = await actions.savePickedGroups(built, false);
     if (ok) {
+      const stage = stageFromKeys(pickerSelectedKeys);
+      if (stage) void saveInterviewFields({ stage });
       setPickerSelectedKeys([]);
       state.setView('assessment');
     }
-  }, [state, pickerSelectedKeys, buildQuestionsFromGroups, actions, registerPickerIntent]);
+  }, [state, pickerSelectedKeys, buildQuestionsFromGroups, actions, registerPickerIntent, stageFromKeys, saveInterviewFields]);
 
   const handleSaveAndStart = useCallback(async () => {
     if (!state.selectedInterview) return;
@@ -419,11 +453,13 @@ const InterviewQuestions = ({
     registerPickerIntent(built);
     const ok = await actions.savePickedGroups(built, true);
     if (ok) {
+      const stage = stageFromKeys(pickerSelectedKeys);
+      if (stage) void saveInterviewFields({ stage });
       setPickerSelectedKeys([]);
       state.setView('assessment');
       state.setOpenGroups(Array.from(new Set(built.map((q) => q.groupKey).filter(Boolean) as string[])));
     }
-  }, [state, pickerSelectedKeys, buildQuestionsFromGroups, actions]);
+  }, [state, pickerSelectedKeys, buildQuestionsFromGroups, actions, stageFromKeys, saveInterviewFields]);
 
   // Double-fire guards: prevent the mutation from being kicked off twice
   // when the button is clicked rapidly or React batches the event.
@@ -636,6 +672,7 @@ const InterviewQuestions = ({
       onDelete={handleDeleteInterview}
       isStarting={isStartingInterview}
       authUser={authUser}
+      stages={state.questionPool.filter((g) => g.source === 'job' && g.stage).map((g) => g.stage!)}
       passMark={(() => {
         const job = (applicantData as { jobPositionId?: unknown } | undefined)?.jobPositionId;
         const mark = job && typeof job === 'object' ? (job as { interviewPassMark?: number | null }).interviewPassMark : null;
@@ -666,7 +703,15 @@ const InterviewQuestions = ({
   }
 
   if (state.view === 'assessment' && state.selectedInterview) {
+    const iv = state.selectedInterview as { stage?: { name?: string } | null; recommendation?: Recommendation | null };
     return (
+      <>
+      <ScorecardBar
+        stageName={iv.stage?.name || null}
+        recommendation={iv.recommendation ?? null}
+        disabled={!isInteractive && !isEnded}
+        onChange={(recommendation) => void saveInterviewFields({ recommendation })}
+      />
       <AssessmentView
         recorder={
           isInteractive && applicantId && getInterviewId(state.selectedInterview)
@@ -710,6 +755,7 @@ const InterviewQuestions = ({
         onQuestionChange={handleQuestionChange}
         authUser={authUser}
       />
+      </>
     );
   }
 
