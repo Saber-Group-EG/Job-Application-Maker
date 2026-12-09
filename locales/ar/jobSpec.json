@@ -13,8 +13,5 @@
   "zeroEarnedWeight": "0%",
   "ofWeight": "من {weight}%",
   "perfectMatch": "تطابق مثالي! المرشح يستوفي جميع متطلبات الوظيفة.",
-  "noRequirementsMet": "المرشح لا يستوفي أي متطلبات.",
-  "notEnoughData": "لا توجد بيانات كافية",
-  "notEnoughDataHint": "لم يُجب هذا المتقدم على أسئلة متطلبات الوظيفة، لذلك لا توجد درجة.",
-  "notAnswered": "لم يُجب"
+  "noRequirementsMet": "المرشح لا يستوفي أي متطلبات."
 }

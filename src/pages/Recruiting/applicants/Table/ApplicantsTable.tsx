@@ -2727,11 +2727,7 @@ export default function Applicants({
               onClick={(e) => handleApplicantLinkClick(e, row)}
               onAuxClick={handleApplicantLinkAuxClick}
             >
-              {score == null ? (
-                <span className="text-slate-400" title={t('notEnoughDataHint', 'jobSpec')}>—</span>
-              ) : (
-                `${score}%`
-              )}
+              {score == null ? '-' : `${score}%`}
             </a>
           );
         },

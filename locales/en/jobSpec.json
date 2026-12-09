@@ -13,8 +13,5 @@
   "zeroEarnedWeight": "0%",
   "ofWeight": "of {weight}%",
   "perfectMatch": "Perfect match! Candidate meets all job requirements.",
-  "noRequirementsMet": "Candidate does not meet any requirements.",
-  "notEnoughData": "Not enough data",
-  "notEnoughDataHint": "This applicant hasn't answered the job's requirement questions, so there is no score.",
-  "notAnswered": "Not answered"
+  "noRequirementsMet": "Candidate does not meet any requirements."
 }
