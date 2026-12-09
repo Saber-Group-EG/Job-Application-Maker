@@ -136,6 +136,9 @@ export interface ContractSignature {
   userAgent: string;
   snapshotHash: string | null;
   sealHash: string | null;
+  /** 'esign' (signing link) or 'upload' (hand-signed copy uploaded by HR). */
+  method: 'esign' | 'upload' | null;
+  upload: { fileName: string; mime: string; size: number; sha256: string; uploadedAt: string } | null;
   snapshot: JobContract | null;
   integrity: { contractIntact: boolean | null; signatureIntact: boolean | null };
   history: { at: string; event: string }[];
@@ -325,6 +328,24 @@ class JobContractsService {
 
   async sendForSignature(id: string, payload: { email?: string; lang: 'en' | 'ar'; from?: string }): Promise<{ emailed: boolean; from?: string }> {
     return this.request<{ emailed: boolean }>('post', `/job-contracts/${id}/esign/send`, payload);
+  }
+
+  /** A scan or photo of the contract signed by hand; it becomes signed. */
+  async uploadSignedCopy(id: string, file: File, signedOn?: string): Promise<void> {
+    try {
+      await axios.post(`/job-contracts/${id}/esign/upload`, file, {
+        params: signedOn ? { signedOn } : undefined,
+        headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) },
+        timeout: 120000,
+      });
+    } catch (error: any) {
+      throw new ApiError(getErrorMessage(error), error.response?.status);
+    }
+  }
+
+  async downloadSignedCopy(id: string): Promise<Blob> {
+    const res = await axios.get(`/job-contracts/${id}/esign/file`, { responseType: 'blob' });
+    return res.data as Blob;
   }
 
   async revokeSignature(id: string): Promise<void> {

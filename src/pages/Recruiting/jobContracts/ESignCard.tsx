@@ -1,8 +1,8 @@
 // Contract e-signature, HR side: send a signing link, follow it, cancel it,
 // and once signed see the record, check it and download the signed copy.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { CheckCircle2, Download, Link2Off, PenLine, Send, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { CheckCircle2, Download, FileUp, Link2Off, PenLine, Send, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { jobContractsService as contractsService, type JobContract } from '../../../services/contractsService';
 import { useLocale } from '../../../context/LocaleContext';
 import { Badge, Button } from '../../../components/ui/kit';
@@ -114,6 +114,65 @@ export function ESignCard({ contract, canWrite }: { contract: JobContract; canWr
     }
   };
 
+  // Hand-signed: HR uploads a scan or photo of the paper copy.
+  const fileInput = useRef<HTMLInputElement>(null);
+  const onFilePicked = async (file: File | undefined) => {
+    if (fileInput.current) fileInput.current.value = '';
+    if (!file) return;
+    if (!/\.(pdf|jpe?g|png)$/i.test(file.name)) {
+      Swal.fire({ icon: 'error', title: t('esignUploadType', 'jobContracts') });
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      Swal.fire({ icon: 'error', title: t('esignUploadSize', 'jobContracts') });
+      return;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const res = await Swal.fire({
+      title: t('esignUploadTitle', 'jobContracts'),
+      html: `<p style="margin-bottom:12px">${escapeHtml(t('esignUploadText', 'jobContracts', { file: file.name }))}</p>
+        <label style="display:block;text-align:start;font-size:13px;color:#64748b;margin-bottom:4px">${escapeHtml(t('esignSignedOn', 'jobContracts'))}</label>
+        <input id="esign-signed-on" type="date" class="swal2-input" style="width:100%;margin:0" max="${today}" value="${today}" />`,
+      showCancelButton: true,
+      confirmButtonText: t('esignUploadConfirm', 'jobContracts'),
+      cancelButtonText: t('cancel', 'common'),
+      preConfirm: () => (document.getElementById('esign-signed-on') as HTMLInputElement).value || today,
+    });
+    if (!res.isConfirmed) return;
+    setBusy(true);
+    try {
+      await contractsService.uploadSignedCopy(contract._id, file, res.value as string);
+      await refresh();
+      Swal.fire({ icon: 'success', title: t('esignUploaded', 'jobContracts'), timer: 1800, showConfirmButton: false });
+    } catch (err) {
+      Swal.fire({ icon: 'error', title: t('error', 'common'), text: getErrorMessage(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const downloadUploaded = async () => {
+    try {
+      const blob = await contractsService.downloadSignedCopy(contract._id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = sig?.upload?.fileName || 'signed-contract';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (err) {
+      Swal.fire({ icon: 'error', title: t('error', 'common'), text: getErrorMessage(err) });
+    }
+  };
+  const uploadButton = (label: string) =>
+    canWrite && !contract.isTemplate ? (
+      <>
+        <input ref={fileInput} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" className="hidden" onChange={(e) => onFilePicked(e.target.files?.[0])} />
+        <Button size="sm" icon={<FileUp className="size-4" />} disabled={busy} onClick={() => fileInput.current?.click()}>
+          {label}
+        </Button>
+      </>
+    ) : null;
+
   const downloadSigned = async (lang: 'en' | 'ar') => {
     if (!sig?.snapshot || !sig.signedAt) return;
     try {
@@ -145,6 +204,36 @@ export function ESignCard({ contract, canWrite }: { contract: JobContract; canWr
     <DocCard icon={<PenLine className="size-4" />} title={t('esignTitle', 'jobContracts')}>
       {isLoading ? (
         <p className="text-sm text-slate-500">…</p>
+      ) : state === 'signed' && sig?.method === 'upload' ? (
+        <div className="space-y-3">
+          <Badge tone="green">
+            <CheckCircle2 className="me-1 inline size-3.5" />
+            {t('esignSignedPaper', 'jobContracts')}
+          </Badge>
+          <div>
+            {row(t('esignSignedBy', 'jobContracts'), <span dir="auto">{sig.signerName || '—'}</span>)}
+            {row(t('esignSignedOn', 'jobContracts'), sig.signedAt ? new Date(sig.signedAt).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium' }) : '—')}
+            {row(t('esignFile', 'jobContracts'), <span dir="auto">{sig.upload?.fileName}</span>)}
+            {row(t('esignUploadedAt', 'jobContracts'), fmt(sig.upload?.uploadedAt))}
+          </div>
+          {sig.integrity?.contractIntact && sig.integrity.signatureIntact ? (
+            <p className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400">
+              <ShieldCheck className="size-4 shrink-0" />
+              {t('esignUploadIntact', 'jobContracts')}
+            </p>
+          ) : (
+            <p className="flex items-center gap-1.5 text-xs text-red-700 dark:text-red-400">
+              <ShieldAlert className="size-4 shrink-0" />
+              {t('esignTampered', 'jobContracts')}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" icon={<Download className="size-4" />} onClick={downloadUploaded}>
+              {t('esignDownloadCopy', 'jobContracts')}
+            </Button>
+            {uploadButton(t('esignReplaceCopy', 'jobContracts'))}
+          </div>
+        </div>
       ) : state === 'signed' ? (
         <div className="space-y-3">
           <Badge tone="green">
@@ -199,6 +288,7 @@ export function ESignCard({ contract, canWrite }: { contract: JobContract; canWr
               <Button size="sm" icon={<Link2Off className="size-4" />} disabled={busy} onClick={revoke}>
                 {t('esignRevoke', 'jobContracts')}
               </Button>
+              {uploadButton(t('esignUploadCopy', 'jobContracts'))}
             </div>
           )}
         </div>
@@ -208,9 +298,12 @@ export function ESignCard({ contract, canWrite }: { contract: JobContract; canWr
           {state === 'revoked' && <Badge tone="slate">{t('esignRevoked', 'jobContracts')}</Badge>}
           <p className="text-sm text-slate-600 dark:text-slate-300">{t('esignIntro', 'jobContracts')}</p>
           {canWrite && !contract.isTemplate && (
-            <Button variant="primary" size="sm" icon={<Send className="size-4" />} loading={busy} onClick={send}>
-              {t('esignSend', 'jobContracts')}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" size="sm" icon={<Send className="size-4" />} loading={busy} onClick={send}>
+                {t('esignSend', 'jobContracts')}
+              </Button>
+              {uploadButton(t('esignUploadCopy', 'jobContracts'))}
+            </div>
           )}
         </div>
       )}
