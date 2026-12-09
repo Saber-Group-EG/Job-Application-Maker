@@ -92,7 +92,7 @@ function Step({
  * the channel, so nobody can connect someone else's.
  */
 export default function TelegramChannelsCard({ companyId, canEdit }: Props) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { data: state, isLoading } = useTelegramChannels(companyId);
   const add = useAddTelegramChannel();
   const check = useCheckTelegramPending();
@@ -387,6 +387,12 @@ export default function TelegramChannelsCard({ companyId, canEdit }: Props) {
                     {c.lastError ? (
                       <span className="text-amber-700 dark:text-amber-400">
                         {t('tgLastError', 'companies')}: {c.lastError}
+                        {c.lastErrorAt && Date.now() - new Date(c.lastErrorAt).getTime() < 30 * 60 * 1000 && (
+                          // The server pauses auto-posting to this channel for 30 minutes after an error.
+                          <> · {t('tgPausedUntil', 'companies', {
+                            time: new Date(new Date(c.lastErrorAt).getTime() + 30 * 60 * 1000).toLocaleTimeString(locale === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' }),
+                          })}</>
+                        )}
                       </span>
                     ) : c.lastPostAt ? (
                       t('tgLastPost', 'companies', { date: new Date(c.lastPostAt).toLocaleString() })
