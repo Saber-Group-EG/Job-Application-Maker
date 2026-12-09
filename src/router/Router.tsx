@@ -28,6 +28,7 @@ const SignIn = lazy(() => import('../pages/AuthPages/SignIn'));
 const SignUp = lazy(() => import('../pages/AuthPages/SignUp'));
 const ForgotPassword = lazy(() => import('../pages/AuthPages/ForgotPassword'));
 const ResetPassword = lazy(() => import('../pages/AuthPages/ResetPassword'));
+const SignContract = lazy(() => import('../pages/Sign/SignContract'));
 const NotFound = lazy(() => import('../pages/OtherPage/NotFound'));
 const AppLayout = lazy(() => import('../layout/AppLayout'));
 const Home = lazy(() => import('../pages/Dashboard/Home'));
@@ -221,6 +222,8 @@ export default function App() {
             element={<ForgotPassword />}
           />
           <Route path={paths.auth.resetPassword} element={<ResetPassword />} />
+          {/* Contract signing link (public; the link is the key) */}
+          <Route path="/sign/:token" element={<SignContract />} />
 
           {/* Protected Routes */}
           <Route element={<ProtectedRoute />}>

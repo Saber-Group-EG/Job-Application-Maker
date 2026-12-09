@@ -16,10 +16,24 @@ import {
   letterLabel,
 } from './offerLetter';
 
+/** What the e-signature recorded; printed on the signed copy. */
+export interface ContractSeal {
+  signerName: string;
+  signedAt: string;
+  signatureType: 'drawn' | 'typed' | null;
+  signatureImage?: string | null;
+  email?: string;
+  ip?: string;
+  userAgent?: string;
+  fingerprint?: string | null;
+  seal?: string | null;
+}
+
 interface ContractPDFOptions {
   contract: JobContract;
   lang?: 'ar' | 'en';
   companyName?: string;
+  seal?: ContractSeal | null;
 }
 
 const escapeHtml = (text: any) => {
@@ -40,7 +54,7 @@ const pick = (field: BilingualField | string | null | undefined, lang: 'ar' | 'e
   return field.en || field.ar || '—';
 };
 
-export const generateContractPDF = async ({ contract, lang = 'en', companyName = '' }: ContractPDFOptions): Promise<string> => {
+export const generateContractPDF = async ({ contract, lang = 'en', companyName = '', seal = null }: ContractPDFOptions): Promise<string> => {
   const isRTL = lang === 'ar';
   // Headings and labels as retyped on the document, or the standard wording.
   const L = (key: LetterKey) => letterLabel(contract.labels, key, lang);
@@ -124,6 +138,39 @@ export const generateContractPDF = async ({ contract, lang = 'en', companyName =
 
   const signLine = `<div style="border-bottom: 1px solid ${ink}; height: 34px; width: 62mm; margin-bottom: 6px;"></div>`;
 
+  // Signed copy: the signature on the employee line, and a certificate of
+  // who signed, when, from where, and the fingerprints to check it against.
+  const C = isRTL
+    ? { title: 'شهادة التوقيع الإلكتروني', signer: 'الموقّع', email: 'البريد الإلكتروني', when: 'وقت التوقيع (القاهرة)', how: 'طريقة التوقيع', drawn: 'توقيع مرسوم', typed: 'اسم مكتوب', confirm: 'التحقق', confirmText: 'رمز لمرة واحدة أُرسل إلى بريد الموقّع', ip: 'عنوان IP', device: 'الجهاز', fp: 'بصمة العقد (SHA-256)', seal: 'ختم السجل (SHA-256)', note: 'يثبت هذا السجل من وقّع ومتى. يمكن للشركة التحقق من أن العقد والتوقيع لم يتغيرا منذ التوقيع.' }
+    : { title: 'E-signature certificate', signer: 'Signed by', email: 'Email', when: 'Signed at (Cairo time)', how: 'Signature', drawn: 'Drawn', typed: 'Typed name', confirm: 'Identity check', confirmText: "One-time code sent to the signer's email", ip: 'IP address', device: 'Device', fp: 'Contract fingerprint (SHA-256)', seal: 'Record seal (SHA-256)', note: 'This record shows who signed and when. The company can check that the contract and the signature have not changed since.' };
+  const sealDate = seal
+    ? new Date(seal.signedAt).toLocaleString(isRTL ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' })
+    : '';
+  const employeeSignature = seal
+    ? seal.signatureType === 'drawn' && seal.signatureImage
+      ? `<div style="height: 44px; width: 62mm; border-bottom: 1px solid ${ink}; margin-bottom: 6px; display: flex; align-items: flex-end;"><img src="${escapeHtml(seal.signatureImage)}" alt="" style="max-height: 42px; max-width: 60mm; object-fit: contain;" /></div>`
+      : `<div style="height: 44px; width: 62mm; border-bottom: 1px solid ${ink}; margin-bottom: 6px; display: flex; align-items: flex-end; font-family: 'Brush Script MT', 'Segoe Script', cursive; font-size: 20pt; color: #1e3a8a;" dir="auto">${escapeHtml(seal.signerName)}</div>`
+    : '';
+  const certRow = (label: string, value: string, mono = false) =>
+    `<tr><td style="padding: 5px 0; color: ${muted}; width: 42%; vertical-align: top;">${escapeHtml(label)}</td><td style="padding: 5px 0; ${mono ? 'font-family: monospace; font-size: 8pt; word-break: break-all;' : ''}" ${mono ? 'dir="ltr"' : ''}>${escapeHtml(value)}</td></tr>`;
+  const certificateHTML = seal
+    ? `<div data-keep style="margin-top: 36px; border: 1px solid ${LETTER.rule ?? '#cbd5e1'}; border-radius: 6px; padding: 16px 18px; page-break-inside: avoid;">
+        <div style="font-size: 11pt; font-weight: 700; color: ${accent}; margin-bottom: 8px;">${escapeHtml(C.title)}</div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 9pt;">
+          ${certRow(C.signer, seal.signerName)}
+          ${seal.email ? certRow(C.email, seal.email) : ''}
+          ${certRow(C.when, sealDate)}
+          ${certRow(C.how, seal.signatureType === 'drawn' ? C.drawn : C.typed)}
+          ${certRow(C.confirm, C.confirmText)}
+          ${seal.ip ? certRow(C.ip, seal.ip, true) : ''}
+          ${seal.userAgent ? certRow(C.device, seal.userAgent, true) : ''}
+          ${seal.fingerprint ? certRow(C.fp, seal.fingerprint, true) : ''}
+          ${seal.seal ? certRow(C.seal, seal.seal, true) : ''}
+        </table>
+        <p style="margin-top: 8px; font-size: 8pt; color: ${muted};">${escapeHtml(C.note)}</p>
+      </div>`
+    : '';
+
   const htmlContent = `<!DOCTYPE html>
 <html dir="${isRTL ? 'rtl' : 'ltr'}" lang="${lang}">
 <head>
@@ -177,11 +224,12 @@ export const generateContractPDF = async ({ contract, lang = 'en', companyName =
             </div>
             <div>
                 <div style="margin-bottom: 4px;">${escapeHtml(L('employeeSignature'))}</div>
-                ${signLine}
-                <div style="font-weight: 600;">${escapeHtml(employee)}</div>
-                <div style="color: ${muted}; font-size: 9pt;">${escapeHtml(L('date'))} ____________</div>
+                ${seal ? employeeSignature : signLine}
+                <div style="font-weight: 600;">${escapeHtml(seal?.signerName || employee)}</div>
+                <div style="color: ${muted}; font-size: 9pt;">${escapeHtml(L('date'))} ${seal ? escapeHtml(sealDate) : '____________'}</div>
             </div>
         </div>
+        ${seal ? certificateHTML : ''}
     </div>
 </body>
 </html>`;
@@ -192,9 +240,9 @@ export const generateContractPDF = async ({ contract, lang = 'en', companyName =
 export const downloadContractPDF = (htmlContent: string, filename: string): Promise<void> =>
   downloadLetterPdf(htmlContent, filename);
 
-export const downloadContractAsPdf = async (contract: JobContract, lang: 'ar' | 'en' = 'en', companyName?: string): Promise<void> => {
-  const htmlContent = await generateContractPDF({ contract, lang, companyName });
+export const downloadContractAsPdf = async (contract: JobContract, lang: 'ar' | 'en' = 'en', companyName?: string, seal?: ContractSeal | null): Promise<void> => {
+  const htmlContent = await generateContractPDF({ contract, lang, companyName, seal });
   const safeName = pick(contract.position, lang).replace(/[^a-z0-9]/gi, '_').toLowerCase();
-  const filename = `job_contract_${safeName}.pdf`;
+  const filename = `job_contract_${safeName}${seal ? '_signed' : ''}.pdf`;
   await downloadContractPDF(htmlContent, filename);
 };

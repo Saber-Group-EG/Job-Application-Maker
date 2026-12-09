@@ -7,6 +7,7 @@ import { DocCard, DocTimeline, Meta } from '../../../components/documents/Docume
 import { ContractActions } from './ContractActions';
 import { CONTRACT_STATUSES, CONTRACT_STATUS_TONE, CONTRACT_TYPE_TONE, contractStatusKey, contractTypeKey } from './contractMeta';
 import { formatAmount } from '../../../utils/money';
+import { ESignCard } from './ESignCard';
 
 export function ContractDetail({
   contract,
@@ -37,6 +38,8 @@ export function ContractDetail({
     return new Date(d).toLocaleDateString(locale, { month: 'short', day: '2-digit', year: 'numeric' });
   };
   const notes = locale === 'ar' ? contract.notes?.ar : contract.notes?.en;
+  // Signed through the signature link: no edits, no status changes.
+  const esigned = contract.esign?.state === 'signed';
 
   return (
     <PageShell
@@ -47,9 +50,11 @@ export function ContractDetail({
           <ContractActions contract={contract} />
           {canWrite && (
             <>
-              <IconButton label={t('edit', 'jobContracts')} onClick={() => onEdit(contract)}>
-                <Pencil className="size-4" />
-              </IconButton>
+              {!esigned && (
+                <IconButton label={t('edit', 'jobContracts')} onClick={() => onEdit(contract)}>
+                  <Pencil className="size-4" />
+                </IconButton>
+              )}
               <IconButton label={t('clone', 'jobContracts')} onClick={() => onClone(contract)}>
                 <Copy className="size-4" />
               </IconButton>
@@ -151,6 +156,7 @@ export function ContractDetail({
         </div>
 
         <div className="space-y-6">
+          {!contract.isTemplate && <ESignCard contract={contract} canWrite={canWrite} />}
           <Card className="p-4">
             <label htmlFor="contract-status" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
               {t('status', 'jobContracts')}
@@ -159,15 +165,16 @@ export function ContractDetail({
               id="contract-status"
               className={selectClass}
               value={contract.status}
-              disabled={!canWrite}
+              disabled={!canWrite || esigned}
               onChange={(e) => onStatusChange(contract._id, e.target.value as ContractStatus)}
             >
-              {CONTRACT_STATUSES.map((s) => (
+              {CONTRACT_STATUSES.filter((s) => s !== 'signed' || contract.status === 'signed').map((s) => (
                 <option key={s} value={s}>
                   {t(contractStatusKey(s), 'jobContracts')}
                 </option>
               ))}
             </select>
+            <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{t('statusSignedHint', 'jobContracts')}</p>
           </Card>
 
           <DocCard icon={<Clock3 className="size-4" />} title={t('timeline', 'jobContracts')}>

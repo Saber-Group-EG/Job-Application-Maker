@@ -107,12 +107,37 @@ export interface JobContract {
   status: ContractStatus;
   sentAt: string | null;
   signedAt: string | null;
+  /** Summary of the e-signature (full record: getSignature). */
+  esign?: { state?: SignatureState; sentTo?: { email?: string; name?: string }; expiresAt?: string | null; signedAt?: string | null };
   expiresAt: string | null;
   notes: BilingualField | null;
   createdBy: { _id: string; fullName: string; email: string };
   deleted: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export type SignatureState = 'none' | 'sent' | 'signed' | 'revoked' | 'expired';
+
+/** The e-signature record of a contract (GET /job-contracts/:id/esign). */
+export interface ContractSignature {
+  state: SignatureState;
+  expiresAt: string | null;
+  lang: 'en' | 'ar';
+  sentAt: string | null;
+  sentTo: { email: string; name: string } | null;
+  viewedAt: string | null;
+  signedAt: string | null;
+  signerName: string;
+  signatureType: 'drawn' | 'typed' | null;
+  signatureImage: string | null;
+  ip: string;
+  userAgent: string;
+  snapshotHash: string | null;
+  sealHash: string | null;
+  snapshot: JobContract | null;
+  integrity: { contractIntact: boolean | null; signatureIntact: boolean | null };
+  history: { at: string; event: string }[];
 }
 
 export interface PaginatedJobContracts {
@@ -290,6 +315,19 @@ class JobContractsService {
     return this.request<JobContract>('put', `/job-contracts/${id}/status`, {
       status,
     });
+  }
+
+  // ─── E-signature ───────────────────────────────────────────────────────────
+  async getSignature(id: string): Promise<ContractSignature> {
+    return this.request<ContractSignature>('get', `/job-contracts/${id}/esign`);
+  }
+
+  async sendForSignature(id: string, payload: { email?: string; lang: 'en' | 'ar' }): Promise<{ emailed: boolean }> {
+    return this.request<{ emailed: boolean }>('post', `/job-contracts/${id}/esign/send`, payload);
+  }
+
+  async revokeSignature(id: string): Promise<void> {
+    await this.request<void>('post', `/job-contracts/${id}/esign/revoke`);
   }
 
   async cloneContract(id: string): Promise<JobContract> {
