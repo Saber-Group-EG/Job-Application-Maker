@@ -21,6 +21,20 @@ import { toPlainString } from '../../../../utils/strings';
 import type { Applicant } from '../../../../types/applicants';
 import type { JobPosition } from '../../../../types/jobPositions';
 import { useLocale } from '../../../../context/LocaleContext';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCompanies } from '../../../../hooks/queries';
+import { companiesService } from '../../../../services/companiesService';
+import {
+  BASE_FIELDS,
+  applyMap,
+  autoMap,
+  downloadErrorReport,
+  headerKey,
+  normalizeEgyptPhone,
+  westernDigits,
+  type ColumnMap,
+  type ReportRow,
+} from './importMapping';
 
 type BulkApplicantRow = {
   rowNumber: number;
@@ -532,7 +546,8 @@ function normalizeApplicantRow(
     rowNumber,
     fullName: String(rawRow.fullName || '').trim(),
     email: String(rawRow.email || '').trim(),
-    phone: String(rawRow.phone || '').trim(),
+    // Arabic digits, spaces, +20/0020 -> the stored 01x... form
+    phone: normalizeEgyptPhone(rawRow.phone),
     address: String(rawRow.address || '').trim(),
     birthDate: parseExcelDate(rawRow.birthDate),
     gender: String(rawRow.gender || '').trim(),
@@ -541,11 +556,12 @@ function normalizeApplicantRow(
       rawRow.expectedSalary === null ||
       rawRow.expectedSalary === ''
         ? undefined
-        : Number(rawRow.expectedSalary),
+        : Number(westernDigits(String(rawRow.expectedSalary)).replace(/[,\s]/g, '')),
     jobPositionId: jobPosition?._id || '',
     jobPositionTitle: jobTitle,
     customFields: { ...customFields, ...jobSpecValues },
-    allData: rawRow,
+    // The table shows the cleaned phone, the one that is saved.
+    allData: rawRow.phone !== undefined ? { ...rawRow, phone: normalizeEgyptPhone(rawRow.phone) } : rawRow,
     errors: [],
     warnings: [],
     hasDuplicate: false,
@@ -1186,12 +1202,23 @@ function injectDataValidations(
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function BulkInsert({
+  companyId,
   jobPositions,
   existingApplicants,
   themeColors,
   onSuccess,
 }: BulkInsertProps) {
   const { t } = useLocale();
+  const queryClient = useQueryClient();
+  const { data: companies = [] } = useCompanies();
+  const company = companies.find((c) => c._id === companyId);
+  const savedColumnMap = ((company?.settings as { importColumnMap?: Record<string, string> } | undefined)?.importColumnMap) || {};
+  // The sheet as read (before column mapping), so a mapping change re-parses it.
+  const [rawSheetRows, setRawSheetRows] = useState<Record<string, unknown>[]>([]);
+  const [columnMap, setColumnMap] = useState<ColumnMap>({});
+  // Rows the server refused on the last import, kept for the error report.
+  const [serverFailures, setServerFailures] = useState<ReportRow[]>([]);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
   const [bulkFileName, setBulkFileName] = useState('');
   const [bulkRows, setBulkRows] = useState<BulkApplicantRow[]>([]);
@@ -1388,13 +1415,67 @@ export default function BulkInsert({
     }
   };
 
+  const parseMapped = (rows: Record<string, unknown>[], map: ColumnMap) => {
+    const parsed = applyMap(rows, map).map((row, index) => normalizeApplicantRow(row, index + 2, jobPositions));
+    setBulkRows(validateBulkRows(parsed));
+  };
+
+  // Sheet columns a person may need to match by hand: not the template's own
+  // names and not a job question/requirement label.
+  const knownLabels = useMemo(() => {
+    const set = new Set<string>();
+    jobPositions.forEach((job) => {
+      (job.jobSpecsWithDetails || []).forEach((sp: { spec?: unknown }) => set.add(toStringValue(sp?.spec)));
+      ((job.customFields || []) as unknown[]).forEach((f) => {
+        const label = toStringValue((f as Record<string, unknown>).label);
+        set.add(label);
+        const group = (f as Record<string, unknown>).groupFields;
+        if (Array.isArray(group)) group.forEach((g) => set.add(`${label} - ${toStringValue((g as Record<string, unknown>).label)}`));
+      });
+    });
+    return set;
+  }, [jobPositions]);
+  const mappableHeaders = Object.keys(columnMap).filter(
+    (h) => !(BASE_FIELDS as readonly string[]).includes(h) && !knownLabels.has(h)
+  );
+  const changeColumn = (header: string, field: ColumnMap[string]) => {
+    const next = { ...columnMap, [header]: field };
+    setColumnMap(next);
+    parseMapped(rawSheetRows, next);
+    // Remembered for this company's next import.
+    const settingsId = company?.settings?._id;
+    if (settingsId) {
+      companiesService
+        .updateCompanySettings(settingsId, { importColumnMap: { ...savedColumnMap, [headerKey(header)]: field } } as never)
+        .then(() => queryClient.invalidateQueries({ queryKey: ['companies'] }))
+        .catch(() => undefined);
+    }
+  };
+
+  const reportLabels = {
+    row: t('reportRow', 'blueCaller'),
+    name: t('reportName', 'blueCaller'),
+    email: t('reportEmail', 'blueCaller'),
+    phone: t('reportPhone', 'blueCaller'),
+    job: t('reportJob', 'blueCaller'),
+    reason: t('reportReason', 'blueCaller'),
+  };
+  const reportRows: ReportRow[] = [
+    ...bulkRows
+      .filter((r) => r.errors.length > 0)
+      .map((r) => ({ rowNumber: r.rowNumber, fullName: r.fullName, email: r.email, phone: r.phone, job: r.jobPositionTitle, reasons: r.errors })),
+    ...serverFailures,
+  ].sort((a, b) => a.rowNumber - b.rowNumber);
+
   const handleBulkFileParse = async (file: File) => {
     setBulkUploadErrors([]);
     setBulkFileName(file.name);
 
     try {
-      const arrayBuffer = await file.arrayBuffer();
-      const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+      const workbook = /\.csv$/i.test(file.name)
+        ? // CSV as UTF-8 text (BOM dropped) so Arabic survives.
+          XLSX.read((await file.text()).replace(/^\uFEFF/, ''), { type: 'string' })
+        : XLSX.read(await file.arrayBuffer(), { type: 'array' });
       const sheetName = workbook.SheetNames[0];
       if (!sheetName) {
         setBulkRows([]);
@@ -1418,10 +1499,12 @@ export default function BulkInsert({
         });
         return cleaned;
       });
-      const parsed = cleanRows.map((row, index) =>
-        normalizeApplicantRow(row, index + 2, jobPositions)
-      );
-      setBulkRows(validateBulkRows(parsed));
+      const headers = Array.from(new Set(cleanRows.flatMap((r) => Object.keys(r))));
+      const map = autoMap(headers, savedColumnMap);
+      setRawSheetRows(cleanRows);
+      setColumnMap(map);
+      setServerFailures([]);
+      parseMapped(cleanRows, map);
     } catch (error) {
       setBulkRows([]);
       setBulkUploadErrors([
@@ -1433,7 +1516,7 @@ export default function BulkInsert({
   const handleBulkDrop = async (files: FileList | File[] | null) => {
     const file = files?.[0] || null;
     if (!file) return;
-    if (!file.name.toLowerCase().endsWith('.xlsx')) {
+    if (!/\.(xlsx|xls|csv)$/i.test(file.name)) {
       setBulkUploadErrors([t('pleaseUploadXlsx', 'blueCaller')]);
       return;
     }
@@ -1498,50 +1581,81 @@ export default function BulkInsert({
       .map((row) => buildApplicantPayload(row, jobPositions))
       .filter((p): p is PreparedApplicantPayload => p !== null);
 
+    // Sent in batches of 100 with a progress bar, so a 1,000-row file
+    // doesn't hold one long request open. Rows the server refuses are kept
+    // for the error report instead of being reported as added.
+    const BATCH = 100;
+    const payloadRows = validRows.filter((row) => buildApplicantPayload(row, jobPositions) !== null);
     setBulkSubmitting(true);
+    setServerFailures([]);
+    setProgress({ done: 0, total: payload.length });
+    const failures: ReportRow[] = [];
+    let added = 0;
     try {
-      void Swal.fire({
-        title: t('submittingBatch', 'applicants'),
-        text: t('savingApplicants', 'applicants', { count: payload.length }),
-        icon: 'info',
-        allowOutsideClick: false,
-        allowEscapeKey: false,
-        didOpen: () => {
-          Swal.showLoading();
-        },
-      });
+      for (let start = 0; start < payload.length; start += BATCH) {
+        const chunk = payload.slice(start, start + BATCH);
+        let failed: { index: number; message?: string }[] = [];
+        try {
+          const res = await axiosInstance.post('/applicants/bulk', { applicants: chunk }, { validateStatus: (s) => s < 500 });
+          const data = res.data?.data ?? {};
+          if (res.status >= 400 && !Array.isArray(data.failed)) {
+            failed = chunk.map((_, i) => ({ index: i, message: res.data?.message || t('failedToSubmitBatch', 'applicants') }));
+          } else {
+            failed = Array.isArray(data.failed) ? data.failed : [];
+          }
+          added += Array.isArray(data.succeeded) ? data.succeeded.length : chunk.length - failed.length;
+        } catch (error) {
+          failed = chunk.map((_, i) => ({ index: i, message: getApiErrorMessage(error, t('failedToSubmitBatch', 'applicants')) }));
+        }
+        failed.forEach((f) => {
+          const row = payloadRows[start + Number(f.index)];
+          if (row) failures.push({ rowNumber: row.rowNumber, fullName: row.fullName, email: row.email, phone: row.phone, job: row.jobPositionTitle, reasons: [f.message || 'Error'] });
+        });
+        setProgress({ done: Math.min(start + BATCH, payload.length), total: payload.length });
+      }
 
-      await axiosInstance.post('/applicants/bulk', { applicants: payload });
-
-      await Swal.fire({
-        title: t('batchSubmitted', 'applicants'),
-        html: `${t('insertedSuccessfully', 'applicants', { count: payload.length })}${
-          rowsWithOnlyWarnings.length > 0
-            ? `<br/><br/><span style="color: #f59e0b;">⚠️ ${t('duplicateWarning', 'common', { count: rowsWithOnlyWarnings.length })}</span>`
-            : ''
-        }`,
-        icon: 'success',
-        timer: 3000,
-        showConfirmButton: true,
-      });
-
-      setBulkFileName('');
-      setBulkRows([]);
-      setBulkUploadErrors([]);
-      setBulkFileResetKey((v) => v + 1);
-      onSuccess();
-    } catch (error) {
-      await Swal.fire({
-        title: t('batchFailed', 'applicants'),
-        text: getApiErrorMessage(
-          error,
-          t('failedToSubmitBatch', 'applicants')
-        ),
-        icon: 'error',
-        confirmButtonText: t('close', 'common'),
-      });
+      const failedNumbers = new Set(failures.map((f) => f.rowNumber));
+      if (failures.length === 0) {
+        await Swal.fire({
+          title: t('batchSubmitted', 'applicants'),
+          html: `${t('insertedSuccessfully', 'applicants', { count: added })}${
+            rowsWithOnlyWarnings.length > 0
+              ? `<br/><br/><span style="color: #f59e0b;">⚠️ ${t('duplicateWarning', 'common', { count: rowsWithOnlyWarnings.length })}</span>`
+              : ''
+          }`,
+          icon: 'success',
+          timer: 3000,
+          showConfirmButton: true,
+        });
+        setBulkFileName('');
+        setBulkRows([]);
+        setRawSheetRows([]);
+        setColumnMap({});
+        setBulkUploadErrors([]);
+        setBulkFileResetKey((v) => v + 1);
+      } else {
+        // Keep only the rows that still need fixing on screen.
+        setBulkRows((prev) => prev.filter((r) => r.errors.length > 0 || failedNumbers.has(r.rowNumber)));
+        setServerFailures(failures);
+        const choice = await Swal.fire({
+          title: t('importPartialTitle', 'blueCaller'),
+          text: t('importPartialText', 'blueCaller', { added, failed: failures.length }),
+          icon: added > 0 ? 'warning' : 'error',
+          showCancelButton: true,
+          confirmButtonText: t('downloadErrorReport', 'blueCaller'),
+          cancelButtonText: t('close', 'common'),
+        });
+        if (choice.isConfirmed) {
+          downloadErrorReport(
+            [...failures, ...validatedRows.filter((r) => r.errors.length > 0).map((r) => ({ rowNumber: r.rowNumber, fullName: r.fullName, email: r.email, phone: r.phone, job: r.jobPositionTitle, reasons: r.errors }))].sort((a, b) => a.rowNumber - b.rowNumber),
+            reportLabels
+          );
+        }
+      }
+      if (added > 0) onSuccess();
     } finally {
       setBulkSubmitting(false);
+      setProgress(null);
     }
   };
 
@@ -1766,7 +1880,7 @@ export default function BulkInsert({
             <input
               key={bulkFileResetKey}
               type="file"
-              accept=".xlsx"
+              accept=".xlsx,.xls,.csv"
               className="hidden"
               onChange={(e) => void handleBulkDrop(e.target.files)}
             />
@@ -1806,6 +1920,61 @@ export default function BulkInsert({
                 <li key={error}>{error}</li>
               ))}
             </ul>
+          </div>
+        )}
+
+        {mappableHeaders.length > 0 && (
+          // The company's own columns: match each to a field once; remembered for next time.
+          <div className={`rounded-2xl border ${themeColors.borderLight} ${themeColors.bgLight} p-4 text-sm`}>
+            <p className={`font-semibold ${themeColors.textPrimary}`}>{t('matchColumns', 'blueCaller')}</p>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{t('matchColumnsHint', 'blueCaller')}</p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {mappableHeaders.map((h) => (
+                <label key={h} className="flex min-w-0 items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate font-medium text-slate-700 dark:text-slate-200" dir="auto" title={h}>
+                    {h}
+                  </span>
+                  <span className="text-slate-400">→</span>
+                  <select
+                    value={columnMap[h] || ''}
+                    onChange={(e) => changeColumn(h, e.target.value as ColumnMap[string])}
+                    className="w-40 shrink-0 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                  >
+                    <option value="">{t('ignoreColumn', 'blueCaller')}</option>
+                    {BASE_FIELDS.map((f) => (
+                      <option key={f} value={f}>
+                        {t(`field_${f}`, 'blueCaller')}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {progress && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-700 dark:bg-slate-900">
+            <div className="mb-2 flex justify-between text-slate-600 dark:text-slate-300">
+              <span>{t('importing', 'blueCaller')}</span>
+              <span className="tabular-nums">{progress.done} / {progress.total}</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+              <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }} />
+            </div>
+          </div>
+        )}
+
+        {reportRows.length > 0 && !progress && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+            <span>{t('rowsNotImported', 'blueCaller', { count: reportRows.length })}</span>
+            <button
+              type="button"
+              onClick={() => downloadErrorReport(reportRows, reportLabels)}
+              className="rounded-lg border border-red-300 bg-white px-3 py-1.5 font-medium text-red-700 hover:bg-red-100 dark:border-red-700 dark:bg-transparent dark:text-red-300"
+            >
+              {t('downloadErrorReport', 'blueCaller')}
+            </button>
           </div>
         )}
 
