@@ -313,7 +313,7 @@ export default function JobOfferEditor({
   const [showSalaryReview, setShowSalaryReview] = useState(false);
   const [translatingAll, setTranslatingAll] = useState(false);
 
-  const firstInputRef = useRef<HTMLInputElement>(null);
+  const firstInputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
 
   // ── Mutations ──────────────────────────────────────────────────────────────
   const createMutation = useCreateJobOffer();
@@ -1314,6 +1314,7 @@ export default function JobOfferEditor({
         <LetterRow label={lbl('jobTitle')}>
           <div className="min-w-0 flex-1">
             <BiField
+              multiline
               value={form.position}
               lang={docLang}
               onChange={(position) => set('position', position)}
@@ -1325,6 +1326,7 @@ export default function JobOfferEditor({
         <LetterRow label={lbl('department')}>
           <div className="min-w-0 flex-1">
             <BiField
+              multiline
               value={form.department}
               lang={docLang}
               onChange={(department) => set('department', department)}
@@ -1335,6 +1337,7 @@ export default function JobOfferEditor({
         <LetterRow label={lbl('reportingTo')}>
           <div className="min-w-0 flex-1">
             <BiField
+              multiline
               value={form.reportingTo}
               lang={docLang}
               onChange={(reportingTo) => set('reportingTo', reportingTo)}
@@ -1356,6 +1359,7 @@ export default function JobOfferEditor({
         <LetterRow label={lbl('workingHours')}>
           <div className="min-w-0 flex-1">
             <BiField
+              multiline
               value={form.workHours}
               lang={docLang}
               onChange={(workHours) => set('workHours', workHours)}
@@ -1432,6 +1436,8 @@ export default function JobOfferEditor({
                                   style={
                                     {
                                       fieldSizing: 'content',
+                                      // content-box: with border-box Chromium sizes the box 1-2 letters short.
+                                      boxSizing: 'content-box',
                                       minWidth: '9ch',
                                       maxWidth: '60ch',
                                       paddingInlineEnd: 0,
@@ -1454,6 +1460,8 @@ export default function JobOfferEditor({
                                 style={
                                   {
                                     fieldSizing: 'content',
+                                    // content-box: with border-box Chromium sizes the box 1-2 letters short.
+                                    boxSizing: 'content-box',
                                     minWidth: '2ch',
                                     marginInlineStart: 4,
                                     fontWeight: 600,

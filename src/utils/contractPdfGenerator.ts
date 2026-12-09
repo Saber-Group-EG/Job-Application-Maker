@@ -76,10 +76,15 @@ export const generateContractPDF = async ({ contract, lang = 'en', companyName =
     `<div data-keep-next style="font-size: 10.5pt; font-weight: 700; color: ${accent}; margin: 18px 0 6px;">${escapeHtml(text)}</div>`;
   const row = (label: string, value: string) =>
     `<div style="padding: 2px 0;"><span style="color: ${muted};">${escapeHtml(label)}:</span> <span style="font-weight: 600;">${escapeHtml(value)}</span></div>`;
+  // Bullets are drawn as text, not list markers: html2canvas puts RTL list
+  // markers at the far left, away from (and over) the Arabic text.
   const bullets = (items: string[]) =>
-    `<ul style="margin: 0; ${isRTL ? 'padding-right' : 'padding-left'}: 18px; list-style: disc;">${items
-      .map((i) => `<li style="padding: 2px 0;">${escapeHtml(i)}</li>`)
-      .join('')}</ul>`;
+    `<div style="margin: 0; padding-${isRTL ? 'right' : 'left'}: 4px;">${items
+      .map(
+        (i) =>
+          `<div style="display: flex; gap: 8px; padding: 2px 0;"><span style="flex: none;">•</span><span style="flex: 1; min-width: 0; overflow-wrap: anywhere;">${escapeHtml(i)}</span></div>`
+      )
+      .join('')}</div>`;
 
   const detailsHTML = [
     has(position) ? row(L('jobTitle'), position) : '',
@@ -88,7 +93,7 @@ export const generateContractPDF = async ({ contract, lang = 'en', companyName =
     has(contractType) ? row(L('contractType'), contractType) : '',
     startDate ? row(L('startDate'), startDate) : '',
     endDate ? row(L('endDate'), endDate) : '',
-    probation != null && probation > 0 ? row(L('probation'), `${probation} ${L('months')}`) : '',
+    probation != null && probation > 0 ? row(L('probation'), `${probation.toLocaleString(isRTL ? 'ar-EG' : 'en-US')} ${L('months')}`) : '',
   ].join('');
 
   const benefitLines = (contract.benefits || [])

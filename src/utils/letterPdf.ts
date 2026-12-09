@@ -111,6 +111,10 @@ export const downloadLetterPdf = async (html: string, filename: string): Promise
     const widthPx = root.getBoundingClientRect().width;
     const heightPx = root.getBoundingClientRect().height;
     const atoms = collectAtoms(root);
+    // Stop at the last line of content: the letter's bottom padding alone
+    // used to spill onto an empty last page.
+    const contentBottom = atoms.reduce((max, a) => Math.max(max, a.bottom), 0);
+    const lastPx = contentBottom > 0 ? Math.min(heightPx, Math.ceil(contentBottom) + 4) : heightPx;
 
     const canvas = await html2canvas(root, {
       scale: 2.5,
@@ -128,10 +132,10 @@ export const downloadLetterPdf = async (html: string, filename: string): Promise
 
     let start = 0;
     let page = 0;
-    while (start < heightPx - 1) {
+    while (start < lastPx - 1) {
       const topMm = page === 0 ? 0 : MARGIN_TOP;
       const availPx = (A4_H - topMm - MARGIN_BOTTOM) / mmPerPx;
-      const end = start + availPx >= heightPx ? heightPx : findBreak(atoms, start, start + availPx);
+      const end = start + availPx >= lastPx ? lastPx : findBreak(atoms, start, start + availPx);
 
       const sliceH = Math.max(1, Math.round((end - start) * canvasPerPx));
       const slice = document.createElement('canvas');

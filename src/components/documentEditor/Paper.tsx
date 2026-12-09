@@ -5,6 +5,7 @@
 import {
   CSSProperties,
   ReactNode,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -66,7 +67,7 @@ type InlineProps = {
   className?: string;
   style?: CSSProperties;
   onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
-  inputRef?: React.Ref<HTMLInputElement>;
+  inputRef?: React.Ref<HTMLInputElement | HTMLTextAreaElement>;
 };
 
 function AutoTextarea({
@@ -78,6 +79,7 @@ function AutoTextarea({
   style,
   autoFocus,
   onBlur,
+  textareaRef,
 }: Pick<
   InlineProps,
   'placeholder' | 'dir' | 'className' | 'style'
@@ -86,8 +88,10 @@ function AutoTextarea({
   onChange: (v: string) => void;
   autoFocus?: boolean;
   onBlur?: () => void;
+  textareaRef?: React.Ref<HTMLInputElement | HTMLTextAreaElement>;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(textareaRef, () => ref.current as HTMLTextAreaElement, []);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -183,12 +187,13 @@ export function InlineField({
         dir={dir}
         className={className}
         style={style}
+        textareaRef={inputRef}
       />
     );
   }
   return (
     <input
-      ref={inputRef}
+      ref={inputRef as React.Ref<HTMLInputElement>}
       type={type}
       min={min}
       dir={dir}
@@ -220,7 +225,7 @@ export function BiField({
   multiline?: boolean;
   className?: string;
   style?: CSSProperties;
-  inputRef?: React.Ref<HTMLInputElement>;
+  inputRef?: React.Ref<HTMLInputElement | HTMLTextAreaElement>;
 }) {
   const hint = value[otherLang(lang)];
   return (
@@ -292,6 +297,8 @@ export function EditableLabel({
       style={
         {
           fieldSizing: 'content',
+          // content-box: with border-box Chromium sizes the box 1-2 letters short.
+          boxSizing: 'content-box',
           font: 'inherit',
           color: 'inherit',
           letterSpacing: 'inherit',
@@ -421,7 +428,7 @@ export function LetterRow({
 }) {
   return (
     <div className="flex items-baseline gap-1.5" style={{ padding: '2px 0' }}>
-      <span style={{ color: LETTER.muted, whiteSpace: 'nowrap' }}>{label}:</span>
+      <span className="shrink-0" style={{ color: LETTER.muted, whiteSpace: 'nowrap' }}>{label}:</span>
       <span className="flex min-w-0 flex-1 items-baseline gap-1" style={{ fontWeight: 600 }}>
         {children}
       </span>
