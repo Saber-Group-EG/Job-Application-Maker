@@ -266,11 +266,11 @@ export default function InterviewsPage() {
               )}
               <label className="flex items-center gap-1.5 text-xs text-slate-500">
                 {t('from', 'interview')}
-                <input type="date" className={`${inputClass} h-9 w-auto py-1`} value={from} max={to || undefined} onChange={(e) => reset(setFrom)(e.target.value)} />
+                <input type="date" className={`${inputClass} h-9 w-auto !py-1`} value={from} max={to || undefined} onChange={(e) => reset(setFrom)(e.target.value)} />
               </label>
               <label className="flex items-center gap-1.5 text-xs text-slate-500">
                 {t('to', 'interview')}
-                <input type="date" className={`${inputClass} h-9 w-auto py-1`} value={to} min={from || undefined} onChange={(e) => reset(setTo)(e.target.value)} />
+                <input type="date" className={`${inputClass} h-9 w-auto !py-1`} value={to} min={from || undefined} onChange={(e) => reset(setTo)(e.target.value)} />
               </label>
               {filtersOn && (
                 <button

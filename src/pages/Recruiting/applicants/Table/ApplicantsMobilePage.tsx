@@ -695,21 +695,17 @@ export default function ApplicantsMobilePage({
     const m: Record<string, string> = {};
     companies.forEach((c: any) => {
       const id = c._id || c.id;
-      const label = toPlainString(c?.name) || toPlainString(c?.companyName) || toPlainString(c?.title) || "";
+      const label = toPlainString(c?.name, locale) || toPlainString(c?.companyName, locale) || toPlainString(c?.title, locale) || "";
       if (id) m[id] = label;
     });
     return m;
-  }, [companies]);
+  }, [companies, locale]);
 
   const jobMap = useMemo(() => {
     const m: Record<string, string> = {};
     const getTitle = (j: any) => {
       if (!j) return '';
-      if (typeof j.title === 'string') return j.title;
-      if (typeof j.name === 'string') return j.name;
-      if (j?.title?.en) return j.title.en;
-      if (j?.name?.en) return j.name.en;
-      return '';
+      return toPlainString(j.title, locale) || toPlainString(j.name, locale);
     };
     jobPositions.forEach((j: any) => {
       const id = j._id || j.id;
@@ -717,7 +713,7 @@ export default function ApplicantsMobilePage({
       if (id) m[id] = title;
     });
     return m;
-  }, [jobPositions]);
+  }, [jobPositions, locale]);
 
   // Selection helpers
   const toggleSelect = (id?: string) => {
@@ -1154,7 +1150,7 @@ export default function ApplicantsMobilePage({
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2">
                             <h3 className={`flex min-w-0 items-center gap-1.5 text-base font-semibold ${isSeen ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-white'}`}>
-                              <span className="truncate">{a.fullName}</span>
+                              <span className="truncate" dir="auto">{a.fullName}</span>
                               {(a.noShow?.total ?? 0) > 0 && (
                                 <span
                                   title={t('noShowFlagTitle', 'applicants', { count: a.noShow?.total ?? 0 })}
@@ -1174,13 +1170,13 @@ export default function ApplicantsMobilePage({
 
                           <p className="text-sm text-slate-600 mt-1 flex items-center gap-2 dark:text-slate-300">
                             <Mail size={14} className="text-slate-400 flex-shrink-0" />
-                            <span className="truncate">{a.email || t('noEmail', 'applicants')}</span>
+                            <span className="truncate" dir={a.email ? 'ltr' : undefined}>{a.email || t('noEmail', 'applicants')}</span>
                           </p>
                           
                           {a.phone && (
                             <p className="text-sm text-slate-600 flex items-center gap-2 mt-1 dark:text-slate-300">
                               <Phone size={14} className="text-slate-400 flex-shrink-0" />
-                              <span className="truncate">{a.phone}</span>
+                              <span className="truncate" dir="ltr">{a.phone}</span>
                             </p>
                           )}
                         </div>

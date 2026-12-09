@@ -1356,13 +1356,20 @@ export default function Applicants({
   const isLaptopViewport = viewportWidth <= 1440;
   const selectColumnWidth = isLaptopViewport ? 36 : 48;
 
+  // Cell text keeps its own direction (an English name or an email in the
+  // Arabic table) but sits on the page's start side, and is cut with "…".
+  const cellTextStyle = useMemo(
+    () => ({ textAlign: dir === 'rtl' ? 'right' : 'left' }) as const,
+    [dir]
+  );
+
   const columnSizeConfig = useMemo(
     () => ({
       applicantNo: isLaptopViewport ? 56 : 80,
       profilePhoto: isLaptopViewport ? 52 : 72,
       fullName: isLaptopViewport ? 160 : 220,
       email: isLaptopViewport ? 200 : 280,
-      phone: isLaptopViewport ? 86 : 110,
+      phone: isLaptopViewport ? 128 : 150,
       address: isLaptopViewport ? 160 : 220,
       gender: isLaptopViewport ? 70 : 90,
       source: isLaptopViewport ? 96 : 120,
@@ -2179,7 +2186,9 @@ export default function Applicants({
             return (
               <a
                 href={getApplicantHref(row)}
-                className="text-inherit no-underline hover:no-underline"
+                className="block min-w-0 truncate text-inherit no-underline hover:no-underline"
+                dir="auto"
+                style={cellTextStyle}
                 onClick={(e) => handleApplicantLinkClick(e, row)}
                 onAuxClick={handleApplicantLinkAuxClick}
               >
@@ -2194,7 +2203,9 @@ export default function Applicants({
             return (
               <a
                 href={getApplicantHref(row)}
-                className="text-inherit no-underline hover:no-underline"
+                className="block min-w-0 truncate text-inherit no-underline hover:no-underline"
+                dir="auto"
+                style={cellTextStyle}
                 onClick={(e) => handleApplicantLinkClick(e, row)}
                 onAuxClick={handleApplicantLinkAuxClick}
               >
@@ -2207,7 +2218,9 @@ export default function Applicants({
           return (
             <a
               href={getApplicantHref(row)}
-              className="text-inherit no-underline hover:no-underline"
+              className="block min-w-0 truncate text-inherit no-underline hover:no-underline"
+              dir="auto"
+              style={cellTextStyle}
               onClick={(e) => handleApplicantLinkClick(e, row)}
               onAuxClick={handleApplicantLinkAuxClick}
             >
@@ -2264,11 +2277,12 @@ export default function Applicants({
           const isSeen = Boolean(orig?.isSeen);
           const isDuplicated = orig?.isDuplicated ?? false;
           return (
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2 [&>:not(a)]:shrink-0">
               <a
                 href={getApplicantHref(row)}
-                className="text-inherit no-underline hover:no-underline"
-                style={{ color: isSeen ? '#9CA3AF' : 'inherit' }}
+                className="block min-w-0 truncate text-inherit no-underline hover:no-underline"
+                dir="auto"
+                style={{ ...cellTextStyle, color: isSeen ? '#9CA3AF' : 'inherit' }}
                 onClick={(e) => handleApplicantLinkClick(e, row)}
                 onAuxClick={handleApplicantLinkAuxClick}
               >
@@ -2333,7 +2347,9 @@ export default function Applicants({
           return (
             <a
               href={getApplicantHref(row)}
-              className="text-inherit no-underline hover:no-underline"
+              className="block min-w-0 truncate text-inherit no-underline hover:no-underline"
+              dir="auto"
+              style={cellTextStyle}
               onClick={(e) => handleApplicantLinkClick(e, row)}
               onAuxClick={handleApplicantLinkAuxClick}
             >
@@ -2381,7 +2397,9 @@ export default function Applicants({
           return (
             <a
               href={getApplicantHref(row)}
-              className="text-inherit no-underline hover:no-underline"
+              className="block min-w-0 truncate text-inherit no-underline hover:no-underline"
+              dir="auto"
+              style={cellTextStyle}
               onClick={(e) => handleApplicantLinkClick(e, row)}
               onAuxClick={handleApplicantLinkAuxClick}
             >
@@ -2402,7 +2420,9 @@ export default function Applicants({
           return (
             <a
               href={getApplicantHref(row)}
-              className="text-inherit no-underline hover:no-underline"
+              className="block min-w-0 truncate text-inherit no-underline hover:no-underline"
+              dir="auto"
+              style={cellTextStyle}
               title={address || undefined}
               onClick={(e) => handleApplicantLinkClick(e, row)}
               onAuxClick={handleApplicantLinkAuxClick}
@@ -2468,7 +2488,9 @@ export default function Applicants({
           return (
             <a
               href={getApplicantHref(row)}
-              className="text-inherit no-underline hover:no-underline"
+              className="block min-w-0 truncate text-inherit no-underline hover:no-underline"
+              dir="auto"
+              style={cellTextStyle}
               onClick={(e) => handleApplicantLinkClick(e, row)}
               onAuxClick={handleApplicantLinkAuxClick}
             >
@@ -2497,7 +2519,9 @@ export default function Applicants({
           return (
             <a
               href={getApplicantHref(row)}
-              className="text-inherit no-underline hover:no-underline"
+              className="block min-w-0 truncate text-inherit no-underline hover:no-underline"
+              dir="auto"
+              style={cellTextStyle}
               onClick={(e) => handleApplicantLinkClick(e, row)}
               onAuxClick={handleApplicantLinkAuxClick}
             >
@@ -2539,7 +2563,9 @@ export default function Applicants({
                 return (
                   <a
                     href={getApplicantHref(row)}
-                    className="text-inherit no-underline hover:no-underline"
+                    className="block min-w-0 truncate text-inherit no-underline hover:no-underline"
+                    dir="auto"
+                    style={cellTextStyle}
                     onClick={(e) => handleApplicantLinkClick(e, row)}
                     onAuxClick={handleApplicantLinkAuxClick}
                   >
@@ -2638,7 +2664,9 @@ export default function Applicants({
           return (
             <a
               href={getApplicantHref(row)}
-              className="text-inherit no-underline hover:no-underline"
+              className="block min-w-0 truncate text-inherit no-underline hover:no-underline"
+              dir="auto"
+              style={cellTextStyle}
               onClick={(e) => handleApplicantLinkClick(e, row)}
               onAuxClick={handleApplicantLinkAuxClick}
             >
@@ -2660,7 +2688,9 @@ export default function Applicants({
           return (
             <a
               href={getApplicantHref(row)}
-              className="text-inherit no-underline hover:no-underline"
+              className="block min-w-0 truncate text-inherit no-underline hover:no-underline"
+              dir="auto"
+              style={cellTextStyle}
               onClick={(e) => handleApplicantLinkClick(e, row)}
               onAuxClick={handleApplicantLinkAuxClick}
             >
@@ -2690,7 +2720,9 @@ export default function Applicants({
           return (
             <a
               href={getApplicantHref(row)}
-              className="text-inherit no-underline hover:no-underline"
+              className="block min-w-0 truncate text-inherit no-underline hover:no-underline"
+              dir="auto"
+              style={cellTextStyle}
               onClick={(e) => handleApplicantLinkClick(e, row)}
               onAuxClick={handleApplicantLinkAuxClick}
             >
@@ -2728,7 +2760,9 @@ export default function Applicants({
           return (
             <a
               href={getApplicantHref(row)}
-              className="text-inherit no-underline hover:no-underline"
+              className="block min-w-0 truncate text-inherit no-underline hover:no-underline"
+              dir="auto"
+              style={cellTextStyle}
               onClick={(e) => handleApplicantLinkClick(e, row)}
               onAuxClick={handleApplicantLinkAuxClick}
               title={
@@ -2752,7 +2786,7 @@ export default function Applicants({
           'status',
           statusFilterOptions.map((o) => ({ label: o.title, value: o.id })),
           false,
-          'Status'
+          t('status', 'applicants')
         ),
         Header: ({
           header,
@@ -2800,7 +2834,9 @@ export default function Applicants({
           return (
             <a
               href={getApplicantHref(row)}
-              className="text-inherit no-underline hover:no-underline"
+              className="block min-w-0 truncate text-inherit no-underline hover:no-underline"
+              dir="auto"
+              style={cellTextStyle}
               title={row.original.status ?? ''}
               onClick={(e) => handleApplicantLinkClick(e, row)}
               onAuxClick={handleApplicantLinkAuxClick}
@@ -2836,7 +2872,7 @@ export default function Applicants({
           'rejectionReasons',
           rejectionReasonsOptions.map((o) => ({ label: o.title, value: o.id })),
           true,
-          'Reasons'
+          t('reasons', 'applicants')
         ),
         filterFn: (row: any, columnId: string, filterValue: any) => {
           if (!filterValue) return true;
@@ -2958,7 +2994,9 @@ export default function Applicants({
           return (
             <a
               href={getApplicantHref(row)}
-              className="text-inherit no-underline hover:no-underline"
+              className="block min-w-0 truncate text-inherit no-underline hover:no-underline"
+              dir="auto"
+              style={cellTextStyle}
               onClick={(e) => handleApplicantLinkClick(e, row)}
               onAuxClick={handleApplicantLinkAuxClick}
             >
@@ -3370,7 +3408,7 @@ export default function Applicants({
             value={shortlistBasis}
             onChange={(e) => setShortlistBasis(e.target.value as ShortlistBasis)}
             aria-label={t('shortlistBy', 'applicants')}
-            className={`${filterSelectClass} h-9`}
+            className={`${filterSelectClass} h-9 !py-0`}
           >
             <option value="requirements">{t('shortlistByRequirements', 'applicants')}</option>
             <option value="ai">{t('shortlistByAi', 'applicants')}</option>
