@@ -434,9 +434,9 @@ function InterviewRow({
             </span>
           )}
           {iv.location && (
-            <span className="inline-flex max-w-[220px] items-center gap-1 truncate">
+            <span className="inline-flex min-w-0 max-w-[220px] items-center gap-1" title={iv.location}>
               <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-              {iv.location}
+              <span className="truncate" dir="auto">{iv.location}</span>
             </span>
           )}
           {showPeople && (

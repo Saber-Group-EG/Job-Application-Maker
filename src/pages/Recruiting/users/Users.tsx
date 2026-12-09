@@ -59,7 +59,7 @@ function readStoredView(): UsersView {
 }
 
 // A user's company entries hold companyId as either an id string or a populated doc.
-function companyRefsOf(user: Pick<User, 'companies'> | undefined): Array<{ id: string; name: string }> {
+function companyRefsOf(user: Pick<User, 'companies'> | undefined, locale?: string): Array<{ id: string; name: string }> {
   if (!Array.isArray(user?.companies)) return [];
   return user.companies
     .map((c) => {
@@ -67,13 +67,16 @@ function companyRefsOf(user: Pick<User, 'companies'> | undefined): Array<{ id: s
       if (!cid) return null;
       if (typeof cid === 'string') return { id: cid, name: '' };
       const id = String(cid._id || cid.id || '');
-      return id ? { id, name: toPlainString(cid.name || '') } : null;
+      return id ? { id, name: toPlainString(cid.name || '', locale) } : null;
     })
     .filter(Boolean) as Array<{ id: string; name: string }>;
 }
 
 export default function Users() {
-  const { t } = useLocale();
+  const { t, dir, locale } = useLocale();
+  // Text in either language (an English name on the Arabic page) keeps its
+  // own direction but lines up with the page's start edge.
+  const startAlign = { textAlign: dir === 'rtl' ? 'right' : 'left' } as const;
   const navigate = useNavigate();
   const { hasPermission, user: authUser } = useAuth();
 
@@ -136,21 +139,21 @@ export default function Users() {
 
   const companyOptions = useMemo(() => {
     const knownNames = new Map<string, string>(
-      companies.map((c) => [String(c._id), toPlainString(c.name || '')])
+      companies.map((c) => [String(c._id), toPlainString(c.name || '', locale)])
     );
     const byId = new Map<string, string>();
     rawUsers.forEach((user) => {
-      companyRefsOf(user).forEach(({ id, name }) => {
+      companyRefsOf(user, locale).forEach(({ id, name }) => {
         byId.set(id, name || byId.get(id) || knownNames.get(id) || '');
       });
     });
     return Array.from(byId, ([id, name]) => ({ id, name }))
       .filter((c) => c.name)
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [rawUsers, companies]);
+  }, [rawUsers, companies, locale]);
 
   const companyNamesOf = (user: User) =>
-    companyRefsOf(user)
+    companyRefsOf(user, locale)
       .map(({ id, name }) => name || companyOptions.find((c) => c.id === id)?.name || '')
       .filter(Boolean);
 
@@ -335,8 +338,8 @@ export default function Users() {
                           {name.charAt(0).toUpperCase() || "U"}
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate font-medium text-slate-900 dark:text-white">{name}</p>
-                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">{user.email}</p>
+                          <p className="truncate font-medium text-slate-900 dark:text-white" dir="auto" style={startAlign}>{name}</p>
+                          <p className="truncate text-xs text-slate-500 dark:text-slate-400" dir="ltr" style={startAlign}>{user.email}</p>
                         </div>
                       </div>
                     </Td>
@@ -366,7 +369,7 @@ export default function Users() {
             </tbody>
           </Table>
         ) : (
-          <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {paginatedUsers.map((user) => {
               const roleName = roleNameOf(user);
               const isActive = user.isActive !== false;
@@ -379,21 +382,21 @@ export default function Users() {
                   tabIndex={0}
                   onClick={() => navigate(`/user/${user._id}`)}
                   onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/user/${user._id}`); }}
-                  className={`group flex cursor-pointer flex-col rounded-xl border border-slate-200 bg-white p-4 transition hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 ${focusRing}`}
+                  className={`group relative flex cursor-pointer flex-col rounded-xl border border-slate-200 bg-white p-4 transition hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 ${focusRing}`}
                 >
                   <div className="flex items-start gap-3">
                     <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                       {name.charAt(0).toUpperCase() || "U"}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-semibold text-slate-900 dark:text-white">{name}</h3>
+                      <h3 className="truncate text-sm font-semibold text-slate-900 dark:text-white" dir="auto" style={startAlign}>{name}</h3>
                       <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500 dark:text-slate-400">
                         <Shield className="size-3 shrink-0" />
-                        {roleName}
+                        <span className="truncate" dir="auto" style={startAlign}>{roleName}</span>
                       </p>
                     </div>
                     {canWrite && (
-                      <div className="-me-1 -mt-1 flex items-center transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                      <div className="-me-1 -mt-1 flex items-center transition sm:absolute sm:end-3 sm:top-3 sm:m-0 sm:rounded-lg sm:bg-white sm:opacity-0 sm:shadow-sm sm:ring-1 sm:ring-slate-200 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 dark:sm:bg-slate-900 dark:sm:ring-slate-700">
                         <IconButton label={t('edit', 'common')} onClick={(e) => { e.stopPropagation(); navigate(`/user/${user._id}/edit`); }}>
                           <Pencil className="size-4" />
                         </IconButton>
@@ -407,11 +410,11 @@ export default function Users() {
                   <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
                     <div className="flex items-center gap-2">
                       <Mail className="size-4 shrink-0 text-slate-400" />
-                      <span className="truncate">{user.email}</span>
+                      <span className="truncate" dir="ltr" style={startAlign}>{user.email}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Phone className="size-4 shrink-0 text-slate-400" />
-                      <span className={`truncate ${user.phone ? '' : 'text-slate-400'}`}>{user.phone || t('noSecureLine', 'users')}</span>
+                      <span className={`truncate ${user.phone ? '' : 'text-slate-400'}`} dir={user.phone ? 'ltr' : undefined}>{user.phone || t('noSecureLine', 'users')}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Building2 className="size-4 shrink-0 text-slate-400" />
