@@ -48,6 +48,7 @@ Trash2,
   Flag,
   Upload,
 } from 'lucide-react';
+import { statusLabel } from '../../../../utils/statusLabel';
 
 const MOBILE_FILTERS_STORAGE_KEY = 'applicants_mobile_filters';
 
@@ -1164,7 +1165,7 @@ export default function ApplicantsMobilePage({
                             </h3>
                             <div className={`px-2 py-1 rounded-full text-xs font-medium border flex items-center gap-1 ${statusBadge.bg}    ${statusBadge.color}`}>
                               {statusBadge.icon}
-                              <span>{a.status?.replace('_', ' ') || ''}</span>
+                              <span>{statusLabel(a.status, t)}</span>
                             </div>
                           </div>
 
@@ -1436,7 +1437,7 @@ export default function ApplicantsMobilePage({
                             : 'border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
                         }`}
                       >
-                        {status.replace('_', ' ')}
+                        {statusLabel(status, t)}
                       </button>
                     );
                   })}

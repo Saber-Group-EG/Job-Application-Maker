@@ -69,6 +69,7 @@ import { sendNoShowNotices, describeNoShowNotify } from '../../../utils/noShowNo
 import { useSendBatchEmail } from '../../../hooks/queries/useSendEmail';
 import { isNoShowStatus, settingsOf } from '../../../utils/noShow';
 import { useNoShowHistory } from '../../../hooks/queries/useApplicants';
+import { statusLabel } from '../../../utils/statusLabel';
 
 const resolveId = (value: unknown): string | undefined => {
   if (!value) return undefined;
@@ -1165,7 +1166,7 @@ const ApplicantDetails: React.FC = () => {
     const previousStatus = getPreviousStatus(applicant);
     const result = await Swal.fire({
       title: t('restoreTitle', 'applicants'),
-      text: t('restoreText', 'applicants').replace('{status}', previousStatus),
+      text: t('restoreText', 'applicants').replace('{status}', statusLabel(previousStatus, t)),
       icon: 'question',
       showCancelButton: true,
       confirmButtonColor: '#16a34a',

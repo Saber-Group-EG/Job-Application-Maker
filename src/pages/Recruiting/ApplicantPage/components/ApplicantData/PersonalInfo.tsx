@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { applicantsService } from '../../../../../services/applicantsService';
 import { applicantsKeys, useNoShowHistory } from '../../../../../hooks/queries/useApplicants';
 import { Flag } from 'lucide-react';
+import { statusLabel } from '../../../../../utils/statusLabel';
 
 const buildResumeUrl = (raw?: string): string | null => {
   if (!raw) return null;
@@ -247,7 +248,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
               onClick={onChangeStatus}
               className="px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors"
             >
-              {data.status || t('status', 'applicants')}
+              {statusLabel(data.status, t) || t('status', 'applicants')}
             </button>
           </div>
         </div>

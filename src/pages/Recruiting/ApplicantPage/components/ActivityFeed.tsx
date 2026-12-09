@@ -23,6 +23,7 @@ import type { Activity, ActivityFeedProps, Interview } from '../../../../types/a
 import { useStatusSettings } from '../../../../hooks/useStatusSettings';
 import StatusReasonsModal from '../../../../components/modals/StatusReasonsModal';
 import { isNoShowStatus, reasonsForStatus, settingsOf } from '../../../../utils/noShow';
+import { statusLabel } from '../../../../utils/statusLabel';
 
 const ActivityFeed: React.FC<ActivityFeedProps> = ({
   activities,
@@ -268,7 +269,7 @@ const ActivityFeed: React.FC<ActivityFeedProps> = ({
                   color: getStatus(activity.status).textColor,
                 }}
               >
-                {activity.status}
+                {statusLabel(activity.status, t)}
               </span>
             </>
           ) : (

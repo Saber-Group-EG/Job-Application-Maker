@@ -21,6 +21,7 @@ import { getCompanyIdFromUser } from '../../utils/companyScope';
 import DashboardSections from '../../components/dashboard/DashboardSections';
 import { RefreshCw } from 'lucide-react';
 import { Button, Card, EmptyState, PageShell, focusRing } from '../../components/ui/kit';
+import { statusKey, statusLabel } from '../../utils/statusLabel';
 
 const getStatusIcon = (statusName: string): any => {
   const lowerStatus = statusName.toLowerCase();
@@ -160,7 +161,14 @@ export default function Home() {
   const statusCards = useMemo(() => {
     if (!countsData) return [];
     const excludeFromCards = ['total', 'trashed', 'deleted'];
-    const cards = Object.entries(countsData)
+    // One card per status: "Interviewed" and "interviewed" are the same one.
+    const merged = new Map<string, [string, number]>();
+    Object.entries(countsData).forEach(([name, count]) => {
+      const key = statusKey(name);
+      const prev = merged.get(key);
+      merged.set(key, [prev?.[0] ?? name, (prev?.[1] ?? 0) + Number(count || 0)]);
+    });
+    const cards = Array.from(merged.values())
       .filter(([key]) => !excludeFromCards.includes(key.toLowerCase()))
       .map(([statusName, count]) => {
         const statusOption = statusOptions?.find(
@@ -171,7 +179,7 @@ export default function Home() {
         const bgColor = statusOption?.color || getColor(statusName) || '#94a3b8';
         return {
           name: statusName,
-          displayName: statusName,
+          displayName: statusLabel(statusName, t),
           count: Number(count),
           bgColor,
           textColor: '#111827',
@@ -179,7 +187,7 @@ export default function Home() {
         };
       })
     return cards;
-  }, [countsData, statusOptions, getColor]);
+  }, [countsData, statusOptions, getColor, t]);
 
   const totalApplicants = useMemo(() => {
     if (!countsData) return 0;

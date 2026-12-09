@@ -15,6 +15,7 @@ import { companiesKeys } from '../../hooks/queries/useCompanies';
 import { paths } from '../../router/Paths';
 import { useWhatsAppStatus } from '../../hooks/queries/useCompanies';
 import { isNoShowStatus, reasonsForStatus, settingsOf } from '../../utils/noShow';
+import { statusLabel } from '../../utils/statusLabel';
 
 type StatusDraft = { status: string; notes: string; reasons: string[] };
 
@@ -617,7 +618,7 @@ export default function StatusChangeModal({
                               : ''
                           }`}
                         >
-                          {option.text}
+                          {statusLabel(option.text, t)}
                           {selectedValues.includes(option.value) && (
                             <span className="float-right text-blue-500">✓</span>
                           )}

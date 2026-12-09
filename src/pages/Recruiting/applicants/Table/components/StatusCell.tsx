@@ -2,6 +2,7 @@
 import { useMemo } from 'react';
 import { useStatusSettings } from '../../../../../hooks/useStatusSettings';
 import { useLocale } from '../../../../../context/LocaleContext';
+import { statusDescription, statusLabel } from '../../../../../utils/statusLabel';
 
 interface StatusCellProps {
   status: string;
@@ -100,20 +101,15 @@ export function StatusCell({
 
   // Get status description/tooltip text
   const tooltip = useMemo(() => {
-    const description = getDescription(status);
-    return description || `${t('status', 'applicants')}: ${status}`;
-  }, [status, getDescription]);
+    const description = statusDescription(status, getDescription(status), t);
+    return description || `${t('status', 'applicants')}: ${statusLabel(status, t)}`;
+  }, [status, getDescription, t]);
 
   // Format status label for display
   const label = useMemo(() => {
     if (!status) return '-';
-    // Try to get custom label from statusOptions
-    const statusOption = statusOptions.find((opt) => opt.value === status);
-    if (statusOption && statusOption.label && statusOption.label !== status) {
-      return statusOption.label;
-    }
-    return status;
-  }, [status, statusOptions]);
+    return statusLabel(status, t);
+  }, [status, t]);
 
   const handleClick = () => {
     if (onClick) {

@@ -69,6 +69,7 @@ const SURFACE = {
 import { useOpenContractEditor, useOpenOfferEditor } from '../../documentEditor/editorNavigation';
 import { useApplicantMailCounts } from '../../../../hooks/queries/useMail';
 import { formatSourceLabel } from '../../../../utils/publicJobLinks';
+import { statusLabel } from '../../../../utils/statusLabel';
 
 
 const APPLICANTS_DEFAULT_COLUMN_ORDER = [
@@ -1145,9 +1146,9 @@ export default function Applicants({
     ];
     return sorted.map((status) => ({
       id: status,
-      title: status.charAt(0).toUpperCase() + status.slice(1),
+      title: statusLabel(status, t),
     }));
-  }, [allCompaniesRaw, tableData?.statusValues]);
+  }, [allCompaniesRaw, tableData?.statusValues, t]);
 
   // Rows seen on any loaded page (or fetched for a selection), so selection
   // and bulk actions work for applicants that aren't on the current page.
