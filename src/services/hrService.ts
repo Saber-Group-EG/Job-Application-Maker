@@ -3,11 +3,14 @@
 import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
+import type {
+  LeaveSetup, LeaveType, LeaveRequest, LeaveRequestInput, LeaveBalance, LedgerRow, TeamCalendar, Holiday,
+} from '../types/hr';
 import type { AuditEntry, ConversionPrefill, Employee, EmployeeInput, HistoryRow, JobInput, OrgChart, Position, PositionInput } from '../types/hr';
 
 const BASE = '/v1/hr';
 
-async function call<T>(companyId: string, method: 'get' | 'post' | 'patch' | 'delete', url: string, data?: unknown, params?: Record<string, unknown>): Promise<T> {
+async function call<T>(companyId: string, method: 'get' | 'post' | 'patch' | 'put' | 'delete', url: string, data?: unknown, params?: Record<string, unknown>): Promise<T> {
   try {
     const config = { params, headers: { 'X-Company-Id': companyId } };
     const res = method === 'get' || method === 'delete' ? await axios[method](BASE + url, config) : await axios[method](BASE + url, data, config);
@@ -49,4 +52,22 @@ export const hrService = {
   deletePosition: (companyId: string, id: string) => call<{ success: boolean }>(companyId, 'delete', `/positions/${id}`),
   orgChart: (companyId: string, rootId?: string) =>
     call<{ data: OrgChart }>(companyId, 'get', '/org-chart', undefined, rootId ? { rootId } : undefined).then((r) => r.data),
+
+  leaveSetup: (companyId: string) => call<{ data: LeaveSetup }>(companyId, 'get', '/leave/setup').then((r) => r.data),
+  saveLeaveType: (companyId: string, id: string | undefined, body: Partial<LeaveType>) =>
+    call<{ data: LeaveType }>(companyId, id ? 'patch' : 'post', id ? `/leave/types/${id}` : '/leave/types', body).then((r) => r.data),
+  deleteLeaveType: (companyId: string, id: string) => call<{ deactivated: boolean }>(companyId, 'delete', `/leave/types/${id}`),
+  saveCalendar: (companyId: string, body: { weekendDays?: number[]; holidays?: Holiday[]; policyStart?: string | null }) =>
+    call<{ data: unknown }>(companyId, 'put', '/leave/calendar', body),
+  leaveRequests: (companyId: string, params: { status?: string; employeeId?: string; inbox?: '1'; page?: number; limit?: number }) =>
+    call<{ data: LeaveRequest[]; total: number }>(companyId, 'get', '/leave/requests', undefined, params),
+  createLeaveRequest: (companyId: string, body: LeaveRequestInput) => call<{ data: LeaveRequest }>(companyId, 'post', '/leave/requests', body).then((r) => r.data),
+  decideLeave: (companyId: string, id: string, action: 'approve' | 'reject' | 'cancel', note?: string) =>
+    call<{ data: LeaveRequest }>(companyId, 'post', `/leave/requests/${id}/${action}`, { note: note || '' }).then((r) => r.data),
+  leaveBalances: (companyId: string, employeeId: string) =>
+    call<{ data: { balances: LeaveBalance[]; ledger: LedgerRow[] } }>(companyId, 'get', `/leave/balances/${employeeId}`).then((r) => r.data),
+  adjustLeave: (companyId: string, employeeId: string, body: { leaveTypeId: string; delta: number; note: string; effectiveDate?: string }) =>
+    call<{ data: { _id: string } }>(companyId, 'post', `/leave/balances/${employeeId}/adjust`, body),
+  teamCalendar: (companyId: string, from: string, to: string) =>
+    call<{ data: TeamCalendar }>(companyId, 'get', '/leave/calendar', undefined, { from, to }).then((r) => r.data),
 };

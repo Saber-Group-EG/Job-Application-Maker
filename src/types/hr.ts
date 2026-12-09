@@ -142,3 +142,89 @@ export interface OrgChart {
   departments: Array<{ _id: string; name: { en?: string; ar?: string }; managerUserId: string | null }>;
   total: number;
 }
+
+// ---------- leave ----------
+export type Bilingual = { en: string; ar: string };
+
+export interface LeaveType {
+  _id: string;
+  code: 'annual' | 'sick' | 'casual' | 'unpaid' | 'maternity' | 'custom';
+  name: Bilingual;
+  paid: boolean;
+  requiresAttachment: boolean;
+  allowNegative: boolean;
+  halfDayAllowed: boolean;
+  accrual: { method: 'annual_grant' | 'monthly' | 'none'; daysPerYear: number };
+  carryOverCap: number | null;
+  confirmed: boolean;
+  active: boolean;
+  order: number;
+}
+
+export interface Holiday {
+  _id?: string;
+  date: string;
+  name: Bilingual;
+}
+
+export interface LeaveSetup {
+  types: LeaveType[];
+  calendar: { weekendDays: number[]; holidays: Holiday[]; policyStart: string | null; holidaysConfirmed: boolean };
+}
+
+export type LeaveStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export interface LeaveRequest {
+  _id: string;
+  employeeId: string;
+  employee?: { fullName: string; fullNameAr: string } | null;
+  leaveTypeId: string;
+  startDate: string;
+  endDate: string;
+  halfDay: 'am' | 'pm' | null;
+  days: number;
+  reason: string;
+  attachment: { url: string; name: string } | null;
+  status: LeaveStatus;
+  step: 'manager' | 'hr' | null;
+  approvals: Array<{ step: 'manager' | 'hr'; decision: 'approved' | 'rejected' | 'skipped'; byName: string; note: string; at: string }>;
+  createdAt: string;
+  canAct?: boolean;
+  canCancel?: boolean;
+}
+
+export interface LeaveRequestInput {
+  employeeId: string;
+  leaveTypeId: string;
+  startDate: string;
+  endDate?: string;
+  halfDay?: 'am' | 'pm' | null;
+  reason?: string;
+  attachment?: { url: string; name: string } | null;
+}
+
+export interface LeaveBalance {
+  leaveTypeId: string;
+  tracked: boolean;
+  balance: number;
+  pending: number;
+  available: number;
+}
+
+export interface LedgerRow {
+  _id: string;
+  leaveTypeId: string;
+  delta: number;
+  reason: 'accrual' | 'carry_over' | 'request' | 'cancel' | 'adjustment' | 'settlement';
+  effectiveDate: string;
+  refRequestId: string | null;
+  note: string;
+}
+
+export interface TeamCalendar {
+  from: string;
+  to: string;
+  weekendDays: number[];
+  holidays: Holiday[];
+  leave: Array<{ _id: string; employeeId: string; employee: { fullName: string; fullNameAr: string } | null; leaveTypeId: string; startDate: string; endDate: string; halfDay: 'am' | 'pm' | null; dayList: string[] }>;
+}

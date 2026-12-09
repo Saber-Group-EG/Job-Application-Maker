@@ -22,3 +22,7 @@ export function positionLabel(p: { title?: { en?: string; ar?: string } } | unde
   if (!p) return '';
   return (locale === 'ar' ? p.title?.ar || p.title?.en : p.title?.en || p.title?.ar) || '';
 }
+
+export function leaveTypeName(t: { name: { en: string; ar: string } } | undefined, locale: string) {
+  return t ? (locale === 'ar' ? t.name.ar || t.name.en : t.name.en || t.name.ar) : '—';
+}

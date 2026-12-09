@@ -2,7 +2,7 @@
 // Documents (comes with HR item 7), Activity (audit trail).
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { Briefcase, FileText, History, Pencil, Plus, ScrollText, UserRound } from 'lucide-react';
+import { Briefcase, CalendarDays, FileText, History, Pencil, Plus, ScrollText, UserRound } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
 import { CompanyPickerState, useCompanyFromUrl } from '../../components/common/CompanyPicker';
@@ -10,6 +10,7 @@ import { useAddHistoryChange, useEmployee, useEmployeeAudit, useEmployees, useUp
 import { useDepartments } from '../../hooks/queries/useDepartments';
 import { usePositions } from '../../hooks/queries/useOrgStructure';
 import EmployeeFormDialog from '../../components/hr/EmployeeFormDialog';
+import EmployeeLeaveTab from '../../components/hr/EmployeeLeaveTab';
 import { EmployeeStatusBadge } from '../../components/hr/EmployeeStatusBadge';
 import { departmentLabel, formatDay, formatSalary, positionLabel } from '../../utils/hrFormat';
 import {
@@ -18,7 +19,7 @@ import {
 } from '../promos/components/PromoUI';
 import { EMPLOYMENT_TYPES, type Employee, type HistoryRow } from '../../types/hr';
 
-type Tab = 'overview' | 'history' | 'documents' | 'activity';
+type Tab = 'overview' | 'history' | 'leave' | 'documents' | 'activity';
 
 function Info({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
@@ -46,6 +47,7 @@ export default function EmployeeProfile() {
   const update = useUpdateEmployee(companyId, id);
   const { data: allPositions = [] } = usePositions(companyId);
   const canWrite = hasPermission('Employee Management', 'write');
+  const canLeave = hasPermission('Leave Management', 'read');
 
   const depById = useMemo(() => Object.fromEntries((departments as Array<{ _id: string; name?: { en?: string; ar?: string } }>).map((d) => [d._id, d])), [departments]);
   const nameById = useMemo(
@@ -81,6 +83,7 @@ export default function EmployeeProfile() {
         tabs={[
           { value: 'overview', label: t('tabOverview', 'hr'), icon: <UserRound className="size-4" /> },
           { value: 'history', label: t('tabHistory', 'hr'), icon: <History className="size-4" /> },
+          ...(canLeave ? [{ value: 'leave' as Tab, label: t('leave', 'hr'), icon: <CalendarDays className="size-4" /> }] : []),
           { value: 'documents', label: t('tabDocuments', 'hr'), icon: <FileText className="size-4" /> },
           { value: 'activity', label: t('tabActivity', 'hr'), icon: <ScrollText className="size-4" /> },
         ]}
@@ -104,6 +107,8 @@ export default function EmployeeProfile() {
           <HistoryTable rows={emp.history || []} depName={(d) => departmentLabel(depById[d], locale)} managerName={(m) => nameById[m]} />
         </Card>
       )}
+
+      {tab === 'leave' && <EmployeeLeaveTab companyId={companyId} employeeId={id} />}
 
       {tab === 'documents' && (
         <Card>
