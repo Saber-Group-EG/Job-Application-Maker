@@ -466,3 +466,23 @@ function showErrorToast(message: string, fallback: string, t: (key: string, ns?:
     icon: "error",
   });
 }
+// ─── Invitations ─────────────────────────────────────────────────────────────
+export function useInviteUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: Omit<CreateUserRequest, 'password'>) => usersService.inviteUser(data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: usersKeys.lists() }),
+  });
+}
+
+export function useResendInvitation() {
+  return useMutation({ mutationFn: (userId: string) => usersService.resendInvitation(userId) });
+}
+
+export function useCancelInvitation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) => usersService.cancelInvitation(userId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: usersKeys.lists() }),
+  });
+}

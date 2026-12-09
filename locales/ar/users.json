@@ -200,5 +200,20 @@
   "editAddCompanyButton": "إضافة",
   "editDepartmentHint": "اترك الكل دون تحديد لمنح الوصول لجميع الأقسام.",
   "editRemoveCompany": "إزالة {name}",
-  "companiesAll": "الشركات: الكل"
+  "companiesAll": "الشركات: الكل",
+  "inviteToggle": "إرسال دعوة بالبريد الإلكتروني",
+  "inviteToggleHint": "يصله رابط ليختار كلمة المرور بنفسه (صالح ٧ أيام). أوقفه لتعيين كلمة المرور بنفسك.",
+  "inviteSend": "إرسال الدعوة",
+  "inviteSentTitle": "تم إرسال الدعوة",
+  "inviteSentText": "أرسلنا إلى {email} رابطًا لتعيين كلمة المرور.",
+  "inviteAddedTitle": "تمت إضافة الصلاحية",
+  "inviteAddedText": "لدى {email} حساب بالفعل، فأُضيفت الشركات الجديدة إليه.",
+  "inviteNotEmailed": "حُفظت الدعوة لكن تعذّر إرسال البريد. استخدم «إعادة الإرسال» في صفحة المستخدمين.",
+  "invited": "مدعو",
+  "inviteResend": "إعادة إرسال الدعوة",
+  "inviteCancel": "إلغاء الدعوة",
+  "inviteResent": "أُعيد إرسال الدعوة",
+  "inviteCancelConfirm": "إلغاء دعوة {email}؟ سيتوقف الرابط عن العمل.",
+  "inviteCancelled": "أُلغيت الدعوة",
+  "invitedOn": "دُعي {date}"
 }

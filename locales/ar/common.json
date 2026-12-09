@@ -479,5 +479,8 @@
   "deepSearch.placeholder": "ابحث في المتقدمين…",
   "deepSearch.noResults": "لا توجد نتائج",
   "deepSearch.clear": "مسح البحث",
-  "deepSearch.unknownName": "غير معروف"
+  "deepSearch.unknownName": "غير معروف",
+  "setPasswordTitle": "عيّن كلمة المرور",
+  "setPasswordSubtitle": "اختر كلمة المرور التي ستسجل بها الدخول.",
+  "setPasswordSuccess": "تم تعيين كلمة المرور"
 }

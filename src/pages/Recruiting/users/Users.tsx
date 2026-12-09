@@ -8,7 +8,9 @@ import {
   useUsers, 
   useRoles, 
   useCompanies,
-  useDeleteUser 
+  useDeleteUser,
+  useResendInvitation,
+  useCancelInvitation,
 } from "../../../hooks/queries";
 import { toPlainString } from "../../../utils/strings";
 import { 
@@ -23,7 +25,9 @@ import {
   UserMinus,
   ArrowRight,
   LayoutGrid,
-  List
+  List,
+  Send,
+  X,
 } from "lucide-react";
 import Swal from '../../../utils/swal';
 import type { User } from "../../../types/users";
@@ -122,6 +126,53 @@ export default function Users() {
   const { data: roles = [] } = useRoles();
   const { data: companies = [] } = useCompanies();
   const deleteUserMutation = useDeleteUser();
+  const resendInvitation = useResendInvitation();
+  const cancelInvitation = useCancelInvitation();
+
+  // Invited people who haven't chosen a password yet.
+  const handleResendInvite = async (user: User) => {
+    try {
+      const res = await resendInvitation.mutateAsync(user._id);
+      Swal.fire({ title: res?.emailed === false ? t('inviteNotEmailed', 'users') : t('inviteResent', 'users'), icon: res?.emailed === false ? 'warning' : 'success', timer: 1800, showConfirmButton: false });
+    } catch (err) {
+      Swal.fire(t('deactivateError', 'users'), (err as { message?: string })?.message || '', 'error');
+    }
+  };
+  const handleCancelInvite = async (user: User) => {
+    const ok = await Swal.fire({
+      title: t('inviteCancel', 'users'),
+      text: t('inviteCancelConfirm', 'users', { email: user.email }),
+      icon: 'warning',
+      showCancelButton: true,
+      cancelButtonText: t('cancel', 'common'),
+      confirmButtonColor: '#ef4444',
+      confirmButtonText: t('inviteCancel', 'users'),
+    });
+    if (!ok.isConfirmed) return;
+    try {
+      await cancelInvitation.mutateAsync(user._id);
+      Swal.fire({ title: t('inviteCancelled', 'users'), icon: 'success', timer: 1500, showConfirmButton: false });
+    } catch (err) {
+      Swal.fire(t('deactivateError', 'users'), (err as { message?: string })?.message || '', 'error');
+    }
+  };
+  const inviteActions = (user: User) =>
+    user.invitation?.pending && canWrite ? (
+      <span className="inline-flex items-center gap-1" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        <IconButton label={t('inviteResend', 'users')} onClick={() => handleResendInvite(user)}>
+          <Send className="size-4" />
+        </IconButton>
+        <IconButton label={t('inviteCancel', 'users')} tone="danger" onClick={() => handleCancelInvite(user)}>
+          <X className="size-4" />
+        </IconButton>
+      </span>
+    ) : null;
+  const statusBadge = (user: User, isActive: boolean) =>
+    user.invitation?.pending ? (
+      <Badge tone="amber">{t('invited', 'users')}</Badge>
+    ) : (
+      <Badge tone={isActive ? 'green' : 'red'}>{isActive ? t('activeDuty', 'users') : t('revoked', 'users')}</Badge>
+    );
 
   // users is already an array from the hook
   const rawUsers = useMemo(() => {
@@ -350,7 +401,7 @@ export default function Users() {
                         {names.length ? names.join(', ') : <span className="text-slate-400">—</span>}
                       </span>
                     </Td>
-                    <Td><Badge tone={isActive ? 'green' : 'red'}>{isActive ? t('activeDuty', 'users') : t('revoked', 'users')}</Badge></Td>
+                    <Td><span className="inline-flex items-center gap-1">{statusBadge(user, isActive)}{inviteActions(user)}</span></Td>
                     {canWrite && (
                       <Td align="end">
                         <div className="flex items-center justify-end gap-1">
@@ -428,7 +479,7 @@ export default function Users() {
                   </div>
 
                   <div className="mt-4 flex items-center justify-between">
-                    <Badge tone={isActive ? 'green' : 'red'}>{isActive ? t('activeDuty', 'users') : t('revoked', 'users')}</Badge>
+                    <span className="inline-flex items-center gap-1">{statusBadge(user, isActive)}{inviteActions(user)}</span>
                     <span className="flex items-center gap-1 text-xs font-medium text-brand-600 dark:text-brand-400">
                       {t('detailsLabel', 'users')}
                       <ArrowRight className="size-3.5 rtl:rotate-180" />

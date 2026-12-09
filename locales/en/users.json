@@ -200,5 +200,20 @@
   "editAddCompanyButton": "Add",
   "editDepartmentHint": "Leave all unselected to give access to every department.",
   "editRemoveCompany": "Remove {name}",
-  "companiesAll": "Companies: all"
+  "companiesAll": "Companies: all",
+  "inviteToggle": "Send an invitation email",
+  "inviteToggleHint": "They get a link to choose their own password (valid for 7 days). Turn off to set a password yourself.",
+  "inviteSend": "Send invitation",
+  "inviteSentTitle": "Invitation sent",
+  "inviteSentText": "We emailed {email} a link to set their password.",
+  "inviteAddedTitle": "Access added",
+  "inviteAddedText": "{email} already has an account, so the new companies were added to it.",
+  "inviteNotEmailed": "The invitation was saved, but the email could not be sent. Use Resend on the Users page.",
+  "invited": "Invited",
+  "inviteResend": "Resend invitation",
+  "inviteCancel": "Cancel invitation",
+  "inviteResent": "Invitation sent again",
+  "inviteCancelConfirm": "Cancel the invitation for {email}? The link stops working.",
+  "inviteCancelled": "Invitation cancelled",
+  "invitedOn": "Invited {date}"
 }

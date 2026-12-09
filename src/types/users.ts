@@ -29,6 +29,8 @@ export interface User {
     isPrimary?: boolean;
   }[];
   createdAt?: string;
+  /** Set while an invited user hasn't chosen a password yet. */
+  invitation?: { pending?: boolean; invitedBy?: string | null; sentAt?: string | null };
   __v?: number;
 }
 

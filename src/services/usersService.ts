@@ -203,6 +203,19 @@ class UsersService extends BaseService {
     return this.request<User>('post', '/users', userData);
   }
 
+  /** Invite by email: the person sets their own password through a link. */
+  async inviteUser(data: Omit<CreateUserRequest, 'password'>): Promise<{ _id: string; emailed?: boolean; addedToExisting?: boolean }> {
+    return this.request('post', '/users/invite', data);
+  }
+
+  async resendInvitation(userId: string): Promise<{ emailed: boolean }> {
+    return this.request('post', `/users/${userId}/invite/resend`);
+  }
+
+  async cancelInvitation(userId: string): Promise<void> {
+    await this.request<void>('delete', `/users/${userId}/invite`);
+  }
+
   async updateUser(userId: string, userData: UpdateUserRequest): Promise<User> {
     return this.request<User>('put', `/users/${userId}`, userData);
   }

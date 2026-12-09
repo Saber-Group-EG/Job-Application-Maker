@@ -10,6 +10,7 @@ import PageMeta from "../../../components/common/PageMeta";
 import { ValidationErrorAlert } from "../../../components/common/ValidationErrorAlert";
 import {
   useCreateUser,
+  useInviteUser,
   useRoles,
   usePermissions,
   useCompanies,
@@ -36,6 +37,7 @@ import {
   UserPermissionsEditor,
 } from "./components/UserAccessEditors";
 import { normalizePermissionRefs, readApiErrorMessage, type UserPermission } from "./userFormUtils";
+import { SwitchRow } from '../jobs/create/FormBits';
 
 type CompanyAssignment = {
   companyId: string;
@@ -70,6 +72,9 @@ export default function CreateUser() {
   const { data: departments = [] } = useDepartments();
 
   const createUserMutation = useCreateUser();
+  const inviteUserMutation = useInviteUser();
+  // Default: email an invitation; the person chooses their own password.
+  const [sendInvite, setSendInvite] = useState(true);
 
   const [formData, setFormData] = useState<UserFormData>(emptyUserForm);
 
@@ -186,7 +191,7 @@ export default function CreateUser() {
   setIsSaving(true);
 
   try {
-    if (!formData.fullName || !formData.email || !formData.password || !formData.roleId) {
+    if (!formData.fullName || !formData.email || (!sendInvite && !formData.password) || !formData.roleId) {
       throw new Error(t('createErrorRequired', 'users'));
     }
 
@@ -203,6 +208,35 @@ export default function CreateUser() {
           departments: validDepartments,
         };
       });
+
+    const permissions = userPermissions.map((item) => ({
+      permission: item.permission,
+      access: item.access,
+    }));
+    if (sendInvite) {
+      const result = await inviteUserMutation.mutateAsync({
+        fullName: formData.fullName,
+        email: formData.email,
+        phone: formData.phone,
+        roleId: formData.roleId,
+        isActive: true,
+        companies: normalizedCompanies,
+        permissions,
+      });
+      userDraft.clear();
+      await Swal.fire({
+        title: result?.addedToExisting ? t('inviteAddedTitle', 'users') : t('inviteSentTitle', 'users'),
+        text: result?.addedToExisting
+          ? t('inviteAddedText', 'users', { email: formData.email })
+          : result?.emailed === false
+            ? t('inviteNotEmailed', 'users')
+            : t('inviteSentText', 'users', { email: formData.email }),
+        icon: result?.emailed === false ? 'warning' : 'success',
+        confirmButtonColor: "#10b981",
+      });
+      navigate("/users");
+      return;
+    }
 
     await createUserMutation.mutateAsync({
       fullName: formData.fullName,
@@ -301,6 +335,15 @@ export default function CreateUser() {
                     placeholder={t('createEmailPlaceholder', 'users')}
                   />
                 </Field>
+                <div className="sm:col-span-2">
+                  <SwitchRow
+                    label={t('inviteToggle', 'users')}
+                    hint={t('inviteToggleHint', 'users')}
+                    checked={sendInvite}
+                    onChange={setSendInvite}
+                  />
+                </div>
+                {!sendInvite && (
                 <Field label={t('createPassword', 'users')} htmlFor="cu-password" hint={t('createPasswordHint', 'users')}>
                   <input
                     id="cu-password"
@@ -313,6 +356,7 @@ export default function CreateUser() {
                     placeholder={t('createPasswordPlaceholder', 'users')}
                   />
                 </Field>
+                )}
                 <Field label={t('createCommLine', 'users')} htmlFor="cu-phone" optional>
                   <input
                     id="cu-phone"
@@ -468,7 +512,7 @@ export default function CreateUser() {
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button onClick={() => navigate("/users")}>{t('createAbort', 'users')}</Button>
             <Button type="submit" variant="primary" loading={isSaving}>
-              {t('createCreateUser', 'users')}
+              {sendInvite ? t('inviteSend', 'users') : t('createCreateUser', 'users')}
             </Button>
           </div>
         </form>

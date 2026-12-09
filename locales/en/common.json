@@ -479,5 +479,8 @@
   "deepSearch.placeholder": "Search applicants…",
   "deepSearch.noResults": "No results found",
   "deepSearch.clear": "Clear search",
-  "deepSearch.unknownName": "Unknown"
+  "deepSearch.unknownName": "Unknown",
+  "setPasswordTitle": "Set your password",
+  "setPasswordSubtitle": "Choose the password you will sign in with.",
+  "setPasswordSuccess": "Your password is set"
 }

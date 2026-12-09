@@ -10,6 +10,8 @@ export default function ResetPasswordForm() {
   const { t, dir } = useLocale();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
+  // Invitations and new accounts use the same link to choose a first password.
+  const isInvite = searchParams.get("invite") === "1";
   const resetPasswordMutation = useResetPasswordMutation();
 
   const [newPassword, setNewPassword] = useState("");
@@ -49,7 +51,7 @@ export default function ResetPasswordForm() {
         <div className="flex flex-col justify-center flex-1 w-full max-w-md mx-auto">
           <div className="mb-5 sm:mb-8">
             <h1 className="mb-2 font-semibold text-gray-800 text-title-sm dark:text-white/90 sm:text-title-md">
-              {t('resetPasswordSuccess', 'common')}
+              {isInvite ? t('setPasswordSuccess', 'common') : t('resetPasswordSuccess', 'common')}
             </h1>
             <p className="text-sm text-gray-500 dark:text-gray-400">
               {t('resetPasswordSuccessDesc', 'common')}
@@ -72,10 +74,10 @@ export default function ResetPasswordForm() {
         <div>
           <div className="mb-5 sm:mb-8">
             <h1 className="mb-2 font-semibold text-gray-800 text-title-sm dark:text-white/90 sm:text-title-md">
-              {t('resetPassword', 'common')}
+              {isInvite ? t('setPasswordTitle', 'common') : t('resetPassword', 'common')}
             </h1>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              {t('resetPasswordSubtitle', 'common')}
+              {isInvite ? t('setPasswordSubtitle', 'common') : t('resetPasswordSubtitle', 'common')}
             </p>
           </div>
 
@@ -117,7 +119,7 @@ export default function ResetPasswordForm() {
                   disabled={resetPasswordMutation.isPending}
                   className="w-full rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-600 disabled:opacity-50"
                 >
-                  {resetPasswordMutation.isPending ? t('submitting', 'common') : t('resetPassword', 'common')}
+                  {resetPasswordMutation.isPending ? t('submitting', 'common') : isInvite ? t('setPasswordTitle', 'common') : t('resetPassword', 'common')}
                 </button>
               </div>
             </div>
