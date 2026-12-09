@@ -3,6 +3,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import i18n from '../pages/Landing/i18n/index';
 
 import enSidebar from '../../locales/en/sidebar.json';
+import enHr from '../../locales/en/hr.json';
+import arHr from '../../locales/ar/hr.json';
 import arSidebar from '../../locales/ar/sidebar.json';
 import enCommon from '../../locales/en/common.json';
 import arCommon from '../../locales/ar/common.json';
@@ -73,8 +75,8 @@ interface LocaleContextType {
 }
 
 const translations: Record<Locale, Record<string, Record<string, string>>> = {
-  en: { sidebar: enSidebar, common: enCommon, home: enHome, reports: enReports, interview: enInterview, rejection: enRejection, applicants: enApplicants, companies: enCompanies, settings: enSettings, jobs: enJobs, jobContracts: enJobContracts, jobOffers: enJobOffers, mailPreview: enMailPreview, savedFields: enSavedFields, roles: enRoles, systemSettings: enSystemSettings, users: enUsers, modals: enModals, completedInterview: enCompletedInterview, activity: enActivity, jobSpec: enJobSpec, history: enHistory, blueCaller: enBlueCaller, applicantDetails: enApplicantDetails, personalInfo: enPersonalInfo, landing: enLanding, inquiries: enInquiries, promos: enPromos, adminPlans: enAdminPlans, notifications: enNotifications },
-  ar: { sidebar: arSidebar, common: arCommon, home: arHome, reports: arReports, interview: arInterview, rejection: arRejection, applicants: arApplicants, companies: arCompanies, settings: arSettings, jobs: arJobs, jobContracts: arJobContracts, jobOffers: arJobOffers, mailPreview: arMailPreview, savedFields: arSavedFields, roles: arRoles, systemSettings: arSystemSettings, users: arUsers, modals: arModals, completedInterview: arCompletedInterview, activity: arActivity, jobSpec: arJobSpec, history: arHistory, blueCaller: arBlueCaller, applicantDetails: arApplicantDetails, personalInfo: arPersonalInfo, landing: arLanding, inquiries: arInquiries, promos: arPromos, adminPlans: arAdminPlans, notifications: arNotifications },
+  en: { sidebar: enSidebar, common: enCommon, home: enHome, reports: enReports, interview: enInterview, rejection: enRejection, applicants: enApplicants, companies: enCompanies, settings: enSettings, jobs: enJobs, jobContracts: enJobContracts, jobOffers: enJobOffers, mailPreview: enMailPreview, savedFields: enSavedFields, roles: enRoles, systemSettings: enSystemSettings, users: enUsers, modals: enModals, completedInterview: enCompletedInterview, activity: enActivity, jobSpec: enJobSpec, history: enHistory, blueCaller: enBlueCaller, applicantDetails: enApplicantDetails, personalInfo: enPersonalInfo, landing: enLanding, inquiries: enInquiries, promos: enPromos, adminPlans: enAdminPlans, notifications: enNotifications, hr: enHr },
+  ar: { sidebar: arSidebar, common: arCommon, home: arHome, reports: arReports, interview: arInterview, rejection: arRejection, applicants: arApplicants, companies: arCompanies, settings: arSettings, jobs: arJobs, jobContracts: arJobContracts, jobOffers: arJobOffers, mailPreview: arMailPreview, savedFields: arSavedFields, roles: arRoles, systemSettings: arSystemSettings, users: arUsers, modals: arModals, completedInterview: arCompletedInterview, activity: arActivity, jobSpec: arJobSpec, history: arHistory, blueCaller: arBlueCaller, applicantDetails: arApplicantDetails, personalInfo: arPersonalInfo, landing: arLanding, inquiries: arInquiries, promos: arPromos, adminPlans: arAdminPlans, notifications: arNotifications, hr: arHr },
 };
 
 const LocaleContext = createContext<LocaleContextType | undefined>(undefined);
@@ -104,7 +106,7 @@ export const LocaleProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const t = (key: string, namespace = 'sidebar', params?: Record<string, string | number>): string => {
-    let value = translations[locale]?.[namespace]?.[key] ?? key;
+    let value = translations[locale]?.[namespace]?.[key] ?? translations.en?.[namespace]?.[key] ?? key;
     if (params) {
       Object.entries(params).forEach(([k, v]) => {
         // Every occurrence: a text may use the same placeholder more than once.

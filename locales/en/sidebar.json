@@ -55,5 +55,7 @@
   "manageShort": "Manage",
   "groupApplicantSetup": "Setup",
   "integrations": "Integrations",
-  "interviews": "Interviews"
+  "interviews": "Interviews",
+  "sectionPeople": "People",
+  "employees": "Employees"
 }

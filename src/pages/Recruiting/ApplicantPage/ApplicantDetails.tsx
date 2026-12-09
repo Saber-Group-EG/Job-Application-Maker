@@ -70,6 +70,7 @@ import { useSendBatchEmail } from '../../../hooks/queries/useSendEmail';
 import { isNoShowStatus, settingsOf } from '../../../utils/noShow';
 import { useNoShowHistory } from '../../../hooks/queries/useApplicants';
 import { statusLabel } from '../../../utils/statusLabel';
+import ConvertToEmployee from '../../../components/hr/ConvertToEmployee';
 
 const resolveId = (value: unknown): string | undefined => {
   if (!value) return undefined;
@@ -1266,6 +1267,7 @@ const ApplicantDetails: React.FC = () => {
         onCreateContract={openContract}
         onMergeDuplicates={canMergeDuplicates ? () => setShowMergeModal(true) : undefined}
       />
+      {id && applicantCompanyId && <ConvertToEmployee applicantId={id} companyId={applicantCompanyId} status={applicant?.status} />}
     </Stickysidebar>
   );
 
@@ -1344,6 +1346,7 @@ const ApplicantDetails: React.FC = () => {
                 onCreateContract={openContract}
                 onMergeDuplicates={canMergeDuplicates ? () => setShowMergeModal(true) : undefined}
               />
+              {id && applicantCompanyId && <ConvertToEmployee applicantId={id} companyId={applicantCompanyId} status={applicant?.status} />}
             </Stickysidebar>
 
             {/* Main content - make it a flex column that fills height */}

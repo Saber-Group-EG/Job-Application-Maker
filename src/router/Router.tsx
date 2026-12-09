@@ -108,6 +108,8 @@ const InterviewSession = lazy(
 const MailPreview = lazy(
   () => import('../pages/Recruiting/applicants/MailPreview')
 );
+const EmployeesPage = lazy(() => import('../pages/HR/EmployeesPage'));
+const EmployeeProfile = lazy(() => import('../pages/HR/EmployeeProfile'));
 const JobOffersPage = lazy(
   () => import('../pages/Recruiting/jobOffers/JobOffersPage')
 );
@@ -230,6 +232,12 @@ export default function App() {
             <Route element={<AppLayout />}>
               <Route path={paths.dashboard.home} element={<Home />} />
               <Route path={paths.reports} element={<Reports />} />
+
+              {/* HR core */}
+              <Route element={<PermissionProtectedRoute requiredPermissions={['Employee Management']} />}>
+                <Route path={paths.hr.employees} element={<EmployeesPage />} />
+                <Route path="/employees/:id" element={<EmployeeProfile />} />
+              </Route>
               <Route path={paths.notifications} element={<NotificationsPage />} />
               <Route path={paths.interviews} element={<InterviewsPage />} />
 

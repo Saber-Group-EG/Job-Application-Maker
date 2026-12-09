@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Sparkles,
   UsersRound,
+  IdCard,
 } from 'lucide-react';
 import { ChevronDownIcon, HorizontaLDots } from '../icons';
 import { useSidebar } from '../context/SidebarContext';
@@ -221,6 +222,20 @@ const AppSidebar: React.FC = () => {
           tKey: 'mailSettings',
           path: '/recruiting/company-settings',
           show: can('Mail Management', 'read'),
+        },
+      ],
+    },
+    {
+      icon: <IdCard />,
+      name: 'People',
+      block: 'company',
+      tKey: 'sectionPeople',
+      subItems: [
+        {
+          name: 'Employees',
+          tKey: 'employees',
+          path: '/employees',
+          show: can('Employee Management', 'read'),
         },
       ],
     },
