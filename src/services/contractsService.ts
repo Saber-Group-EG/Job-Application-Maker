@@ -125,6 +125,7 @@ export interface ContractSignature {
   expiresAt: string | null;
   lang: 'en' | 'ar';
   sentAt: string | null;
+  from?: string;
   sentTo: { email: string; name: string } | null;
   viewedAt: string | null;
   signedAt: string | null;
@@ -322,7 +323,7 @@ class JobContractsService {
     return this.request<ContractSignature>('get', `/job-contracts/${id}/esign`);
   }
 
-  async sendForSignature(id: string, payload: { email?: string; lang: 'en' | 'ar' }): Promise<{ emailed: boolean }> {
+  async sendForSignature(id: string, payload: { email?: string; lang: 'en' | 'ar'; from?: string }): Promise<{ emailed: boolean; from?: string }> {
     return this.request<{ emailed: boolean }>('post', `/job-contracts/${id}/esign/send`, payload);
   }
 

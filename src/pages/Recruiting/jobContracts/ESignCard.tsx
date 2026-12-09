@@ -11,6 +11,8 @@ import { downloadContractAsPdf } from '../../../utils/contractPdfGenerator';
 import { jobContractsKeys } from '../../../hooks/queries/useContracts';
 import Swal from '../../../utils/swal';
 import { getErrorMessage } from '../../../utils/errorHandler';
+import { useCompanies } from '../../../hooks/queries';
+import { getConnectedGmail } from '../../../hooks/useConnectedGmailSender';
 
 const escapeHtml = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -25,6 +27,18 @@ export function ESignCard({ contract, canWrite }: { contract: JobContract; canWr
     d ? new Date(d).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: key }), qc.invalidateQueries({ queryKey: jobContractsKeys.all })]);
 
+  // Senders, like interview emails: the connected Gmail (always used when
+  // there is one), else the company's domain senders, default first.
+  const { data: companies = [] } = useCompanies();
+  const companyId = typeof contract.companyId === 'object' && contract.companyId ? contract.companyId._id : String(contract.companyId || '');
+  const ms = (companies.find((c) => c._id === companyId)?.settings?.mailSettings ?? null) as
+    | { provider?: 'resend' | 'gmail'; gmail?: { email?: string | null }; defaultMail?: string; availableMails?: string[] }
+    | null;
+  const gmail = getConnectedGmail(ms);
+  const senders = gmail
+    ? [gmail]
+    : [...new Set([ms?.defaultMail, ...(ms?.availableMails ?? [])].filter((m): m is string => !!m?.trim()).map((m) => m.trim()))];
+
   const applicantEmail =
     typeof contract.applicantId === 'object' && contract.applicantId ? contract.applicantId.email || '' : '';
 
@@ -32,6 +46,15 @@ export function ESignCard({ contract, canWrite }: { contract: JobContract; canWr
     const res = await Swal.fire({
       title: t('esignSendTitle', 'jobContracts'),
       html: `<p style="margin-bottom:12px">${escapeHtml(t('esignSendText', 'jobContracts'))}</p>
+        ${
+          senders.length === 0
+            ? `<p style="margin-bottom:12px;color:#b91c1c">${escapeHtml(t('esignNoSender', 'jobContracts'))}</p>`
+            : `<label style="display:block;text-align:start;font-size:13px;color:#64748b;margin-bottom:4px">${escapeHtml(t('esignFrom', 'jobContracts'))}${gmail ? ` · ${escapeHtml(t('esignGmailFixed', 'jobContracts'))}` : ''}</label>
+               <select id="esign-from" class="swal2-select" dir="ltr" style="width:100%;margin:0 0 10px"${gmail ? ' disabled' : ''}>${senders
+                 .map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`)
+                 .join('')}</select>
+               <label style="display:block;text-align:start;font-size:13px;color:#64748b;margin-bottom:4px">${escapeHtml(t('esignTo', 'jobContracts'))}</label>`
+        }
         <input id="esign-email" type="email" dir="ltr" class="swal2-input" style="width:100%;margin:0 0 10px" placeholder="name@example.com" value="${escapeHtml(sig?.sentTo?.email || applicantEmail)}" />
         <select id="esign-lang" class="swal2-select" style="width:100%;margin:0">
           <option value="ar"${locale === 'ar' ? ' selected' : ''}>${escapeHtml(t('arabic', 'jobContracts'))}</option>
@@ -40,14 +63,16 @@ export function ESignCard({ contract, canWrite }: { contract: JobContract; canWr
       showCancelButton: true,
       confirmButtonText: t('esignSend', 'jobContracts'),
       cancelButtonText: t('cancel', 'common'),
+      showConfirmButton: senders.length > 0,
       preConfirm: () => {
         const email = (document.getElementById('esign-email') as HTMLInputElement).value.trim();
+        const from = (document.getElementById('esign-from') as HTMLSelectElement | null)?.value || undefined;
         const lang = (document.getElementById('esign-lang') as HTMLSelectElement).value as 'en' | 'ar';
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           Swal.showValidationMessage(t('esignEmailInvalid', 'jobContracts'));
           return false;
         }
-        return { email, lang };
+        return { email, lang, from };
       },
     });
     if (!res.isConfirmed || !res.value) return;
@@ -161,6 +186,7 @@ export function ESignCard({ contract, canWrite }: { contract: JobContract; canWr
           <Badge tone="blue">{t('esignWaiting', 'jobContracts')}</Badge>
           <div>
             {row(t('esignSentTo', 'jobContracts'), <span dir="ltr">{sig?.sentTo?.email}</span>)}
+            {sig?.from && row(t('esignFrom', 'jobContracts'), <span dir="ltr">{sig.from}</span>)}
             {row(t('esignSentAt', 'jobContracts'), fmt(sig?.sentAt))}
             {row(t('esignOpened', 'jobContracts'), sig?.viewedAt ? fmt(sig.viewedAt) : t('esignNotYet', 'jobContracts'))}
             {row(t('esignExpires', 'jobContracts'), fmt(sig?.expiresAt))}

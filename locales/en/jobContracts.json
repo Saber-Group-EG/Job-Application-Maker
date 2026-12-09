@@ -63,7 +63,7 @@
   "esignIntro": "Send the contract for signature: the person gets a link, confirms a code sent to their email and signs. The contract becomes signed only this way.",
   "esignSend": "Send for signature",
   "esignSendTitle": "Send for signature",
-  "esignSendText": "The signing link goes to this email, in the language you pick. It works once and expires in 72 hours.",
+  "esignSendText": "The signing link goes from your company email to this address, in the language you pick. It works once and expires in 72 hours.",
   "esignEmailInvalid": "Enter a valid email address",
   "esignSentTitle": "Sent for signature",
   "esignSentText": "We emailed the signing link to {email}.",
@@ -91,5 +91,9 @@
   "esignTampered": "Warning: this record changed after it was signed.",
   "esignDownloadAr": "Signed PDF (Arabic)",
   "esignDownloadEn": "Signed PDF (English)",
-  "statusSignedHint": "Contracts become signed only through the signature link."
+  "statusSignedHint": "Contracts become signed only through the signature link.",
+  "esignFrom": "From",
+  "esignTo": "To",
+  "esignGmailFixed": "your connected Gmail",
+  "esignNoSender": "This company can't send emails yet. Connect a Gmail account or a domain sender in Mail Settings first."
 }
