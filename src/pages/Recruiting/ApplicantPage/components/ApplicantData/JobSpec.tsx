@@ -82,24 +82,21 @@ const JobSpec: React.FC<JobSpecProps> = ({ specs: providedSpecs, jobPosition, ed
     });
   }, [providedSpecs, weightMap]);
 
-  // Validate that total weight equals 100%
-  const { totalWeight, isValid, achievedScore } = useMemo(() => {
+  // The same rule as the applicants table (backend getApplicantSScore):
+  // met weight / total weight, or met count / count when no weights are set,
+  // and no score at all when the applicant answered none of them.
+  const { score, hasAnswers } = useMemo(() => {
     const total = specs.reduce((sum, item) => sum + item.weight, 0);
-    const isValidWeight = total === 100;
-
-    // Calculate achieved score based on answers (if answer is false, weight contribution is 0)
-    const achieved = specs.reduce((sum, item) => {
-      return sum + (item.answer ? item.weight : 0);
-    }, 0);
-
-    const achievedPercentage = total > 0 ? (achieved / total) * 100 : 0;
-
-    return {
-      totalWeight: total,
-      isValid: isValidWeight,
-      achievedScore: achieved,
-      totalAchievedPercentage: achievedPercentage
-    };
+    const answered = specs.some((item) => item.answered ?? true);
+    const met = specs.filter((item) => item.answer);
+    const metWeight = met.reduce((sum, item) => sum + item.weight, 0);
+    const pct =
+      total > 0
+        ? Math.round((metWeight / total) * 100)
+        : specs.length
+          ? Math.round((met.length / specs.length) * 100)
+          : 0;
+    return { score: pct, hasAnswers: answered };
   }, [specs]);
 
   // Warning message if total weight is not 100%
@@ -140,9 +137,13 @@ const JobSpec: React.FC<JobSpecProps> = ({ specs: providedSpecs, jobPosition, ed
             )}
           </div>
           <div className="flex items-center gap-3">
-            <span className={`text-2xl font-bold ${achievedScore === totalWeight ? 'text-green-600' : 'text-orange-600'}`}>
-              {achievedScore}%
-            </span>
+            {hasAnswers ? (
+              <span className={`text-2xl font-bold ${score === 100 ? 'text-green-600' : 'text-orange-600'}`}>
+                {score}%
+              </span>
+            ) : (
+              <span className="text-sm font-semibold text-slate-500">{t('notEnoughData', 'jobSpec')}</span>
+            )}
             <ChevronDown
               className={`h-5 w-5 text-gray-400 transition-transform duration-200 ${
                 isOpen ? 'rotate-180' : ''
@@ -154,8 +155,10 @@ const JobSpec: React.FC<JobSpecProps> = ({ specs: providedSpecs, jobPosition, ed
         <p className="mt-1 text-xs text-gray-500">
           {t('requirementsScoreHint', 'applicants')}
           {shortlistsBy === 'requirements' && shortlistBasis === 'ai' && ` ${t('shortlistFallback', 'applicants')}`}
+          {!hasAnswers && ` ${t('notEnoughDataHint', 'jobSpec')}`}
         </p>
         {/* Progress Bar */}
+        {hasAnswers && (
         <div className="relative pt-1">
           <div className="flex mb-2 items-center justify-between">
             <div>
@@ -165,15 +168,15 @@ const JobSpec: React.FC<JobSpecProps> = ({ specs: providedSpecs, jobPosition, ed
             </div>
             <div className="text-end">
               <span className="text-xs font-semibold inline-block text-gray-600">
-                {achievedScore}% / {totalWeight}%
+                {score}%
               </span>
             </div>
           </div>
           <div className="overflow-hidden h-2 text-xs flex rounded-full bg-gray-200">
             <div
-              style={{ width: `${(achievedScore / totalWeight) * 100}%` }}
+              style={{ width: `${score}%` }}
               className={`shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center transition-all duration-500 ${
-                achievedScore === totalWeight ? 'bg-green-500' : 'bg-orange-500'
+                score === 100 ? 'bg-green-500' : 'bg-orange-500'
               }`}
             />
           </div>
@@ -183,6 +186,7 @@ const JobSpec: React.FC<JobSpecProps> = ({ specs: providedSpecs, jobPosition, ed
             <span>{t('hundredPercent', 'jobSpec')}</span>
           </div>
         </div>
+        )}
       </div>
 
 
@@ -237,7 +241,11 @@ const JobSpec: React.FC<JobSpecProps> = ({ specs: providedSpecs, jobPosition, ed
                                 {t('notMet', 'jobSpec')}
                               </button>
                             </div>
-                          ) : isMet ? (
+                          ) : item.answered === false ? (
+                              <span className="inline-flex items-center gap-1 text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                                {t('notAnswered', 'jobSpec')}
+                              </span>
+                            ) : isMet ? (
                               <span className="inline-flex items-center gap-1 text-xs text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
                                 <CheckCircle2 className="h-3 w-3" />
                                 {t('met', 'jobSpec')}
@@ -252,7 +260,7 @@ const JobSpec: React.FC<JobSpecProps> = ({ specs: providedSpecs, jobPosition, ed
                       </div>
                     </div>
                     
-                    <div className="text-right">
+                    <div className="text-end">
                       <div className={`text-lg font-bold ${isMet ? color.text : 'text-gray-400'}`}>
                         {isMet ? t('earnedWeightFormat', 'jobSpec', { weight: earnedWeight }) : t('zeroEarnedWeight', 'jobSpec')}
                       </div>
@@ -279,7 +287,7 @@ const JobSpec: React.FC<JobSpecProps> = ({ specs: providedSpecs, jobPosition, ed
           </div>
 
           {/* Footer Note */}
-          {isValid && achievedScore === totalWeight && (
+          {hasAnswers && score === 100 && (
             <div className="p-3 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 text-green-600" />
               <p className="text-sm text-green-700">
@@ -288,7 +296,7 @@ const JobSpec: React.FC<JobSpecProps> = ({ specs: providedSpecs, jobPosition, ed
             </div>
           )}
 
-          {isValid && achievedScore === 0 && (
+          {hasAnswers && score === 0 && (
             <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
               <XCircle className="h-4 w-4 text-red-500" />
               <p className="text-sm text-red-700">

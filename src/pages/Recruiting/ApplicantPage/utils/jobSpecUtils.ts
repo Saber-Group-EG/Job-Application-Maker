@@ -152,15 +152,14 @@ const buildJobSpecItems = (
     const weight = weightMap.has(specId)
       ? weightMap.get(specId)!
       : Number(s?.weight ?? 0);
-    const answer =
-      answerMap.get(specId) ??
-      applicantAnswersByIndex[index] ??
-      false;
+    const given = answerMap.get(specId) ?? applicantAnswersByIndex[index];
+    const answer = given ?? false;
     return {
       _id: String(s?._id || `${specId}_${index}`),
       id: specId,
       jobSpecId: specId,
       answer,
+      answered: given !== undefined,
       spec: {
         en: toPlainString(
           (typeof s?.spec === 'object' && s?.spec !== null ? (s.spec as { en?: unknown }).en : s?.spec) ??

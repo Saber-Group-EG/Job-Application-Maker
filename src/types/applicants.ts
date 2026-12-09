@@ -327,6 +327,8 @@ export interface JobSpecItem {
   id: string;
   spec: { en: string; ar?: string };
   weight: number;
+  /** False when the applicant never answered this requirement. */
+  answered?: boolean;
 }
 
 export interface JobSpecProps {
