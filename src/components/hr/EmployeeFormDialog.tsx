@@ -272,7 +272,7 @@ export default function EmployeeFormDialog({
               <Field label={t('salaryMonthly', 'hr')} htmlFor="emp-salary" optional hint={mode === 'convert' ? t('salaryFromContract', 'hr') : undefined}>
                 <div className="flex gap-2">
                   <input id="emp-salary" type="number" min={0} step="0.01" dir="ltr" className={inputClass} value={f.salary} onChange={set('salary')} />
-                  <input aria-label={t('currency', 'hr')} dir="ltr" maxLength={3} className={`${inputClass} w-24 uppercase`} value={f.currency} onChange={set('currency')} />
+                  <input aria-label={t('currency', 'hr')} dir="ltr" maxLength={3} className={`${inputClass} !w-24 uppercase`} value={f.currency} onChange={set('currency')} />
                 </div>
               </Field>
             ) : (

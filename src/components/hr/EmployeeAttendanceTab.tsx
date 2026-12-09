@@ -1,0 +1,165 @@
+// Employee profile > Attendance: shift and work location (effective-dated),
+// the last 30 days, the punches, and corrections (append-only).
+import { useMemo, useState } from 'react';
+import { Ban, Plus } from 'lucide-react';
+import { useLocale } from '../../context/LocaleContext';
+import { useAuth } from '../../context/AuthContext';
+import { useAssignShift, useAssignments, useAttendanceDays, useCreateCorrection, useLocations, useShifts } from '../../hooks/queries/useAttendance';
+import { formatClock, formatDay, formatMinutes } from '../../utils/hrFormat';
+import { DayStatusBadge } from './AttendanceBits';
+import { Button, Card, Dialog, ErrorState, Field, IconButton, SkeletonRows, Table, Td, Th, inputClass, rowClass, selectClass } from '../../pages/promos/components/PromoUI';
+import type { Punch } from '../../types/hr';
+
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+export default function EmployeeAttendanceTab({ companyId, employeeId }: { companyId: string; employeeId: string }) {
+  const { t, locale } = useLocale();
+  const { hasPermission } = useAuth();
+  const [to] = useState(() => iso(new Date()));
+  const [from] = useState(() => iso(new Date(Date.now() - 30 * 86400000)));
+  const days = useAttendanceDays(companyId, employeeId, from, to);
+  const assignments = useAssignments(companyId, employeeId);
+  const shifts = useShifts(companyId);
+  const locations = useLocations(companyId);
+  const [assigning, setAssigning] = useState(false);
+  const [correcting, setCorrecting] = useState<{ kind: 'add' } | { kind: 'void'; punch: Punch } | null>(null);
+  const shiftName = useMemo(() => Object.fromEntries((shifts.data || []).map((s) => [s._id, locale === 'ar' ? s.name.ar || s.name.en : s.name.en || s.name.ar])), [shifts.data, locale]);
+  const locName = useMemo(() => Object.fromEntries((locations.data || []).map((l) => [l._id, l.name])), [locations.data]);
+  const today = iso(new Date());
+  const current = (assignments.data || []).find((a) => a.effectiveFrom.slice(0, 10) <= today && (!a.effectiveTo || a.effectiveTo.slice(0, 10) > today));
+  const canAdmin = hasPermission('Attendance Management', 'write');
+  const canCorrect = hasPermission('Attendance Management', 'create');
+
+  if (days.isError) return <Card><ErrorState error={days.error} onRetry={() => days.refetch()} /></Card>;
+
+  return (
+    <div className="space-y-6">
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+        <div>
+          <div className="text-xs text-slate-500">{t('currentShift', 'hr')}</div>
+          <div className="mt-1 text-sm font-medium">
+            {current ? `${shiftName[current.shiftId] || '…'}${current.workLocationId ? ` · ${locName[current.workLocationId] || ''}` : ''}` : t('noShiftAssigned', 'hr')}
+          </div>
+          {(assignments.data || []).some((a) => a.effectiveFrom.slice(0, 10) > today) && <div className="mt-1 text-xs text-sky-700">{t('scheduledChange', 'hr')}</div>}
+        </div>
+        <div className="flex gap-2">
+          {canCorrect && <Button icon={<Plus className="size-4" />} onClick={() => setCorrecting({ kind: 'add' })}>{t('addMissingPunch', 'hr')}</Button>}
+          {canAdmin && <Button variant="primary" onClick={() => setAssigning(true)}>{t('assignShift', 'hr')}</Button>}
+        </div>
+      </Card>
+
+      <Card>
+        <h3 className="border-b border-slate-200 p-4 text-sm font-semibold dark:border-slate-800">{t('last30Days', 'hr')}</h3>
+        <Table minWidth={760}>
+          <thead><tr><Th>{t('date', 'hr')}</Th><Th>{t('status', 'hr')}</Th><Th>{t('checkIn', 'hr')}</Th><Th>{t('checkOut', 'hr')}</Th><Th>{t('late', 'hr')}</Th><Th>{t('overtime', 'hr')}</Th></tr></thead>
+          <tbody>
+            {days.isLoading ? <SkeletonRows rows={5} cols={6} /> : (days.data?.days || []).map((d) => (
+              <tr key={d.date} className={rowClass}>
+                <Td>{formatDay(d.date, locale)}</Td>
+                <Td><DayStatusBadge status={d.status} /></Td>
+                <Td>{formatClock(d.firstIn, locale)}</Td>
+                <Td>{d.missingOut ? t('missingOut', 'hr') : formatClock(d.lastOut, locale)}</Td>
+                <Td>{d.lateMinutes ? formatMinutes(d.lateMinutes, t) : '—'}</Td>
+                <Td>{d.overtimeMinutes ? formatMinutes(d.overtimeMinutes, t) : '—'}</Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </Card>
+
+      <Card>
+        <h3 className="border-b border-slate-200 p-4 text-sm font-semibold dark:border-slate-800">{t('punches', 'hr')}</h3>
+        <Table minWidth={640}>
+          <thead><tr><Th>{t('date', 'hr')}</Th><Th>{t('time', 'hr')}</Th><Th>{t('punchType', 'hr')}</Th><Th>{t('source', 'hr')}</Th><Th align="end"><span className="sr-only">{t('actions', 'hr')}</span></Th></tr></thead>
+          <tbody>
+            {(days.data?.punches || []).map((p) => {
+              const voided = (days.data?.punches || []).some((x) => x.type === 'void' && x.voidsPunchId === p._id);
+              return (
+                <tr key={p._id} className={`${rowClass} ${voided ? 'line-through opacity-60' : ''}`}>
+                  <Td>{formatDay(p.timestamp, locale)}</Td>
+                  <Td>{formatClock(p.timestamp, locale)}</Td>
+                  <Td>{t(`punch_${p.type}`, 'hr')}{p.reason ? <span className="ms-2 text-xs text-slate-500">· {p.reason}</span> : null}</Td>
+                  <Td>{t(`source_${p.source}`, 'hr')}</Td>
+                  <Td align="end">
+                    {canCorrect && p.type !== 'void' && !voided && (
+                      <IconButton label={t('voidPunch', 'hr')} tone="danger" onClick={() => setCorrecting({ kind: 'void', punch: p })}><Ban className="size-4" /></IconButton>
+                    )}
+                  </Td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </Table>
+      </Card>
+
+      {assigning && <AssignDialog companyId={companyId} employeeId={employeeId} onClose={() => setAssigning(false)} />}
+      {correcting && <CorrectionDialog companyId={companyId} employeeId={employeeId} c={correcting} onClose={() => setCorrecting(null)} />}
+    </div>
+  );
+}
+
+function AssignDialog({ companyId, employeeId, onClose }: { companyId: string; employeeId: string; onClose: () => void }) {
+  const { t, locale } = useLocale();
+  const shifts = useShifts(companyId);
+  const locations = useLocations(companyId);
+  const assign = useAssignShift(companyId);
+  const [f, setF] = useState({ shiftId: '', workLocationId: '', effectiveFrom: iso(new Date()) });
+  return (
+    <Dialog open onClose={onClose} title={t('assignShift', 'hr')} description={t('assignHint', 'hr')}
+      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={!f.shiftId} loading={assign.isPending} onClick={() => assign.mutate({ employeeId, shiftId: f.shiftId, workLocationId: f.workLocationId || null, effectiveFrom: f.effectiveFrom }, { onSuccess: onClose })}>{t('save', 'hr')}</Button></>}>
+      <div className="space-y-4">
+        {assign.error && <p role="alert" className="text-sm text-rose-600">{assign.error.message}</p>}
+        <Field label={t('shift', 'hr')} htmlFor="as-shift">
+          <select id="as-shift" className={selectClass} value={f.shiftId} onChange={(e) => setF((s) => ({ ...s, shiftId: e.target.value }))}>
+            <option value="">—</option>
+            {(shifts.data || []).map((s) => <option key={s._id} value={s._id}>{(locale === 'ar' ? s.name.ar || s.name.en : s.name.en || s.name.ar)} ({s.start}–{s.end})</option>)}
+          </select>
+        </Field>
+        <Field label={t('location', 'hr')} htmlFor="as-loc" optional>
+          <select id="as-loc" className={selectClass} value={f.workLocationId} onChange={(e) => setF((s) => ({ ...s, workLocationId: e.target.value }))}>
+            <option value="">—</option>
+            {(locations.data || []).map((l) => <option key={l._id} value={l._id}>{l.name}</option>)}
+          </select>
+        </Field>
+        <Field label={t('effectiveFrom', 'hr')} htmlFor="as-from"><input id="as-from" type="date" className={inputClass} value={f.effectiveFrom} onChange={(e) => setF((s) => ({ ...s, effectiveFrom: e.target.value }))} /></Field>
+      </div>
+    </Dialog>
+  );
+}
+
+function CorrectionDialog({ companyId, employeeId, c, onClose }: { companyId: string; employeeId: string; c: { kind: 'add' } | { kind: 'void'; punch: Punch }; onClose: () => void }) {
+  const { t, locale } = useLocale();
+  const create = useCreateCorrection(companyId);
+  const [type, setType] = useState<'in' | 'out'>('in');
+  const [at, setAt] = useState(() => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16));
+  const [reason, setReason] = useState('');
+  const submit = () =>
+    create.mutate(
+      c.kind === 'add'
+        ? { employeeId, kind: 'add', type, timestamp: new Date(at).toISOString(), reason: reason.trim() }
+        : { employeeId, kind: 'void', punchId: c.punch._id, reason: reason.trim() },
+      { onSuccess: onClose }
+    );
+  return (
+    <Dialog open onClose={onClose} size="sm" title={c.kind === 'add' ? t('addMissingPunch', 'hr') : t('voidPunch', 'hr')} description={t('correctionNeedsApproval', 'hr')}
+      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={reason.trim().length < 3} loading={create.isPending} onClick={submit}>{t('submitRequest', 'hr')}</Button></>}>
+      <div className="space-y-4">
+        {create.error && <p role="alert" className="text-sm text-rose-600">{create.error.message}</p>}
+        {c.kind === 'void' ? (
+          <p className="text-sm">{t(`punch_${c.punch.type}`, 'hr')} · {formatDay(c.punch.timestamp, locale)} {formatClock(c.punch.timestamp, locale)}</p>
+        ) : (
+          <>
+            <Field label={t('punchType', 'hr')} htmlFor="cr-type">
+              <select id="cr-type" className={selectClass} value={type} onChange={(e) => setType(e.target.value as 'in' | 'out')}>
+                <option value="in">{t('punch_in', 'hr')}</option>
+                <option value="out">{t('punch_out', 'hr')}</option>
+              </select>
+            </Field>
+            <Field label={t('time', 'hr')} htmlFor="cr-at"><input id="cr-at" type="datetime-local" className={inputClass} value={at} onChange={(e) => setAt(e.target.value)} /></Field>
+          </>
+        )}
+        <Field label={t('reason', 'hr')} htmlFor="cr-reason"><input id="cr-reason" className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('correctionPlaceholder', 'hr')} /></Field>
+      </div>
+    </Dialog>
+  );
+}

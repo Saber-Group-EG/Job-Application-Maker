@@ -228,3 +228,78 @@ export interface TeamCalendar {
   holidays: Holiday[];
   leave: Array<{ _id: string; employeeId: string; employee: { fullName: string; fullNameAr: string } | null; leaveTypeId: string; startDate: string; endDate: string; halfDay: 'am' | 'pm' | null; dayList: string[] }>;
 }
+
+// ---------- attendance ----------
+export interface Shift {
+  _id: string;
+  name: Bilingual;
+  start: string;
+  end: string;
+  graceMinutes: number;
+  weeklyOffDays: number[];
+}
+
+export interface WorkLocation {
+  _id: string;
+  name: string;
+  lat: number | null;
+  lng: number | null;
+  radiusMeters: number;
+  requireLocation: boolean;
+}
+
+export type DayStatus = 'present' | 'absent' | 'leave' | 'half_leave' | 'holiday' | 'off' | 'unscheduled' | 'upcoming';
+
+export interface AttendanceDay {
+  date?: string;
+  status: DayStatus;
+  scheduledStart: string | null;
+  scheduledEnd: string | null;
+  firstIn: string | null;
+  lastOut: string | null;
+  missingOut: boolean;
+  workedMinutes: number;
+  lateMinutes: number;
+  earlyLeaveMinutes: number;
+  overtimeMinutes: number;
+}
+
+export interface BoardRow {
+  employeeId: string;
+  fullName: string;
+  fullNameAr: string;
+  departmentId: string | null;
+  jobTitle: string;
+  day: AttendanceDay | null;
+}
+
+export interface Punch {
+  _id: string;
+  type: 'in' | 'out' | 'void';
+  timestamp: string;
+  source: 'mobile' | 'web' | 'import' | 'correction';
+  reason?: string;
+  voidsPunchId?: string | null;
+}
+
+export interface Correction {
+  _id: string;
+  employeeId: string;
+  employee: { fullName: string; fullNameAr: string } | null;
+  kind: 'add' | 'void';
+  type: 'in' | 'out' | null;
+  timestamp: string | null;
+  punchId: string | null;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+  canDecide: boolean;
+}
+
+export interface Assignment {
+  _id: string;
+  shiftId: string;
+  workLocationId: string | null;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+}

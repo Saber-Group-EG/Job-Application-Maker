@@ -17,6 +17,7 @@ export const paths = {
     employee: (id: string) => `/employees/${id}`,
     orgChart: '/org-chart',
     leave: '/leave',
+    attendance: '/attendance',
   },
 
   landing: {

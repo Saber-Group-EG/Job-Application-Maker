@@ -472,8 +472,8 @@ function SettingsTab({ companyId, setup }: { companyId: string; setup: LeaveSetu
             ))}
           </ul>
           <div className="mt-3 flex flex-wrap items-end gap-2">
-            <input aria-label={t('holidayDate', 'hr')} type="date" className={`${inputClass} w-44`} value={hDate} onChange={(e) => setHDate(e.target.value)} />
-            <input aria-label={t('holidayName', 'hr')} placeholder={t('holidayName', 'hr')} className={`${inputClass} w-64`} value={hName} onChange={(e) => setHName(e.target.value)} />
+            <input aria-label={t('holidayDate', 'hr')} type="date" className={`${inputClass} !w-44`} value={hDate} onChange={(e) => setHDate(e.target.value)} />
+            <input aria-label={t('holidayName', 'hr')} placeholder={t('holidayName', 'hr')} className={`${inputClass} !w-64`} value={hName} onChange={(e) => setHName(e.target.value)} />
             <Button
               size="sm"
               disabled={!hDate || !hName.trim()}

@@ -26,3 +26,16 @@ export function positionLabel(p: { title?: { en?: string; ar?: string } } | unde
 export function leaveTypeName(t: { name: { en: string; ar: string } } | undefined, locale: string) {
   return t ? (locale === 'ar' ? t.name.ar || t.name.en : t.name.en || t.name.ar) : '—';
 }
+
+// A time of day in Cairo (punches are stored in UTC).
+export function formatClock(v: string | null | undefined, locale: string) {
+  if (!v) return '—';
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(v));
+}
+
+// 95 -> "1h 35m" / "١ س ٣٥ د"
+export function formatMinutes(m: number, t: (k: string, ns?: string, p?: Record<string, string | number>) => string) {
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return h ? t('hoursMinutes', 'hr', { h, m: r }) : t('minutesN', 'hr', { n: r });
+}

@@ -59,5 +59,6 @@
   "sectionPeople": "People",
   "employees": "Employees",
   "orgChart": "Org chart",
-  "leave": "Leave"
+  "leave": "Leave",
+  "attendance": "Attendance"
 }

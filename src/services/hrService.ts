@@ -4,7 +4,7 @@ import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
 import type {
-  LeaveSetup, LeaveType, LeaveRequest, LeaveRequestInput, LeaveBalance, LedgerRow, TeamCalendar, Holiday,
+  LeaveSetup, LeaveType, Shift, WorkLocation, BoardRow, AttendanceDay, Punch, Correction, Assignment, LeaveRequest, LeaveRequestInput, LeaveBalance, LedgerRow, TeamCalendar, Holiday,
 } from '../types/hr';
 import type { AuditEntry, ConversionPrefill, Employee, EmployeeInput, HistoryRow, JobInput, OrgChart, Position, PositionInput } from '../types/hr';
 
@@ -70,4 +70,28 @@ export const hrService = {
     call<{ data: { _id: string } }>(companyId, 'post', `/leave/balances/${employeeId}/adjust`, body),
   teamCalendar: (companyId: string, from: string, to: string) =>
     call<{ data: TeamCalendar }>(companyId, 'get', '/leave/calendar', undefined, { from, to }).then((r) => r.data),
+
+  shifts: (c: string) => call<{ data: Shift[] }>(c, 'get', '/attendance/shifts').then((r) => r.data),
+  saveShift: (c: string, id: string | undefined, body: Partial<Shift>) =>
+    call<{ data: Shift }>(c, id ? 'patch' : 'post', id ? `/attendance/shifts/${id}` : '/attendance/shifts', body).then((r) => r.data),
+  deleteShift: (c: string, id: string) => call(c, 'delete', `/attendance/shifts/${id}`),
+  locations: (c: string) => call<{ data: WorkLocation[] }>(c, 'get', '/attendance/locations').then((r) => r.data),
+  saveLocation: (c: string, id: string | undefined, body: Partial<WorkLocation>) =>
+    call<{ data: WorkLocation }>(c, id ? 'patch' : 'post', id ? `/attendance/locations/${id}` : '/attendance/locations', body).then((r) => r.data),
+  deleteLocation: (c: string, id: string) => call(c, 'delete', `/attendance/locations/${id}`),
+  assignments: (c: string, employeeId: string) => call<{ data: Assignment[] }>(c, 'get', `/attendance/assignments/${employeeId}`).then((r) => r.data),
+  assignShift: (c: string, body: { employeeId: string; shiftId: string; workLocationId?: string | null; effectiveFrom: string }) =>
+    call(c, 'post', '/attendance/assignments', body),
+  board: (c: string, date: string) =>
+    call<{ data: { date: string; rows: BoardRow[]; totals: Record<string, number> } }>(c, 'get', '/attendance/board', undefined, { date }).then((r) => r.data),
+  attendanceDays: (c: string, employeeId: string, from: string, to: string) =>
+    call<{ data: { days: AttendanceDay[]; punches: Punch[] } }>(c, 'get', `/attendance/days/${employeeId}`, undefined, { from, to }).then((r) => r.data),
+  punchFor: (c: string, body: { employeeId: string; type: 'in' | 'out'; timestamp?: string }) => call(c, 'post', '/attendance/punch', { ...body, source: 'web' }),
+  corrections: (c: string, status?: string) => call<{ data: Correction[] }>(c, 'get', '/attendance/corrections', undefined, status ? { status } : undefined).then((r) => r.data),
+  createCorrection: (c: string, body: { employeeId: string; kind: 'add' | 'void'; type?: 'in' | 'out'; timestamp?: string; punchId?: string; reason: string }) =>
+    call(c, 'post', '/attendance/corrections', body),
+  decideCorrection: (c: string, id: string, action: 'approve' | 'reject') => call(c, 'post', `/attendance/corrections/${id}/${action}`, {}),
+  importPunches: (c: string, csv: string) =>
+    call<{ data: { read: number; added: number; duplicates: number; errors: Array<{ row: number; message: string }> } }>(c, 'post', '/attendance/import', { csv }).then((r) => r.data),
+  recompute: (c: string, from: string, to: string) => call<{ data: { days: number } }>(c, 'post', '/attendance/recompute', { from, to }).then((r) => r.data),
 };
