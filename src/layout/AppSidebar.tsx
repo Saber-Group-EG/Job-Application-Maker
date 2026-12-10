@@ -307,6 +307,16 @@ const AppSidebar: React.FC = () => {
           show: can('Company Management', 'read'),
         },
         {
+          // General defaults, statuses, rejection reasons, interview questions.
+          name: 'Company Settings',
+          tKey: 'companySettings',
+          path: '/company-settings',
+          show:
+            can('Company Management', 'read') ||
+            can('Settings Management', 'read') ||
+            can('Interview Settings Management', 'read'),
+        },
+        {
           name: 'Departments',
           tKey: 'departments',
           path: '/departments',

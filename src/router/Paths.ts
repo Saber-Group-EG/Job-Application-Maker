@@ -74,15 +74,22 @@ export const paths = {
     contracts: '/job-contracts',
     offerEditor: '/job-offers/editor',
     contractEditor: '/job-contracts/editor',
-    interviewQuestions: '/jobs/interview-questions',
+    // A tab of Company settings (old address: /jobs/interview-questions).
+    interviewQuestions: '/company-settings/interview-questions',
+  },
+
+  companySettings: {
+    root: '/company-settings',
+    tab: (tab: string) => `/company-settings/${tab}`,
   },
 
   applicants: {
     root: '/applicants',
     mobile: '/applicants/mobile',
     blueCaller: '/applicants/blue-caller',
-    statuses: '/applicants/statuses',
-    rejectionReasons: '/applicants/rejection-reasons',
+    // Tabs of Company settings (old addresses: /applicants/statuses, /applicants/rejection-reasons).
+    statuses: '/company-settings/statuses',
+    rejectionReasons: '/company-settings/rejection-reasons',
     myPages: '/applicants/my-pages',
     mailPreview: '/applicants/mail-preview',
     page: (pageName: string) => `/applicants/page/${pageName}`,

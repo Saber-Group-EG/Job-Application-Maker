@@ -47,6 +47,7 @@ import {
 } from './create/jobFormUtils';
 import type { CompanyStatusOption, CustomFieldDraft, JobForm, LibraryField } from './create/types';
 import { InterviewKitCard } from './create/InterviewKitCard';
+import { companyPassMark } from '../companies/components/CompanyDefaultsCard';
 
 const ADMIN_ROLE_NAMES = new Set(['admin', 'super_admin', 'superadmin', 'super admin']);
 const SUPER_ADMIN_ROLE_NAMES = new Set(['super admin', 'superadmin', 'super_admin']);
@@ -218,13 +219,21 @@ export default function CreateJob() {
     }
   }, [user, companies, editJobId]);
 
-  // New jobs get a fresh code whenever the company changes.
+  // New jobs get a fresh code whenever the company changes, and start with
+  // the company's interview pass mark (Company settings) unless one was typed.
+  const autoPassMark = useRef('');
   useEffect(() => {
     if (isEditMode || !jobForm.companyId || allCompanies.length === 0) return;
     const company = allCompanies.find((c) => c._id === jobForm.companyId);
     if (company) {
       const code = generateJobCode(toPlainString(company.name) || 'COMP');
-      setJobForm((prev) => ({ ...prev, jobCode: code }));
+      const mark = companyPassMark(company);
+      const nextMark = mark === null ? '' : String(mark);
+      setJobForm((prev) => {
+        const untouched = prev.interviewPassMark === '' || prev.interviewPassMark === autoPassMark.current;
+        if (untouched) autoPassMark.current = nextMark;
+        return { ...prev, jobCode: code, ...(untouched ? { interviewPassMark: nextMark } : {}) };
+      });
     }
   }, [jobForm.companyId, allCompanies, isEditMode]);
 

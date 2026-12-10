@@ -1,7 +1,9 @@
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import { useState, useEffect, useMemo } from "react";
 import Swal from '../../../utils/swal';
-import DefaultCurrencyCard from './components/DefaultCurrencyCard';
+import { companyPassMark } from './components/CompanyDefaultsCard';
+import { companyCurrency } from '../../../utils/money';
+import { paths } from '../../../router/Paths';
 import { Link, useParams } from "react-router";
 import PageMeta from "../../../components/common/PageMeta";
 import LoadingSpinner from "../../../components/common/LoadingSpinner";
@@ -16,6 +18,7 @@ import {
   MapPin,
   Pencil,
   Phone,
+  SlidersHorizontal,
   Plus,
   Trash2,
   Upload,
@@ -536,7 +539,26 @@ export default function PreviewCompany() {
               )}
             </Card>
 
-            {companyId && <DefaultCurrencyCard companyId={companyId} canEdit={canEdit} />}
+            {/* What new jobs start with lives in Company settings. */}
+            {companyId && (
+              <Card>
+                <div className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+                  <span className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                    <SlidersHorizontal className="size-4 shrink-0 text-slate-400" />
+                    {t('defaultsSummary', 'companies', {
+                      currency: companyCurrency(companyData),
+                      passMark: companyPassMark(companyData) ?? '—',
+                    })}
+                  </span>
+                  <Link
+                    to={`${paths.companySettings.tab('general')}?company=${companyId}`}
+                    className="font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
+                  >
+                    {t('defaultsChange', 'companies')}
+                  </Link>
+                </div>
+              </Card>
+            )}
 
             <Card>
               <CardToolbar>

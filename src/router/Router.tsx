@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router';
 import { Suspense, lazy } from 'react';
 import { ScrollToTop } from '../components/common/ScrollToTop';
 import ProtectedRoute from './ProtectedRoute';
@@ -68,14 +68,8 @@ const Subscription = lazy(
 const Plans = lazy(() => import('../pages/Recruiting/Settings/plans'));
 const Checkout = lazy(() => import('../pages/Recruiting/Settings/checkout'));
 const AddCard = lazy(() => import('../pages/Recruiting/Settings/AddCard'));
-const InterviewCompanySettingsPage = lazy(
-  () => import('../pages/Recruiting/Settings/interviewCompany')
-);
-const StatusSettingsPage = lazy(
-  () => import('../pages/Recruiting/Settings/StatusSettings')
-);
-const RejectionReasonsPage = lazy(
-  () => import('../pages/Recruiting/Settings/Rejectiontab')
+const CompanySetupPage = lazy(
+  () => import('../pages/Recruiting/Settings/CompanySettingsPage')
 );
 const AiFeaturesPage = lazy(
   () => import('../pages/Recruiting/Settings/AiFeaturesTab')
@@ -212,6 +206,13 @@ const Videos = lazy(() => import('../pages/UiElements/Videos'));
 const LineChart = lazy(() => import('../pages/Charts/LineChart'));
 const BarChart = lazy(() => import('../pages/Charts/BarChart'));
 
+
+/** Redirect that keeps the query string (e.g. ?company=). */
+function KeepSearchRedirect({ to }: { to: string }) {
+  const { search } = useLocation();
+  return <Navigate to={`${to}${search}`} replace />;
+}
+
 export default function App() {
   return (
     <Router>
@@ -324,19 +325,17 @@ export default function App() {
                   />
                 }
               >
+                {/* Company settings: General, Statuses, Rejection reasons,
+                    Interview questions as tabs of one page. */}
                 <Route
-                  path={paths.jobs.interviewQuestions}
-                  element={<InterviewCompanySettingsPage />}
-                />
-                <Route
-                  path={paths.applicants.statuses}
-                  element={<StatusSettingsPage />}
-                />
-                <Route
-                  path={paths.applicants.rejectionReasons}
-                  element={<RejectionReasonsPage />}
+                  path={`${paths.companySettings.root}/:tab?`}
+                  element={<CompanySetupPage />}
                 />
               </Route>
+              {/* Old addresses of those settings open their tab. */}
+              <Route path="/applicants/statuses" element={<KeepSearchRedirect to={paths.applicants.statuses} />} />
+              <Route path="/applicants/rejection-reasons" element={<KeepSearchRedirect to={paths.applicants.rejectionReasons} />} />
+              <Route path="/jobs/interview-questions" element={<KeepSearchRedirect to={paths.jobs.interviewQuestions} />} />
               <Route
                 path={paths.recruiting.interviewSettings}
                 element={<Navigate to={paths.jobs.interviewQuestions} replace />}

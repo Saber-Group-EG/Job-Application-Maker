@@ -74,6 +74,8 @@ export type CompanySet = {
   aiSettings?: AiSettings;
   /** ISO code for new jobs, offers and contracts (default EGP). */
   defaultCurrency?: string;
+  /** Interview pass mark (%) new jobs start with; null = none. */
+  defaultInterviewPassMark?: number | null;
 };
 
 export interface Company {
