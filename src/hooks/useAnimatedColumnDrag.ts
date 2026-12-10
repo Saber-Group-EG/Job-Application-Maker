@@ -88,8 +88,11 @@ export function useAnimatedColumnDrag({
     let cancelled = false;
     let cleanupTimeout: ReturnType<typeof setTimeout> | null = null;
 
+    // The inner frame's id, kept so cleanup can cancel it too. (A frame id is
+    // a number: setting a property on it throws in strict mode.)
+    let raf2 = 0;
     const raf1 = requestAnimationFrame(() => {
-      const raf2 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
         if (cancelled || flipSessionRef.current !== mySession) return;
         const container = containerRef.current;
         if (!container) return;
@@ -133,13 +136,12 @@ export function useAnimatedColumnDrag({
           });
         }, 380);
       });
-      (raf1 as any)._raf2 = raf2;
     });
 
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf1);
-      if ((raf1 as any)._raf2) cancelAnimationFrame((raf1 as any)._raf2);
+      if (raf2) cancelAnimationFrame(raf2);
       if (cleanupTimeout) clearTimeout(cleanupTimeout);
     };
   }, [columnOrder]);
