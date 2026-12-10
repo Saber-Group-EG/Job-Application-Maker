@@ -415,9 +415,31 @@ export interface OnbTask {
   status: 'pending' | 'done' | 'skipped';
   completedAt: string | null;
   completedByName: string;
-  document: { url: string; name: string } | null;
+  document: { url?: string | null; name: string; documentId?: string | null } | null;
   answers: Record<string, string | number> | null;
   note: string;
   canComplete?: boolean;
 }
 export interface OnbBoardRow { employeeId: string; fullName: string; fullNameAr: string; hireDate: string; jobTitle: string; departmentId: string | null; status: string; total: number; done: number; overdue: number }
+
+// ---------- employee documents ----------
+export type DocumentType = 'national_id' | 'passport' | 'contract' | 'certificate' | 'military' | 'criminal_record' | 'medical' | 'photo' | 'other';
+export const DOCUMENT_TYPES: DocumentType[] = ['national_id', 'passport', 'contract', 'certificate', 'military', 'criminal_record', 'medical', 'photo', 'other'];
+export interface EmployeeDoc {
+  _id: string;
+  kind: 'file' | 'contract';
+  contractId?: string;
+  method?: 'esign' | 'upload' | null;
+  signedAt?: string;
+  employeeId: string;
+  type: DocumentType;
+  title: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  issueDate?: string | null;
+  expiryDate?: string | null;
+  visibility: 'employee' | 'hr';
+  source: string;
+  createdAt?: string;
+}

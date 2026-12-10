@@ -6,7 +6,7 @@ import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
 import { useOnbTasks, useStartOnboarding, useUpdateOnbTask } from '../../hooks/queries/useOnboarding';
 import { formatDay } from '../../utils/hrFormat';
-import { uploadToR2 } from '../../utils/uploadToR2';
+import { hrService } from '../../services/hrService';
 import { Badge, Button, Card, Dialog, EmptyState, ErrorState, Field, SkeletonRows, inputClass } from '../../pages/promos/components/PromoUI';
 import type { OnbTask } from '../../types/hr';
 
@@ -62,7 +62,7 @@ export default function EmployeeOnboardingTab({ companyId, employeeId }: { compa
                     <span>{t(`owner_${x.ownerRole}`, 'hr')}</span>
                     <span className={overdue ? 'font-medium text-rose-600' : ''}>{t('dueOn', 'hr', { date: formatDay(x.dueDate, locale) })}</span>
                     {x.completedByName && <span>{t('doneBy', 'hr', { name: x.completedByName })}</span>}
-                    {x.document && <a href={x.document.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand-600"><Paperclip className="size-3" />{x.document.name || t('attachment', 'hr')}</a>}
+                    {x.document && (x.document.url ? <a href={x.document.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand-600"><Paperclip className="size-3" />{x.document.name || t('attachment', 'hr')}</a> : <span className="inline-flex items-center gap-1"><Paperclip className="size-3" />{x.document.name || t('attachment', 'hr')}</span>)}
                   </div>
                 </div>
               </div>
@@ -99,7 +99,8 @@ function CompleteDialog({ companyId, task, onClose }: { companyId: string; task:
     setUploading(true);
     setErr(null);
     try {
-      setDoc({ url: await uploadToR2(f, 'onboarding'), name: f.name });
+      const d = await hrService.uploadDocument(companyId, task.employeeId, f, { type: 'other', title: locale === 'ar' ? task.title.ar || task.title.en : task.title.en || task.title.ar, visibility: 'hr', source: 'onboarding' });
+      setDoc({ url: '', name: f.name, documentId: d._id });
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -108,7 +109,7 @@ function CompleteDialog({ companyId, task, onClose }: { companyId: string; task:
   };
   return (
     <Dialog open onClose={onClose} title={locale === 'ar' ? task.title.ar || task.title.en : task.title.en || task.title.ar}
-      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={uploading} loading={update.isPending} onClick={() => update.mutate({ id: task._id, body: { status: 'done', answers, ...(doc ? { document: doc } : {}) } }, { onSuccess: onClose })}>{t('markDone', 'hr')}</Button></>}>
+      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={uploading} loading={update.isPending} onClick={() => update.mutate({ id: task._id, body: { status: 'done', answers, ...(doc ? { document: doc.documentId ? { documentId: doc.documentId, name: doc.name } : { url: doc.url, name: doc.name } } : {}) } }, { onSuccess: onClose })}>{t('markDone', 'hr')}</Button></>}>
       <div className="space-y-4">
         {(err || update.error) && <p role="alert" className="text-sm text-rose-600">{err || update.error?.message}</p>}
         {task.form.map((f) => (

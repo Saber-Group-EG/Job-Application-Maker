@@ -11,6 +11,7 @@ import { useDepartments } from '../../hooks/queries/useDepartments';
 import { usePositions } from '../../hooks/queries/useOrgStructure';
 import EmployeeFormDialog from '../../components/hr/EmployeeFormDialog';
 import EmployeeLeaveTab from '../../components/hr/EmployeeLeaveTab';
+import EmployeeDocumentsTab from '../../components/hr/EmployeeDocumentsTab';
 import EmployeeOnboardingTab from '../../components/hr/EmployeeOnboardingTab';
 import EmployeePayTab from '../../components/hr/EmployeePayTab';
 import EmployeeAttendanceTab from '../../components/hr/EmployeeAttendanceTab';
@@ -122,11 +123,7 @@ export default function EmployeeProfile() {
       {tab === 'leave' && <EmployeeLeaveTab companyId={companyId} employeeId={id} />}
       {tab === 'attendance' && <EmployeeAttendanceTab companyId={companyId} employeeId={id} />}
 
-      {tab === 'documents' && (
-        <Card>
-          <EmptyState icon={<FileText className="size-6" />} title={t('documentsSoon', 'hr')} text={t('documentsSoonText', 'hr')} />
-        </Card>
-      )}
+      {tab === 'documents' && <EmployeeDocumentsTab companyId={companyId} employeeId={id} />}
 
       {tab === 'activity' && <Activity companyId={companyId} id={id} />}
 

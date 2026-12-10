@@ -4,7 +4,7 @@ import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
 import type {
-  OnbTemplate, OnbTask, OnbBoardRow,
+  OnbTemplate, OnbTask, OnbBoardRow, EmployeeDoc, DocumentType,
   PayrollSettingsRow, SalaryComponent, PayrollRun, PayslipRow, Payslip, PayrollAdjustment, CompensationRow,
   LeaveSetup, LeaveType, Shift, WorkLocation, BoardRow, AttendanceDay, Punch, Correction, Assignment, LeaveRequest, LeaveRequestInput, LeaveBalance, LedgerRow, TeamCalendar, Holiday,
 } from '../types/hr';
@@ -122,6 +122,28 @@ export const hrService = {
     call<{ data: { status: string; progress: { done: number; total: number }; tasks: OnbTask[] } }>(c, 'get', `/onboarding/employees/${employeeId}/tasks`).then((r) => r.data),
   startOnboarding: (c: string, employeeId: string) => call<{ data: { created: number } }>(c, 'post', `/onboarding/employees/${employeeId}/start`, {}),
   updateOnbTask: (c: string, id: string, body: Partial<Pick<OnbTask, 'status' | 'answers' | 'document' | 'note'>>) => call(c, 'patch', `/onboarding/tasks/${id}`, body),
+  documents: (c: string, employeeId: string) => call<{ data: EmployeeDoc[] }>(c, 'get', `/employees/${employeeId}/documents`).then((r) => r.data),
+  documentUrl: (c: string, id: string) => call<{ data: { url: string } }>(c, 'get', `/documents/${id}/url`).then((r) => r.data.url),
+  contractFileUrl: (c: string, employeeId: string, contractId: string) =>
+    call<{ data: { url: string | null } }>(c, 'get', `/employees/${employeeId}/contracts/${contractId}/file`).then((r) => r.data.url),
+  updateDocument: (c: string, id: string, body: Partial<Pick<EmployeeDoc, 'type' | 'title' | 'visibility' | 'issueDate' | 'expiryDate'>>) => call(c, 'patch', `/documents/${id}`, body),
+  deleteDocument: (c: string, id: string) => call(c, 'delete', `/documents/${id}`),
+  /** Upload to private storage: signed URL, PUT the file, then the server checks it. */
+  uploadDocument: async (
+    c: string,
+    employeeId: string,
+    file: File,
+    meta: { type: DocumentType; title?: string; issueDate?: string | null; expiryDate?: string | null; visibility?: 'employee' | 'hr'; source?: 'upload' | 'onboarding' | 'leave' }
+  ): Promise<EmployeeDoc> => {
+    const { data } = await call<{ data: { documentId: string; uploadUrl: string; headers: Record<string, string> } }>(c, 'post', '/documents/upload-url', {
+      employeeId, fileName: file.name, mimeType: file.type, size: file.size, ...(meta.source ? { source: meta.source } : {}),
+    });
+    const put = await fetch(data.uploadUrl, { method: 'PUT', headers: data.headers, body: file });
+    if (!put.ok) throw new ApiError(`Upload failed (${put.status})`, put.status);
+    const { source: _source, ...rest } = meta;
+    void _source;
+    return call<{ data: EmployeeDoc }>(c, 'post', `/documents/${data.documentId}/confirm`, rest).then((r) => r.data);
+  },
   bankFile: async (c: string, id: string): Promise<Blob> => {
     try {
       const res = await axios.get(`${BASE}/payroll/runs/${id}/bank-file`, { headers: { 'X-Company-Id': c }, responseType: 'blob' });
