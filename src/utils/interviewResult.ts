@@ -22,3 +22,9 @@ export const averagePercent = (interviews: Scored[]): { percent: number | null; 
   if (!scores.length) return { percent: null, count: 0 };
   return { percent: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length), count: scores.length };
 };
+
+/** Questions in a job's interview kit (all stages), and how many stages. */
+export const kitSize = (job: { interviewKits?: { questions?: unknown[] }[] } | null | undefined) => {
+  const kits = job?.interviewKits ?? [];
+  return { questions: kits.reduce((n, k) => n + (k.questions?.length ?? 0), 0), stages: kits.length };
+};

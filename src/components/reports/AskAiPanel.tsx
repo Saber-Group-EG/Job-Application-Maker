@@ -4,7 +4,12 @@
 // charts to their own reports. The AI only picks a chart description; the
 // server computes the numbers within the user's access.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { AlertTriangle, BarChart2, BookmarkPlus, Check, Info, Lightbulb, Send, Sparkles } from 'lucide-react';
+import { Link } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { companiesKeys } from '../../hooks/queries';
+import { paths } from '../../router/Paths';
+import { AlertTriangle, BarChart2, ExternalLink, BookmarkPlus, Check, Info, Lightbulb, Send, Sparkles } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { Button } from '../ui/kit';
 import { reportBuilderService, type AiNote, type ChartControl, type ChartView, type CustomResult, type CustomSpec } from '../../services/reportsService';
@@ -39,6 +44,24 @@ type AiTurn = {
 };
 
 export default function AskAiPanel({ companyId, enabled, days, jobs = [] }: { companyId: string | null; enabled: boolean; days: number; jobs?: JobOption[] }) {
+  // AI Features opens in a new tab (on the header company); when the person
+  // comes back the companies reload, so the switch shows without a refresh.
+  const { hasPermission } = useAuth();
+  const canManageAi = hasPermission('Company Management', 'write');
+  const queryClient = useQueryClient();
+  const openedAi = useRef(false);
+  useEffect(() => {
+    const onReturn = () => {
+      if (!openedAi.current || document.visibilityState !== 'visible') return;
+      queryClient.invalidateQueries({ queryKey: companiesKeys.all });
+    };
+    window.addEventListener('focus', onReturn);
+    document.addEventListener('visibilitychange', onReturn);
+    return () => {
+      window.removeEventListener('focus', onReturn);
+      document.removeEventListener('visibilitychange', onReturn);
+    };
+  }, [queryClient]);
   const { t, locale } = useLocale();
   const [turns, setTurns] = useState<AiTurn[]>([]);
   const [message, setMessage] = useState('');
@@ -143,7 +166,24 @@ export default function AskAiPanel({ companyId, enabled, days, jobs = [] }: { co
       </header>
       <div className="space-y-4 p-5 pt-2">
         {!enabled ? (
-          <p className="text-sm text-slate-600 dark:text-slate-300">{t('askDisabled', 'reports')}</p>
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            {t('askDisabledLead', 'reports')}{' '}
+            {canManageAi ? (
+              <Link
+                to={paths.recruiting.aiFeatures}
+                target="_blank"
+                rel="noopener"
+                onClick={() => (openedAi.current = true)}
+                className="inline-flex items-center gap-1 font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
+              >
+                {t('aiFeatures', 'sidebar')}
+                <ExternalLink className="size-3" />
+              </Link>
+            ) : (
+              t('aiFeatures', 'sidebar')
+            )}{' '}
+            {t('askDisabledTail', 'reports')}
+          </p>
         ) : (
           <>
             <p className="text-sm text-slate-600 dark:text-slate-300">{t('askIntro', 'reports')}</p>

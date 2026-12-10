@@ -45,6 +45,7 @@ import {
   useUsers,
 } from '../../hooks/queries';
 import { paths } from '../../router/Paths';
+import { interviewPercent, passSuggestion } from '../../utils/interviewResult';
 import Swal from '../../utils/swal';
 import EditInterviewDialog, { type InterviewEdit } from './EditInterviewDialog';
 import {
@@ -404,6 +405,9 @@ function InterviewRow({
   const style = statusStyle(iv.status);
   const TypeIcon = iv.type === 'phone' ? Phone : iv.type === 'video' ? Video : iv.type === 'in-person' ? Users : Clock;
   const active = iv.status === 'scheduled' || iv.status === 'in_progress';
+  // Completed and scored: the result and, with a pass mark, Pass or Fail.
+  const percent = iv.status === 'completed' ? interviewPercent(iv) : null;
+  const suggestion = passSuggestion(percent, iv.passMark);
   const item = 'flex w-full items-center gap-2 px-3 py-2 text-start text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/5';
   const run = (fn: () => void) => () => {
     setMenu(false);
@@ -421,10 +425,26 @@ function InterviewRow({
             <span className={`size-1.5 rounded-full ${style.dot}`} />
             {statusLabel(iv.status, t)}
           </span>
+          {percent != null && (
+            <span className="text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-200">
+              {t('score', 'interview')} {percent}%
+            </span>
+          )}
+          {suggestion && (
+            <span
+              title={t('suggestionHint', 'interview')}
+              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${suggestion === 'pass' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400'}`}
+            >
+              {t(suggestion === 'pass' ? 'suggestedPass' : 'suggestedFail', 'interview')}
+              <span className="font-normal opacity-80"> · {t('passMarkIs', 'interview', { mark: iv.passMark ?? '' })}</span>
+            </span>
+          )}
         </span>
         <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
           {iv.applicant?.applicantNo != null && `#${iv.applicant.applicantNo}`}
           {iv.jobPosition?.name && <> · {iv.jobPosition.name}</>}
+          {iv.stageName && <> · {iv.stageName}</>}
+          {!!iv.questionCount && <> · {t('nQuestionsCount', 'interview', { count: iv.questionCount })}</>}
         </span>
         <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
           {iv.type && (

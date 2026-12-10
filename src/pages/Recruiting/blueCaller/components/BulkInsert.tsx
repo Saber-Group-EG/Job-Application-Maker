@@ -1435,9 +1435,11 @@ export default function BulkInsert({
     });
     return set;
   }, [jobPositions]);
-  const mappableHeaders = Object.keys(columnMap).filter(
-    (h) => !(BASE_FIELDS as readonly string[]).includes(h) && !knownLabels.has(h)
-  );
+  // Every column of the sheet is listed (a template's own columns come
+  // pre-matched), except job question and requirement columns, which fill
+  // those answers by name.
+  const mappableHeaders = Object.keys(columnMap).filter((h) => !knownLabels.has(h));
+  const unmatchedFields = BASE_FIELDS.filter((f) => !Object.values(columnMap).includes(f));
   const changeColumn = (header: string, field: ColumnMap[string]) => {
     const next = { ...columnMap, [header]: field };
     setColumnMap(next);
@@ -1807,13 +1809,15 @@ export default function BulkInsert({
           </div>
         </div>
 
-        {/* Template Download Section */}
+        {/* Two ways in: our template for a job, or the company's own sheet. */}
+        <div className="grid gap-4 lg:grid-cols-2">
         <div
           className={`rounded-2xl border ${themeColors.borderLight}  ${themeColors.bgLight} p-4`}
         >
-          <h3 className="text-md font-semibold text-slate-900 dark:text-slate-100 mb-3">
-            {t('downloadTemplate', 'blueCaller')}
+          <h3 className="text-md font-semibold text-slate-900 dark:text-slate-100">
+            {t('optionTemplateTitle', 'blueCaller')}
           </h3>
+          <p className="mb-3 mt-0.5 text-xs text-slate-500 dark:text-slate-400">{t('optionTemplateHint', 'blueCaller')}</p>
           <div className="flex flex-col sm:flex-row gap-3 items-end">
             <div className="flex-1">
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
@@ -1849,6 +1853,13 @@ export default function BulkInsert({
               {t('downloadTemplate', 'blueCaller')}
             </button>
           </div>
+        </div>
+        <div className={`rounded-2xl border ${themeColors.borderLight} ${themeColors.bgLight} p-4`}>
+          <h3 className="text-md font-semibold text-slate-900 dark:text-slate-100">
+            {t('optionOwnSheetTitle', 'blueCaller')}
+          </h3>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{t('optionOwnSheetHint', 'blueCaller')}</p>
+        </div>
         </div>
 
         {/* Upload Section */}
@@ -1928,6 +1939,13 @@ export default function BulkInsert({
           <div className={`rounded-2xl border ${themeColors.borderLight} ${themeColors.bgLight} p-4 text-sm`}>
             <p className={`font-semibold ${themeColors.textPrimary}`}>{t('matchColumns', 'blueCaller')}</p>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{t('matchColumnsHint', 'blueCaller')}</p>
+            {unmatchedFields.length > 0 && (
+              <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+                {t('unmatchedFields', 'blueCaller', {
+                  fields: unmatchedFields.map((f) => t(`field_${f}`, 'blueCaller')).join(' · '),
+                })}
+              </p>
+            )}
             <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {mappableHeaders.map((h) => (
                 <label key={h} className="flex min-w-0 items-center gap-2">

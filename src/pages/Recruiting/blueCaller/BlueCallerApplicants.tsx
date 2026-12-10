@@ -67,7 +67,8 @@ export default function BlueCallerApplicants() {
 
   const { selectedCompanyId: ctxCompanyId, setSelectedCompanyId } = useCompanyFilter();
   const selectedCompanyId = ctxCompanyId ?? '';
-  const [activeTab, setActiveTab] = useState<TabKey>('manual');
+  // Most imports are a sheet, so the Excel tab comes first.
+  const [activeTab, setActiveTab] = useState<TabKey>('bulk');
   const [companies, setCompanies] = useState<Company[]>([]);
   const [jobPositions, setJobPositions] = useState<JobPosition[]>([]);
   const [existingApplicants, setExistingApplicants] = useState<Applicant[]>([]);
@@ -237,8 +238,8 @@ export default function BlueCallerApplicants() {
           value={activeTab}
           onChange={setActiveTab}
           options={[
-            { value: 'manual' as const, icon: <UserPlus className="size-4" />, label: t('tabManualInsert', 'blueCaller') },
             { value: 'bulk' as const, icon: <FileSpreadsheet className="size-4" />, label: t('tabBulkInsert', 'blueCaller') },
+            { value: 'manual' as const, icon: <UserPlus className="size-4" />, label: t('tabManualInsert', 'blueCaller') },
           ]}
         />
 

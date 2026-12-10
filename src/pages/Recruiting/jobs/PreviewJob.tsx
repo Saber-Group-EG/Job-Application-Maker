@@ -42,6 +42,7 @@ import {
 } from "../../../hooks/queries";
 import { toPlainString } from "../../../utils/strings";
 import { formatAmount, jobCurrency } from "../../../utils/money";
+import { kitSize } from '../../../utils/interviewResult';
 import { normalizeFieldConfig } from "../../../utils/jobUtils";
 import type { JobFieldConfig } from "../../../utils/jobUtils";
 import { formatHiringDate } from '../../../utils/hiringDates';
@@ -540,6 +541,21 @@ export default function PreviewJob() {
                 <DetailRow label={t('previewDepartment', 'jobs')} value={departmentName} />
                 <DetailRow label={t('previewType', 'jobs')} value={formatEmploymentType(job?.employmentType)} />
                 <DetailRow label={t('previewOpenSeats', 'jobs')} value={job.openPositions || 0} />
+                <DetailRow
+                  label={t('previewInterview', 'jobs')}
+                  value={(() => {
+                    const kit = kitSize(job);
+                    const parts = [
+                      kit.questions > 0
+                        ? t('previewInterviewQuestions', 'jobs', { count: kit.questions, stages: kit.stages })
+                        : t('previewInterviewNone', 'jobs'),
+                      job.interviewPassMark != null
+                        ? t('previewInterviewPassMark', 'jobs', { mark: job.interviewPassMark })
+                        : t('previewInterviewNoPassMark', 'jobs'),
+                    ];
+                    return parts.join(' · ');
+                  })()}
+                />
                 {job.salary && typeof job.salary === "number" && (
                   <DetailRow
                     label={t('createSalaryBase', 'jobs')}

@@ -76,6 +76,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { queryClient } from '../../../lib/queryClient';
 import { countJobs } from '../../../utils/jobCounts';
+import { kitSize } from '../../../utils/interviewResult';
 
 const getTranslation = (value: any, defaultValue = '', locale?: string): string => {
   const plain = toPlainString(value, locale);
@@ -254,6 +255,13 @@ function SortableJobCard({
         <span className="text-xs text-slate-500 dark:text-slate-400">
           <span className="font-semibold tabular-nums text-slate-900 dark:text-white">{job.applicantsCount || 0}</span>{' '}
           {t('jobsCandidates', 'jobs')}
+          {kitSize(job).questions > 0 && (
+            <>
+              {' · '}
+              <span className="font-semibold tabular-nums text-slate-900 dark:text-white">{kitSize(job).questions}</span>{' '}
+              {t('jobsInterviewQuestions', 'jobs')}
+            </>
+          )}
         </span>
         <div className="flex items-center gap-0.5" onClick={(e) => e.preventDefault()}>
           {/* A button, not a link: this sits inside the card's <a>. */}

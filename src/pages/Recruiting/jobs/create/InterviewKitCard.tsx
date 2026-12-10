@@ -4,7 +4,8 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Layers, Plus, Trash2 } from 'lucide-react';
 import { useLocale } from '../../../../context/LocaleContext';
-import { Button, Card, CardToolbar, SectionTitle, IconButton, inputClass, selectClass } from '../../../../components/ui/kit';
+import { Button, Card, CardToolbar, Field, SectionTitle, IconButton, inputClass, selectClass } from '../../../../components/ui/kit';
+import { DefaultsLink } from './DetailsCards';
 import { useQuestionPool } from '../../ApplicantPage/components/InterviewData/hooks/useQuestionPool';
 import type { JobForm, KitStageForm, SetJobForm } from './types';
 
@@ -37,6 +38,36 @@ export function InterviewKitCard({ form, setForm }: { form: JobForm; setForm: Se
       </CardToolbar>
       <div className="space-y-4 p-4">
         <p className="text-sm text-slate-500 dark:text-slate-400">{t('kitHint', 'jobs')}</p>
+        {/* The job's pass mark: what the applicant page compares the interview score with. */}
+        <div className="max-w-md">
+          <Field
+            label={t('createPassMark', 'jobs')}
+            htmlFor="cj-pass-mark"
+            hint={
+              <>
+                {t('createPassMarkHint', 'jobs')} <DefaultsLink companyId={form.companyId} />
+              </>
+            }
+            optional
+          >
+            <div className="relative" dir="ltr">
+              <input
+                id="cj-pass-mark"
+                type="number"
+                min="0"
+                max="100"
+                value={form.interviewPassMark}
+                onChange={(e) => setForm((prev) => ({ ...prev, interviewPassMark: e.target.value }))}
+                placeholder="70"
+                className={`${inputClass} pe-8 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
+              />
+              <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-sm text-slate-400">%</span>
+            </div>
+          </Field>
+          {form.interviewPassMark === '' && (
+            <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-400">{t('createPassMarkEmpty', 'jobs')}</p>
+          )}
+        </div>
         {stages.map((st, i) => {
           const total = st.questions.reduce((sum, q) => sum + (Number(q.score) || 0), 0);
           const d = draft[i] ?? { text: '', score: '10' };

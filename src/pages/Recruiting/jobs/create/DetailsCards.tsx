@@ -9,6 +9,7 @@ import { CURRENCIES, companyCurrency } from '../../../../utils/money';
 import { companiesKeys, useCompanies } from '../../../../hooks/queries';
 import { Link } from 'react-router';
 import { paths } from '../../../../router/Paths';
+import { shownStatusName } from '../../../../utils/statusLabel';
 import type { JobFieldConfig } from '../../../../types/jobPositions';
 import {
   Button,
@@ -232,7 +233,7 @@ export function JobDetailsCard({
 // the currency and pass mark new jobs start with are set. A save there is
 // announced to this tab (lib/tabSync); coming back also reloads the companies,
 // so the new default shows without a refresh.
-function DefaultsLink({ companyId }: { companyId?: string }) {
+export function DefaultsLink({ companyId }: { companyId?: string }) {
   const { t } = useLocale();
   const queryClient = useQueryClient();
   const opened = useRef(false);
@@ -311,30 +312,6 @@ export function CompensationCard({ form, setForm }: { form: JobForm; setForm: Se
             className={`${inputClass} tabular-nums`}
           />
         </Field>
-        <Field
-          label={t('createPassMark', 'jobs')}
-          htmlFor="cj-pass-mark"
-          hint={
-            <>
-              {t('createPassMarkHint', 'jobs')} <DefaultsLink companyId={form.companyId} />
-            </>
-          }
-          optional
-        >
-          <div className="relative" dir="ltr">
-            <input
-              id="cj-pass-mark"
-              type="number"
-              min="0"
-              max="100"
-              value={form.interviewPassMark}
-              onChange={(e) => set(setForm, 'interviewPassMark', e.target.value)}
-              placeholder="70"
-              className={`${inputClass} pe-8 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
-            />
-            <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-sm text-slate-400">%</span>
-          </div>
-        </Field>
         <div className="md:col-span-2">
           <SwitchRow
             label={t('createSalaryVisible', 'jobs')}
@@ -359,7 +336,8 @@ export function ApplicationWindowCard({
 }) {
   const { t } = useLocale();
   const options = statuses
-    .map((s) => ({ value: String(s?._id || s?.id || '').trim(), label: toPlainString(s?.name), color: s.color }))
+    // The company's own name for each status (its label for a built-in one).
+    .map((s) => ({ value: String(s?._id || s?.id || '').trim(), label: shownStatusName({ name: toPlainString(s?.name), label: (s as { label?: string }).label }), color: s.color }))
     .filter((o) => o.value);
   const toggleStatus = (id: string) =>
     setForm((prev) => ({

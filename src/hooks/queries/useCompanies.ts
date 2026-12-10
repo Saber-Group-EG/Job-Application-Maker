@@ -805,6 +805,7 @@ export function useUpdateCompanyAiFeatures() {
   const { t } = useLocale();
 
   return useMutation({
+    meta: { syncTabs: [companiesKeys.all] },
     mutationFn: ({
       companyId,
       settingsId,

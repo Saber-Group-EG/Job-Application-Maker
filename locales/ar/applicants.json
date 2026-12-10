@@ -246,7 +246,8 @@
   "shortlistBy": "الترشيح حسب",
   "shortlistByRequirements": "درجة المتطلبات",
   "shortlistByAi": "درجة التوافق بالذكاء الاصطناعي",
-  "shortlistScore": "درجة الترشيح",
+  "shortlistScore": "المعتمدة في الترشيح",
   "shortlistFallback": "لا توجد درجة ذكاء اصطناعي لهذا المتقدم، لذلك تُستخدم درجة المتطلبات.",
-  "lastComment": "آخر تعليق"
+  "lastComment": "آخر تعليق",
+  "shortlistScoreLegend": "تشير إلى الدرجة المعتمدة في الترشيح."
 }
