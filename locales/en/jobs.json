@@ -390,5 +390,6 @@
   "kitTotal": "Total weight: {total}",
   "kitNewQuestion": "Type a question",
   "kitAddQuestion": "Add",
-  "kitFromLibrary": "Add from question library…"
+  "kitFromLibrary": "Add from question library…",
+  "changeCompanyDefault": "Change the company default"
 }

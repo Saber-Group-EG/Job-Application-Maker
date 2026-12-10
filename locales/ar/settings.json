@@ -493,5 +493,8 @@
   "subscription.exemptText": "تم إنشاء {company} قبل تفعيل نظام الفوترة، لذلك لا تُحتسب عليها رسوم ولا تنطبق عليها حدود استخدام.",
   "subscription.creditsNotEmails": "الرصيد يقيس استخدام المنصة وليس عدد الإيميلات. الإرسال عبر خدمة الإرسال المشتركة محدد بـ 100 إيميل يوميًا؛ اطلب حدًا أعلى مدفوعًا، أو اربط حساب Gmail الخاص بك.",
   "interviewCompany.aiJobSearchNoResults": "لا توجد وظائف مطابقة",
-  "subscription.page": "صفحة"
+  "subscription.page": "صفحة",
+  "companySettings.title": "إعدادات الشركة",
+  "companySettings.description": "ما تضبطه الشركة مرة واحدة: ما تبدأ به الوظائف الجديدة، وحالاتها، وأسباب الرفض، وأسئلة المقابلات.",
+  "companySettings.tabGeneral": "عام"
 }
