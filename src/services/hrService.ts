@@ -4,6 +4,7 @@ import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
 import type {
+  PayrollSettingsRow, SalaryComponent, PayrollRun, PayslipRow, Payslip, PayrollAdjustment, CompensationRow,
   LeaveSetup, LeaveType, Shift, WorkLocation, BoardRow, AttendanceDay, Punch, Correction, Assignment, LeaveRequest, LeaveRequestInput, LeaveBalance, LedgerRow, TeamCalendar, Holiday,
 } from '../types/hr';
 import type { AuditEntry, ConversionPrefill, Employee, EmployeeInput, HistoryRow, JobInput, OrgChart, Position, PositionInput } from '../types/hr';
@@ -94,4 +95,29 @@ export const hrService = {
   importPunches: (c: string, csv: string) =>
     call<{ data: { read: number; added: number; duplicates: number; errors: Array<{ row: number; message: string }> } }>(c, 'post', '/attendance/import', { csv }).then((r) => r.data),
   recompute: (c: string, from: string, to: string) => call<{ data: { days: number } }>(c, 'post', '/attendance/recompute', { from, to }).then((r) => r.data),
+
+  payrollSetup: (c: string) => call<{ data: { settings: PayrollSettingsRow[]; components: SalaryComponent[] } }>(c, 'get', '/payroll/setup').then((r) => r.data),
+  savePayrollSettings: (c: string, body: unknown) => call(c, 'post', '/payroll/settings', body),
+  saveComponent: (c: string, id: string | undefined, body: Partial<SalaryComponent>) => call(c, id ? 'patch' : 'post', id ? `/payroll/components/${id}` : '/payroll/components', body),
+  compensation: (c: string, employeeId: string) => call<{ data: CompensationRow[] }>(c, 'get', `/payroll/compensation/${employeeId}`).then((r) => r.data),
+  setCompensation: (c: string, body: { employeeId: string; effectiveFrom: string; lines: Array<{ componentId: string; amount: number }>; note?: string }) =>
+    call(c, 'post', '/payroll/compensation', body),
+  adjustments: (c: string, month?: string) => call<{ data: PayrollAdjustment[] }>(c, 'get', '/payroll/adjustments', undefined, month ? { month } : undefined).then((r) => r.data),
+  createAdjustment: (c: string, body: unknown) => call(c, 'post', '/payroll/adjustments', body),
+  deleteAdjustment: (c: string, id: string) => call(c, 'delete', `/payroll/adjustments/${id}`),
+  runs: (c: string) => call<{ data: PayrollRun[] }>(c, 'get', '/payroll/runs').then((r) => r.data),
+  createRun: (c: string, month: string) => call<{ data: PayrollRun }>(c, 'post', '/payroll/runs', { month }).then((r) => r.data),
+  run: (c: string, id: string) => call<{ data: PayrollRun & { payslips: PayslipRow[] } }>(c, 'get', `/payroll/runs/${id}`).then((r) => r.data),
+  recomputeRun: (c: string, id: string) => call<{ data: PayrollRun }>(c, 'post', `/payroll/runs/${id}/recompute`, {}).then((r) => r.data),
+  setRunStatus: (c: string, id: string, status: string) => call<{ data: PayrollRun }>(c, 'post', `/payroll/runs/${id}/status`, { status }).then((r) => r.data),
+  deleteRun: (c: string, id: string) => call(c, 'delete', `/payroll/runs/${id}`),
+  payslip: (c: string, id: string) => call<{ data: Payslip }>(c, 'get', `/payroll/payslips/${id}`).then((r) => r.data),
+  bankFile: async (c: string, id: string): Promise<Blob> => {
+    try {
+      const res = await axios.get(`${BASE}/payroll/runs/${id}/bank-file`, { headers: { 'X-Company-Id': c }, responseType: 'blob' });
+      return res.data as Blob;
+    } catch (error) {
+      throw new ApiError(getErrorMessage(error), (error as { response?: { status?: number } }).response?.status);
+    }
+  },
 };

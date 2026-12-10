@@ -60,5 +60,6 @@
   "employees": "Employees",
   "orgChart": "Org chart",
   "leave": "Leave",
-  "attendance": "Attendance"
+  "attendance": "Attendance",
+  "payroll": "Payroll"
 }

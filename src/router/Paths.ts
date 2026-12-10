@@ -18,6 +18,7 @@ export const paths = {
     orgChart: '/org-chart',
     leave: '/leave',
     attendance: '/attendance',
+    payroll: '/payroll',
   },
 
   landing: {

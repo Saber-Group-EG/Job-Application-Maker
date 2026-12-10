@@ -2,7 +2,7 @@
 // Documents (comes with HR item 7), Activity (audit trail).
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { Briefcase, CalendarDays, Clock, FileText, History, Pencil, Plus, ScrollText, UserRound } from 'lucide-react';
+import { Banknote, Briefcase, CalendarDays, Clock, FileText, History, Pencil, Plus, ScrollText, UserRound } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
 import { CompanyPickerState, useCompanyFromUrl } from '../../components/common/CompanyPicker';
@@ -11,6 +11,7 @@ import { useDepartments } from '../../hooks/queries/useDepartments';
 import { usePositions } from '../../hooks/queries/useOrgStructure';
 import EmployeeFormDialog from '../../components/hr/EmployeeFormDialog';
 import EmployeeLeaveTab from '../../components/hr/EmployeeLeaveTab';
+import EmployeePayTab from '../../components/hr/EmployeePayTab';
 import EmployeeAttendanceTab from '../../components/hr/EmployeeAttendanceTab';
 import { EmployeeStatusBadge } from '../../components/hr/EmployeeStatusBadge';
 import { departmentLabel, formatDay, formatSalary, positionLabel } from '../../utils/hrFormat';
@@ -20,7 +21,7 @@ import {
 } from '../promos/components/PromoUI';
 import { EMPLOYMENT_TYPES, type Employee, type HistoryRow } from '../../types/hr';
 
-type Tab = 'overview' | 'history' | 'leave' | 'attendance' | 'documents' | 'activity';
+type Tab = 'overview' | 'history' | 'pay' | 'leave' | 'attendance' | 'documents' | 'activity';
 
 function Info({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
@@ -49,6 +50,7 @@ export default function EmployeeProfile() {
   const { data: allPositions = [] } = usePositions(companyId);
   const canWrite = hasPermission('Employee Management', 'write');
   const canLeave = hasPermission('Leave Management', 'read');
+  const canPay = hasPermission('Payroll Management', 'read') && hasPermission('Employee Sensitive Data', 'read');
   const canAttendance = hasPermission('Attendance Management', 'read');
 
   const depById = useMemo(() => Object.fromEntries((departments as Array<{ _id: string; name?: { en?: string; ar?: string } }>).map((d) => [d._id, d])), [departments]);
@@ -85,6 +87,7 @@ export default function EmployeeProfile() {
         tabs={[
           { value: 'overview', label: t('tabOverview', 'hr'), icon: <UserRound className="size-4" /> },
           { value: 'history', label: t('tabHistory', 'hr'), icon: <History className="size-4" /> },
+          ...(canPay ? [{ value: 'pay' as Tab, label: t('tabPay', 'hr'), icon: <Banknote className="size-4" /> }] : []),
           ...(canLeave ? [{ value: 'leave' as Tab, label: t('leave', 'hr'), icon: <CalendarDays className="size-4" /> }] : []),
           ...(canAttendance ? [{ value: 'attendance' as Tab, label: t('attendance', 'hr'), icon: <Clock className="size-4" /> }] : []),
           { value: 'documents', label: t('tabDocuments', 'hr'), icon: <FileText className="size-4" /> },
@@ -111,6 +114,7 @@ export default function EmployeeProfile() {
         </Card>
       )}
 
+      {tab === 'pay' && <EmployeePayTab companyId={companyId} employeeId={id} basic={cur?.salary ?? null} />}
       {tab === 'leave' && <EmployeeLeaveTab companyId={companyId} employeeId={id} />}
       {tab === 'attendance' && <EmployeeAttendanceTab companyId={companyId} employeeId={id} />}
 

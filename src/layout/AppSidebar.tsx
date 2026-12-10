@@ -255,6 +255,12 @@ const AppSidebar: React.FC = () => {
           path: '/attendance',
           show: can('Attendance Management', 'read'),
         },
+        {
+          name: 'Payroll',
+          tKey: 'payroll',
+          path: '/payroll',
+          show: can('Payroll Management', 'read') && can('Employee Sensitive Data', 'read'),
+        },
       ],
     },
     { icon: <BarChart3 />, name: 'Reports', tKey: 'reports', path: '/reports', show: can('Applicant Management', 'read'), block: 'company' },

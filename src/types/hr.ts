@@ -303,3 +303,96 @@ export interface Assignment {
   effectiveFrom: string;
   effectiveTo: string | null;
 }
+
+// ---------- payroll (amounts in piasters) ----------
+export type RunStatus = 'draft' | 'reviewed' | 'approved' | 'paid' | 'locked';
+
+export interface PayrollSettingsRow {
+  _id: string;
+  effectiveFrom: string;
+  insurance: { employeeRateBp: number; employerRateBp: number; minInsurable: number; maxInsurable: number };
+  tax: { personalExemption: number; brackets: Array<{ upTo: number | null; rateBp: number }> };
+  dailyRateDivisor: number;
+  confirmed: boolean;
+  note: string;
+}
+
+export interface SalaryComponent {
+  _id: string;
+  code: string;
+  name: Bilingual;
+  kind: 'earning' | 'deduction';
+  taxable: boolean;
+  insurable: boolean;
+  order: number;
+  active: boolean;
+}
+
+export interface RunTotals { count: number; gross: number; net: number; siEmployee: number; siEmployer: number; tax: number; deductions: number }
+
+export interface PayrollRun {
+  _id: string;
+  month: string;
+  status: RunStatus;
+  totals: RunTotals;
+  settings: { confirmed: boolean; effectiveFrom: string };
+  history: Array<{ status: RunStatus; byName: string; at: string }>;
+  computedAt: string | null;
+  skipped?: Array<{ employeeId: string; reason: string }>;
+}
+
+export interface PayslipEmployee { fullName: string; fullNameAr: string; employeeNo: number | null; jobTitle: string; departmentId: string | null; bankName: string; accountLast4: string | null }
+
+export interface PayslipRow {
+  _id: string;
+  employeeId: string;
+  employee: PayslipEmployee;
+  days: { inMonth: number; employed: number; unpaidLeave: number; absent: number };
+  gross: number;
+  siEmployee: number;
+  siEmployer: number;
+  incomeTax: number;
+  otherDeductions: number;
+  net: number;
+  previous: { gross: number; net: number } | null;
+}
+
+export interface PayslipLine { code: string; name: { en?: string; ar?: string }; kind: 'earning' | 'absence' | 'statutory' | 'deduction' | 'employer'; amount: number; note?: string }
+
+export interface Payslip {
+  _id: string;
+  runId: string;
+  month: string;
+  status?: RunStatus;
+  employeeId: string;
+  employee: PayslipEmployee;
+  days: { inMonth: number; employed: number; unpaidLeave: number; absent: number };
+  lines: PayslipLine[];
+  gross: number;
+  insurableWage: number;
+  siEmployee: number;
+  siEmployer: number;
+  taxableAnnual: number;
+  incomeTax: number;
+  otherDeductions: number;
+  totalDeductions: number;
+  net: number;
+  currency: string;
+  previous?: Payslip | null;
+}
+
+export interface PayrollAdjustment {
+  _id: string;
+  employeeId: string;
+  employee: { fullName: string; fullNameAr: string } | null;
+  month: string;
+  name: Bilingual;
+  kind: 'earning' | 'deduction';
+  amount: number;
+  taxable: boolean;
+  insurable: boolean;
+  reason: string;
+  applied: boolean;
+}
+
+export interface CompensationRow { _id: string; effectiveFrom: string; effectiveTo: string | null; lines: Array<{ componentId: string; amount: number }>; note: string }

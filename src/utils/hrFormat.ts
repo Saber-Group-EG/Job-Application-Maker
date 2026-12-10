@@ -39,3 +39,14 @@ export function formatMinutes(m: number, t: (k: string, ns?: string, p?: Record<
   const r = m % 60;
   return h ? t('hoursMinutes', 'hr', { h, m: r }) : t('minutesN', 'hr', { n: r });
 }
+
+// Piasters -> "EGP 12,500.50" / "١٢٬٥٠٠٫٥٠ ج.م."
+export function formatPiasters(p: number | null | undefined, locale: string) {
+  if (p == null) return '—';
+  return new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', { style: 'currency', currency: 'EGP', currencyDisplay: locale === 'ar' ? 'symbol' : 'code', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(p / 100);
+}
+
+// '2026-03' -> "March 2026" / "مارس ٢٠٢٦"
+export function monthLabel(m: string, locale: string) {
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-01T00:00:00Z`));
+}
