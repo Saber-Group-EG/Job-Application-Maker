@@ -2,12 +2,13 @@
 // Documents (comes with HR item 7), Activity (audit trail).
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { Banknote, Briefcase, ListChecks, CalendarDays, Clock, FileText, History, Pencil, Plus, ScrollText, UserRound } from 'lucide-react';
+import { Banknote, Briefcase, ListChecks, Send, CalendarDays, Clock, FileText, History, Pencil, Plus, ScrollText, UserRound } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
 import { CompanyPickerState, useCompanyFromUrl } from '../../components/common/CompanyPicker';
 import { useAddHistoryChange, useEmployee, useEmployeeAudit, useEmployees, useUpdateEmployee } from '../../hooks/queries/useEmployees';
 import { useDepartments } from '../../hooks/queries/useDepartments';
+import { useInviteEmployee } from '../../hooks/queries/useSelfService';
 import { usePositions } from '../../hooks/queries/useOrgStructure';
 import EmployeeFormDialog from '../../components/hr/EmployeeFormDialog';
 import EmployeeLeaveTab from '../../components/hr/EmployeeLeaveTab';
@@ -50,6 +51,7 @@ export default function EmployeeProfile() {
   const { data: departments = [] } = useDepartments(companyId || undefined, { enabled: !!companyId });
   const { data: people } = useEmployees(companyId, { limit: 200, status: '' });
   const update = useUpdateEmployee(companyId, id);
+  const invite = useInviteEmployee(companyId);
   const { data: allPositions = [] } = usePositions(companyId);
   const canWrite = hasPermission('Employee Management', 'write');
   const canLeave = hasPermission('Leave Management', 'read');
@@ -81,8 +83,23 @@ export default function EmployeeProfile() {
         </span>
       }
       subtitle={[cur?.jobTitle, cur?.departmentId ? departmentLabel(depById[cur.departmentId], locale) : null, emp.employeeNo != null ? `#${emp.employeeNo}` : null].filter(Boolean).join(' · ')}
-      actions={canWrite && <Button icon={<Pencil className="size-4" />} onClick={() => setEditing(true)}>{t('editPersonal', 'hr')}</Button>}
+      actions={
+        canWrite && (
+          <>
+            {emp.userId ? (
+              <Badge tone="green">{t('hasAppLogin', 'hr')}</Badge>
+            ) : (
+              <Button icon={<Send className="size-4" />} loading={invite.isPending} disabled={!emp.email} title={!emp.email ? t('addEmailFirst', 'hr') : undefined} onClick={() => invite.mutate(emp._id)}>
+                {t('inviteSelfService', 'hr')}
+              </Button>
+            )}
+            <Button icon={<Pencil className="size-4" />} onClick={() => setEditing(true)}>{t('editPersonal', 'hr')}</Button>
+          </>
+        )
+      }
     >
+      {invite.error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{invite.error.message}</p>}
+      {invite.data && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{invite.data.linkedExisting ? t('inviteLinked', 'hr') : invite.data.emailed ? t('inviteSent', 'hr') : t('inviteNotEmailed', 'hr')}</p>}
       <TabBar<Tab>
         ariaLabel={t('employeeTabs', 'hr')}
         value={tab}

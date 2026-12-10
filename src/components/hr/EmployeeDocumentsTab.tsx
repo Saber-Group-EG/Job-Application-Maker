@@ -17,7 +17,7 @@ const ACCEPT = 'application/pdf,image/jpeg,image/png';
 const todayKey = () => new Date().toISOString().slice(0, 10);
 const inDays = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 
-export default function EmployeeDocumentsTab({ companyId, employeeId }: { companyId: string; employeeId: string }) {
+export default function EmployeeDocumentsTab({ companyId, employeeId, self = false }: { companyId: string; employeeId: string; self?: boolean }) {
   const { t, locale } = useLocale();
   const { hasPermission } = useAuth();
   const q = useEmployeeDocuments(companyId, employeeId);
@@ -26,7 +26,9 @@ export default function EmployeeDocumentsTab({ companyId, employeeId }: { compan
   const [editing, setEditing] = useState<EmployeeDoc | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const canWrite = hasPermission('Employee Management', 'write');
+  const canWrite = !self && hasPermission('Employee Management', 'write');
+  // An employee may add their own documents (always visible to them and HR).
+  const canAdd = canWrite || self;
 
   const groups = useMemo(() => {
     const m = new Map<DocumentType, EmployeeDoc[]>();
@@ -57,7 +59,7 @@ export default function EmployeeDocumentsTab({ companyId, employeeId }: { compan
     <Card>
       <div className="flex items-center justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-800">
         <p className="text-sm text-slate-500">{t('documentsHelp', 'hr')}</p>
-        {canWrite && <Button size="sm" variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>{t('addDocument', 'hr')}</Button>}
+        {canAdd && <Button size="sm" variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>{t('addDocument', 'hr')}</Button>}
       </div>
       {(err || del.error) && <p role="alert" className="px-4 pt-3 text-sm text-rose-600">{err || del.error?.message}</p>}
       {q.isLoading ? (
@@ -109,13 +111,13 @@ export default function EmployeeDocumentsTab({ companyId, employeeId }: { compan
           ))}
         </div>
       )}
-      {adding && <DocumentDialog companyId={companyId} employeeId={employeeId} onClose={() => setAdding(false)} />}
+      {adding && <DocumentDialog companyId={companyId} employeeId={employeeId} self={self} onClose={() => setAdding(false)} />}
       {editing && <DocumentDialog companyId={companyId} employeeId={employeeId} doc={editing} onClose={() => setEditing(null)} />}
     </Card>
   );
 }
 
-function DocumentDialog({ companyId, employeeId, doc, onClose }: { companyId: string; employeeId: string; doc?: EmployeeDoc; onClose: () => void }) {
+function DocumentDialog({ companyId, employeeId, doc, onClose, self = false }: { companyId: string; employeeId: string; doc?: EmployeeDoc; onClose: () => void; self?: boolean }) {
   const { t } = useLocale();
   const upload = useUploadDocument(companyId, employeeId);
   const update = useUpdateDocument(companyId, employeeId);
@@ -158,14 +160,14 @@ function DocumentDialog({ companyId, employeeId, doc, onClose }: { companyId: st
         <Field label={t('documentTitle', 'hr')} htmlFor="doc-title" optional><input id="doc-title" className={inputClass} value={f.title} onChange={(e) => setF((s) => ({ ...s, title: e.target.value }))} /></Field>
         <Field label={t('issueDate', 'hr')} htmlFor="doc-issue" optional><input id="doc-issue" type="date" className={inputClass} value={f.issueDate} onChange={(e) => setF((s) => ({ ...s, issueDate: e.target.value }))} /></Field>
         <Field label={t('expiryDate', 'hr')} htmlFor="doc-exp" optional hint={t('expiryHint', 'hr')}><input id="doc-exp" type="date" className={inputClass} value={f.expiryDate} onChange={(e) => setF((s) => ({ ...s, expiryDate: e.target.value }))} /></Field>
-        <div className="sm:col-span-2">
+        {!self && <div className="sm:col-span-2">
           <Field label={t('whoCanSee', 'hr')} htmlFor="doc-vis">
             <select id="doc-vis" className={selectClass} value={f.visibility} onChange={(e) => setF((s) => ({ ...s, visibility: e.target.value as 'employee' | 'hr' }))}>
               <option value="hr">{t('visibility_hr', 'hr')}</option>
               <option value="employee">{t('visibility_employee', 'hr')}</option>
             </select>
           </Field>
-        </div>
+        </div>}
       </div>
     </Dialog>
   );

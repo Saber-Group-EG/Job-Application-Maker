@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useCompanyFilter } from '../../context/CompanyFilterContext';
+import { useQuery } from '@tanstack/react-query';
 import { usePayslip } from '../../hooks/queries/usePayroll';
+import { hrService } from '../../services/hrService';
 import { formatPiasters, monthLabel } from '../../utils/hrFormat';
 import { downloadPayslipPdf } from '../../utils/payslipPdf';
 import { Badge, Button, Dialog, ErrorState, SkeletonRows, type BadgeTone } from '../../pages/promos/components/PromoUI';
@@ -64,10 +66,13 @@ function Lines({ slip, prev }: { slip: Payslip; prev?: Payslip | null }) {
   );
 }
 
-export function PayslipDialog({ companyId, id, onClose }: { companyId: string; id: string; onClose: () => void }) {
+export function PayslipDialog({ companyId, id, onClose, self = false }: { companyId: string; id: string; onClose: () => void; self?: boolean }) {
   const { t, locale } = useLocale();
   const { companyOptions } = useCompanyFilter();
-  const q = usePayslip(companyId, id);
+  // self: the signed-in employee's own payslip (no payroll permission needed).
+  const hrQ = usePayslip(self ? null : companyId, id);
+  const selfQ = useQuery({ queryKey: ['hr', 'self', 'payslip', companyId, id], queryFn: () => hrService.myPayslip(companyId, id), enabled: self });
+  const q = self ? selfQ : hrQ;
   const [busy, setBusy] = useState(false);
   const slip = q.data;
   const option = companyOptions.find((o) => o.id === companyId);

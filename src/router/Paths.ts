@@ -20,6 +20,8 @@ export const paths = {
     attendance: '/attendance',
     payroll: '/payroll',
     onboarding: '/onboarding',
+    me: '/me',
+    requests: '/hr-requests',
   },
 
   landing: {

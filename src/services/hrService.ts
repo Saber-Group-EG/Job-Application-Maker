@@ -4,7 +4,7 @@ import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
 import type {
-  OnbTemplate, OnbTask, OnbBoardRow, EmployeeDoc, DocumentType,
+  OnbTemplate, OnbTask, OnbBoardRow, EmployeeDoc, DocumentType, SelfLeave, SelfRequest, MyToday,
   PayrollSettingsRow, SalaryComponent, PayrollRun, PayslipRow, Payslip, PayrollAdjustment, CompensationRow,
   LeaveSetup, LeaveType, Shift, WorkLocation, BoardRow, AttendanceDay, Punch, Correction, Assignment, LeaveRequest, LeaveRequestInput, LeaveBalance, LedgerRow, TeamCalendar, Holiday,
 } from '../types/hr';
@@ -144,6 +144,24 @@ export const hrService = {
     void _source;
     return call<{ data: EmployeeDoc }>(c, 'post', `/documents/${data.documentId}/confirm`, rest).then((r) => r.data);
   },
+  // ---- self-service (the employee comes from the sign-in) ----
+  me: (c: string) => call<{ data: Employee | null }>(c, 'get', '/me').then((r) => r.data),
+  updateMe: (c: string, body: { phone?: string; address?: string; emergencyContact?: { name: string; relation: string; phone: string } }) => call(c, 'patch', '/me', body),
+  myLeave: (c: string) => call<{ data: SelfLeave }>(c, 'get', '/me/leave').then((r) => r.data),
+  requestMyLeave: (c: string, body: { leaveTypeId: string; startDate: string; endDate: string; halfDay: 'am' | 'pm' | null; reason: string; attachment?: { url: string; name: string } | null }) =>
+    call(c, 'post', '/me/leave', body),
+  cancelMyLeave: (c: string, id: string) => call(c, 'post', `/me/leave/${id}/cancel`, {}),
+  myRequests: (c: string) => call<{ data: SelfRequest[] }>(c, 'get', '/me/requests').then((r) => r.data),
+  createMyRequest: (c: string, body: { kind: 'letter' | 'data_change'; letterType?: string; purpose?: string; changes?: Record<string, string> }) => call(c, 'post', '/me/requests', body),
+  myToday: (c: string) => call<{ data: MyToday | null }>(c, 'get', '/attendance/me/today').then((r) => r.data),
+  punchMe: (c: string, type: 'in' | 'out') => call(c, 'post', '/attendance/punch', { type, source: 'web' }),
+  myPayslips: (c: string) => call<{ data: Array<{ _id: string; month: string; gross: number; net: number }> }>(c, 'get', '/payroll/me/payslips').then((r) => r.data),
+  myPayslip: (c: string, id: string) => call<{ data: Payslip }>(c, 'get', `/payroll/me/payslips/${id}`).then((r) => r.data),
+  myOnboarding: (c: string) => call<{ data: { employeeId: string; tasks: OnbTask[] } | null }>(c, 'get', '/onboarding/me').then((r) => r.data),
+  // ---- HR: invitations and requests ----
+  inviteEmployee: (c: string, id: string) => call<{ data: { emailed: boolean; linkedExisting?: boolean; resent?: boolean } }>(c, 'post', `/employees/${id}/invite`, {}).then((r) => r.data),
+  hrRequests: (c: string, status?: string) => call<{ data: SelfRequest[] }>(c, 'get', '/requests', undefined, status ? { status } : undefined).then((r) => r.data),
+  decideRequest: (c: string, id: string, action: 'approve' | 'reject' | 'done', note?: string) => call(c, 'post', `/requests/${id}/${action}`, { note: note || '' }),
   bankFile: async (c: string, id: string): Promise<Blob> => {
     try {
       const res = await axios.get(`${BASE}/payroll/runs/${id}/bank-file`, { headers: { 'X-Company-Id': c }, responseType: 'blob' });

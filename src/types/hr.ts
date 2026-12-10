@@ -443,3 +443,31 @@ export interface EmployeeDoc {
   source: string;
   createdAt?: string;
 }
+
+// ---------- self-service ----------
+export interface SelfLeave {
+  types: Array<{ _id: string; name: Bilingual; requiresAttachment: boolean; halfDayAllowed: boolean; tracked: boolean }>;
+  balances: Array<{ leaveTypeId: string; balance: number; pending: number; available: number }>;
+  requests: Array<{ _id: string; leaveTypeId: string; startDate: string; endDate: string; halfDay: 'am' | 'pm' | null; days: number; reason: string; status: LeaveStatus; step: 'manager' | 'hr' | null; canCancel: boolean }>;
+}
+export interface SelfRequest {
+  _id: string;
+  employeeId: string;
+  employee?: { fullName: string; fullNameAr: string } | null;
+  kind: 'letter' | 'data_change';
+  letterType: string | null;
+  purpose: string;
+  changes: Record<string, string | null>;
+  status: 'pending' | 'approved' | 'rejected' | 'done';
+  note: string;
+  decidedByName?: string;
+  createdAt: string;
+}
+export interface MyToday {
+  employeeId: string;
+  shift: { name: Bilingual; start: string; end: string } | null;
+  location: { name: string; requireLocation: boolean; radiusMeters: number } | null;
+  punches: Array<{ _id: string; type: 'in' | 'out'; timestamp: string; source: string }>;
+  next: 'in' | 'out';
+  summary: { status: string; lateMinutes: number; workedMinutes: number; overtimeMinutes: number } | null;
+}

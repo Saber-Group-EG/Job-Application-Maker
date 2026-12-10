@@ -250,6 +250,12 @@ const AppSidebar: React.FC = () => {
           show: can('Onboarding Management', 'read'),
         },
         {
+          name: 'Employee requests',
+          tKey: 'employeeRequests',
+          path: '/hr-requests',
+          show: can('Employee Management', 'read'),
+        },
+        {
           name: 'Leave',
           tKey: 'leave',
           path: '/leave',
@@ -390,7 +396,13 @@ const AppSidebar: React.FC = () => {
     },
   ];
 
-  const navItems: NavItem[] = rawItems.flatMap((item) => {
+  // Employee self-service accounts (HR item 8) see only their own space.
+  const isEmployeeAccount = (user?.roleId as { name?: string } | undefined)?.name === 'Employee';
+  const sourceItems: NavItem[] = isEmployeeAccount
+    ? [{ icon: <IdCard />, name: 'My space', tKey: 'mySpace', path: '/me', block: 'overview' }]
+    : rawItems;
+
+  const navItems: NavItem[] = sourceItems.flatMap((item) => {
     if (!item.subItems) return item.show === false ? [] : [item];
     const visible = item.subItems.filter((s) => s.show !== false);
     if (visible.length === 0) return [];
