@@ -1,0 +1,182 @@
+// Employee profile > Assets (current and past) and > Offboarding (start,
+// checklist, blockers, settlement preview, complete / cancel / reopen).
+import { useState } from 'react';
+import { CheckCircle2, Circle, DoorOpen, Package, Plus } from 'lucide-react';
+import { useLocale } from '../../context/LocaleContext';
+import { useAuth } from '../../context/AuthContext';
+import { AssignDialog, ReturnDialog } from './AssetBits';
+import { useEmployeeAssets, useEmployeeOffboarding, useOffboardingAction, useStartOffboarding, useUpdateOffboarding } from '../../hooks/queries/useAssetsOffboarding';
+import { formatDay, formatPiasters } from '../../utils/hrFormat';
+import { Badge, Button, Card, Dialog, EmptyState, ErrorState, Field, SkeletonRows, Table, Td, Th, inputClass, rowClass, selectClass, textareaClass } from '../../pages/promos/components/PromoUI';
+import type { AssetAssignment, OffboardingCase } from '../../types/hr';
+
+const todayKey = () => new Date().toISOString().slice(0, 10);
+
+export function EmployeeAssetsTab({ companyId, employeeId }: { companyId: string; employeeId: string }) {
+  const { t, locale } = useLocale();
+  const { hasPermission } = useAuth();
+  const q = useEmployeeAssets(companyId, employeeId);
+  const [adding, setAdding] = useState(false);
+  const [returning, setReturning] = useState<AssetAssignment | null>(null);
+  const canWrite = hasPermission('Employee Management', 'write');
+  if (q.isError) return <Card><ErrorState error={q.error} onRetry={() => q.refetch()} /></Card>;
+  return (
+    <Card>
+      <div className="flex items-center justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-800">
+        <h3 className="text-sm font-semibold">{t('assets', 'hr')}</h3>
+        {canWrite && <Button size="sm" variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>{t('handOver', 'hr')}</Button>}
+      </div>
+      {q.isLoading ? <table className="w-full"><tbody><SkeletonRows rows={3} cols={4} /></tbody></table> : !q.data?.length ? (
+        <EmptyState icon={<Package className="size-6" />} title={t('noAssetsHeld', 'hr')} />
+      ) : (
+        <Table minWidth={760}>
+          <thead><tr><Th>{t('asset', 'hr')}</Th><Th>{t('handedOver', 'hr')}</Th><Th>{t('returned', 'hr')}</Th><Th>{t('condition', 'hr')}</Th><Th align="end"><span className="sr-only">{t('actions', 'hr')}</span></Th></tr></thead>
+          <tbody>
+            {q.data.map((a) => (
+              <tr key={a._id} className={`${rowClass} ${a.returnedAt ? 'text-slate-500' : ''}`}>
+                <Td><span className="font-medium">{a.asset?.name || '—'}</span>{a.asset?.serial && <div className="font-mono text-xs" dir="ltr">{a.asset.serial}</div>}</Td>
+                <Td>{formatDay(a.assignedAt, locale)}{a.acknowledgedAt && <div className="text-xs text-emerald-700">{t('acknowledged', 'hr')}</div>}</Td>
+                <Td>{a.returnedAt ? formatDay(a.returnedAt, locale) : <Badge tone="blue">{t('withEmployee', 'hr')}</Badge>}</Td>
+                <Td className="text-xs">{[a.conditionOut, a.conditionIn].filter(Boolean).join(' → ') || '—'}</Td>
+                <Td align="end">{canWrite && !a.returnedAt && <Button size="sm" onClick={() => setReturning(a)}>{t('takeBack', 'hr')}</Button>}</Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+      {adding && <AssignDialog companyId={companyId} employeeId={employeeId} onClose={() => setAdding(false)} />}
+      {returning && <ReturnDialog companyId={companyId} assignmentId={returning._id} name={returning.asset?.name} onClose={() => setReturning(null)} />}
+    </Card>
+  );
+}
+
+export function EmployeeOffboardingTab({ companyId, employeeId }: { companyId: string; employeeId: string }) {
+  const { t, locale } = useLocale();
+  const { hasPermission } = useAuth();
+  const q = useEmployeeOffboarding(companyId, employeeId);
+  const [starting, setStarting] = useState(false);
+  const canWrite = hasPermission('Employee Management', 'write');
+  if (q.isError) return <Card><ErrorState error={q.error} onRetry={() => q.refetch()} /></Card>;
+  if (q.isLoading) return <Card><table className="w-full"><tbody><SkeletonRows rows={3} cols={3} /></tbody></table></Card>;
+  const c = q.data;
+  if (!c || c.status === 'cancelled') {
+    return (
+      <Card>
+        <EmptyState icon={<DoorOpen className="size-6" />} title={t('noOffboarding', 'hr')} text={c?.reopenedAt ? t('reopenedNote', 'hr', { date: formatDay(c.reopenedAt, locale), reason: c.reopenReason }) : t('noOffboardingText', 'hr')}
+          action={canWrite && <Button onClick={() => setStarting(true)}>{t('startOffboarding', 'hr')}</Button>} />
+        {starting && <StartDialog companyId={companyId} employeeId={employeeId} onClose={() => setStarting(false)} />}
+      </Card>
+    );
+  }
+  return <CaseView companyId={companyId} c={c} canWrite={canWrite} canReopen={hasPermission('Employee Sensitive Data', 'write')} />;
+}
+
+function StartDialog({ companyId, employeeId, onClose }: { companyId: string; employeeId: string; onClose: () => void }) {
+  const { t } = useLocale();
+  const start = useStartOffboarding(companyId);
+  const [f, setF] = useState({ kind: 'resignation' as 'resignation' | 'termination', reason: '', noticeDate: todayKey(), noticeDays: '30', lastWorkingDay: '' });
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
+  const suggested = f.noticeDate && f.noticeDays ? new Date(new Date(f.noticeDate).getTime() + Number(f.noticeDays) * 86400000).toISOString().slice(0, 10) : '';
+  const lwd = f.lastWorkingDay || suggested;
+  return (
+    <Dialog open onClose={onClose} title={t('startOffboarding', 'hr')} description={t('startOffboardingHint', 'hr')}
+      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={!lwd} loading={start.isPending} onClick={() => start.mutate({ employeeId, kind: f.kind, reason: f.reason.trim(), noticeDate: f.noticeDate, noticeDays: Number(f.noticeDays) || 0, lastWorkingDay: lwd }, { onSuccess: onClose })}>{t('save', 'hr')}</Button></>}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {start.error && <p role="alert" className="text-sm text-rose-600 sm:col-span-2">{start.error.message}</p>}
+        <Field label={t('offboardingKind', 'hr')} htmlFor="of-kind"><select id="of-kind" className={selectClass} value={f.kind} onChange={set('kind')}><option value="resignation">{t('kind_resignation', 'hr')}</option><option value="termination">{t('kind_termination', 'hr')}</option></select></Field>
+        <Field label={t('noticeDate', 'hr')} htmlFor="of-nd"><input id="of-nd" type="date" className={inputClass} value={f.noticeDate} onChange={set('noticeDate')} /></Field>
+        <Field label={t('noticeDays', 'hr')} htmlFor="of-days"><input id="of-days" type="number" min={0} dir="ltr" className={inputClass} value={f.noticeDays} onChange={set('noticeDays')} /></Field>
+        <Field label={t('lastWorkingDay', 'hr')} htmlFor="of-lwd" hint={t('lastDayHint', 'hr')}><input id="of-lwd" type="date" className={inputClass} value={lwd} onChange={set('lastWorkingDay')} /></Field>
+        <div className="sm:col-span-2"><Field label={t('reason', 'hr')} htmlFor="of-reason" optional><textarea id="of-reason" className={textareaClass} value={f.reason} onChange={set('reason')} /></Field></div>
+      </div>
+    </Dialog>
+  );
+}
+
+function CaseView({ companyId, c, canWrite, canReopen }: { companyId: string; c: OffboardingCase; canWrite: boolean; canReopen: boolean }) {
+  const { t, locale } = useLocale();
+  const update = useUpdateOffboarding(companyId);
+  const action = useOffboardingAction(companyId);
+  const [override, setOverride] = useState('');
+  const [notes, setNotes] = useState(c.exitInterview?.notes || '');
+  const [reopening, setReopening] = useState(false);
+  const [reopenReason, setReopenReason] = useState('');
+  const error = update.error?.message || action.error?.message;
+  const assetBlock = c.blockers?.find((b) => b.key === 'assets_returned');
+  const s = c.settlement;
+  const editable = canWrite && c.status === 'open';
+  return (
+    <div className="space-y-6">
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+        <div>
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            {t(`kind_${c.kind}`, 'hr')}
+            <Badge tone={c.executedAt ? 'slate' : c.status === 'completed' ? 'green' : 'amber'}>{c.executedAt ? t('employmentEnded', 'hr') : t(`off_${c.status}`, 'hr')}</Badge>
+          </div>
+          <p className="mt-1 text-sm text-slate-500">{t('lastDayOn', 'hr', { date: formatDay(c.lastWorkingDay, locale) })}{c.reason ? ` · ${c.reason}` : ''}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {editable && <Button variant="primary" disabled={!!c.blockers?.length} loading={action.isPending} onClick={() => action.mutate({ id: c._id, action: 'complete' })}>{t('completeOffboarding', 'hr')}</Button>}
+          {canWrite && !c.executedAt && <Button variant="ghost" loading={action.isPending} onClick={() => action.mutate({ id: c._id, action: 'cancel' })}>{t('cancelOffboarding', 'hr')}</Button>}
+          {canReopen && c.executedAt && <Button variant="danger" onClick={() => setReopening(true)}>{t('reopenTermination', 'hr')}</Button>}
+        </div>
+      </Card>
+      {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
+      {!c.executedAt && <p className="text-xs text-slate-500">{t('endsAutomatically', 'hr')}</p>}
+
+      <Card>
+        <h3 className="border-b border-slate-200 p-4 text-sm font-semibold dark:border-slate-800">{t('checklist', 'hr')}</h3>
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+          {c.checklist.map((it) => {
+            const isAssets = it.key === 'assets_returned';
+            const done = isAssets ? !assetBlock : it.done;
+            return (
+              <li key={it.key} className="flex flex-wrap items-center gap-3 p-4 text-sm">
+                <button type="button" disabled={!editable || isAssets} aria-pressed={done} onClick={() => update.mutate({ id: c._id, body: { items: [{ key: it.key, done: !it.done }] } })} className="disabled:cursor-default">
+                  {done ? <CheckCircle2 className="size-5 text-emerald-600" /> : <Circle className="size-5 text-slate-400" />}
+                </button>
+                <span className="flex-1">{locale === 'ar' ? it.title.ar || it.title.en : it.title.en || it.title.ar}</span>
+                {isAssets && (c.openAssets || 0) > 0 && <Badge tone={c.assetOverride ? 'amber' : 'red'}>{t('assetsOut', 'hr', { n: c.openAssets || 0 })}</Badge>}
+                {it.doneBy && !isAssets && <span className="text-xs text-slate-500">{it.doneBy}</span>}
+              </li>
+            );
+          })}
+        </ul>
+        {editable && (c.openAssets || 0) > 0 && !c.assetOverride && (
+          <div className="flex flex-wrap items-end gap-2 border-t border-slate-200 p-4 dark:border-slate-800">
+            <div className="min-w-64 flex-1"><Field label={t('assetOverride', 'hr')} htmlFor="of-ovr" hint={t('assetOverrideHint', 'hr')}><input id="of-ovr" className={inputClass} value={override} onChange={(e) => setOverride(e.target.value)} /></Field></div>
+            <Button disabled={override.trim().length < 3} loading={update.isPending} onClick={() => update.mutate({ id: c._id, body: { assetOverrideReason: override.trim() } })}>{t('save', 'hr')}</Button>
+          </div>
+        )}
+        {c.assetOverride && <p className="border-t border-slate-200 p-4 text-xs text-amber-700 dark:border-slate-800">{t('overrideNote', 'hr', { reason: c.assetOverride.reason })}</p>}
+      </Card>
+
+      <Card className="space-y-3 p-5">
+        <h3 className="text-sm font-semibold">{t('exitInterview', 'hr')}</h3>
+        <textarea aria-label={t('exitInterview', 'hr')} className={textareaClass} disabled={!editable} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        {editable && <Button size="sm" loading={update.isPending} onClick={() => update.mutate({ id: c._id, body: { exitInterview: { done: !!notes.trim(), notes } } })}>{t('save', 'hr')}</Button>}
+      </Card>
+
+      <Card className="space-y-2 p-5 text-sm">
+        <h3 className="font-semibold">{t('settlementPreview', 'hr')}</h3>
+        <p className="text-xs text-slate-500">{t('settlementHint', 'hr')}</p>
+        {s?.hidden ? (
+          <p>{t('unusedLeaveDays', 'hr')}: <b dir="ltr">{s.leaveDays}</b></p>
+        ) : s ? (
+          <dl className="grid gap-2 sm:grid-cols-2">
+            <div className="flex justify-between gap-3"><dt>{t('lastMonthPay', 'hr', { worked: s.worked ?? 0, days: s.inMonth ?? 0 })}</dt><dd className="tabular-nums">{formatPiasters(s.proratedPay ?? 0, locale)}</dd></div>
+            <div className="flex justify-between gap-3"><dt>{t('unusedLeave', 'hr', { days: s.leaveDays })}</dt><dd className="tabular-nums">{formatPiasters(s.leaveAmount ?? 0, locale)}</dd></div>
+            <div className="flex justify-between gap-3 font-semibold sm:col-span-2"><dt>{t('total', 'hr')}</dt><dd className="tabular-nums">{formatPiasters(s.total ?? 0, locale)}</dd></div>
+          </dl>
+        ) : null}
+      </Card>
+
+      {reopening && (
+        <Dialog open onClose={() => setReopening(false)} size="sm" title={t('reopenTermination', 'hr')} description={t('reopenHint', 'hr')}
+          footer={<><Button onClick={() => setReopening(false)}>{t('cancel', 'hr')}</Button><Button variant="danger" disabled={reopenReason.trim().length < 3} loading={action.isPending} onClick={() => action.mutate({ id: c._id, action: 'reopen', reason: reopenReason.trim() }, { onSuccess: () => setReopening(false) })}>{t('reopenTermination', 'hr')}</Button></>}>
+          <Field label={t('reason', 'hr')} htmlFor="ro-reason"><input id="ro-reason" className={inputClass} value={reopenReason} onChange={(e) => setReopenReason(e.target.value)} /></Field>
+        </Dialog>
+      )}
+    </div>
+  );
+}

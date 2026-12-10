@@ -499,3 +499,51 @@ export interface Review {
   role: 'employee' | 'manager' | 'hr';
 }
 export interface Goal { _id: string; employeeId: string; cycleId: string | null; title: string; description: string; weight: number; progress: number; dueDate: string | null; status: 'open' | 'done' | 'dropped' }
+
+// ---------- assets and offboarding ----------
+export type AssetType = 'laptop' | 'phone' | 'sim' | 'card' | 'vehicle' | 'tool' | 'other';
+export const ASSET_TYPES: AssetType[] = ['laptop', 'phone', 'sim', 'card', 'vehicle', 'tool', 'other'];
+export interface Asset {
+  _id: string;
+  type: AssetType;
+  name: string;
+  serial: string;
+  status: 'available' | 'assigned' | 'repair' | 'retired';
+  notes: string;
+  purchase: { date: string | null; cost: number | null; vendor: string };
+  holder: { assignmentId: string; employeeId: string; fullName: string; fullNameAr: string; since: string } | null;
+}
+export interface AssetAssignment {
+  _id: string;
+  assetId: string;
+  asset: { type: AssetType; name: string; serial: string } | null;
+  assignedAt: string;
+  returnedAt: string | null;
+  conditionOut: string;
+  conditionIn: string;
+  acknowledgedAt: string | null;
+}
+export interface OffboardingItem { key: string; title: Bilingual; done: boolean; doneAt: string | null; doneBy: string; note: string }
+export interface OffboardingCase {
+  _id: string;
+  employeeId: string;
+  employee?: { fullName: string; fullNameAr: string } | null;
+  kind: 'resignation' | 'termination';
+  reason: string;
+  noticeDays: number;
+  noticeDate: string;
+  lastWorkingDay: string;
+  status: 'open' | 'completed' | 'cancelled';
+  executedAt: string | null;
+  checklist: OffboardingItem[];
+  exitInterview: { done: boolean; notes: string };
+  assetOverride: { reason: string; at: string } | null;
+  completedAt: string | null;
+  reopenedAt: string | null;
+  reopenReason: string;
+  openAssets?: number;
+  blockers?: Array<{ key: string; openAssets?: number }>;
+  settlement?: { month?: string; inMonth?: number; worked?: number; proratedPay?: number; leaveDays: number; leaveAmount?: number; total?: number; hidden?: boolean };
+  done?: number;
+  total?: number;
+}

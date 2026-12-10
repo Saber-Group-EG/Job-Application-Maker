@@ -4,6 +4,7 @@ import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
 import type {
+  Asset, AssetAssignment, OffboardingCase,
   ReviewTemplate, ReviewCycle, Review, ReviewAnswer, CycleStats, Goal,
   OnbTemplate, OnbTask, OnbBoardRow, EmployeeDoc, DocumentType, SelfLeave, SelfRequest, MyToday,
   PayrollSettingsRow, SalaryComponent, PayrollRun, PayslipRow, Payslip, PayrollAdjustment, CompensationRow,
@@ -179,6 +180,22 @@ export const hrService = {
   goals: (c: string, employeeId: string) => call<{ data: Goal[] }>(c, 'get', '/performance/goals', undefined, { employeeId }).then((r) => r.data),
   createGoal: (c: string, body: Partial<Goal> & { employeeId: string }) => call(c, 'post', '/performance/goals', body),
   updateGoal: (c: string, id: string, body: Partial<Goal> & { deleted?: boolean }) => call(c, 'patch', `/performance/goals/${id}`, body),
+  // ---- assets ----
+  assets: (c: string, status?: string) => call<{ data: Asset[] }>(c, 'get', '/assets', undefined, status ? { status } : undefined).then((r) => r.data),
+  saveAsset: (c: string, id: string | undefined, body: Partial<Omit<Asset, 'purchase'>> & { purchase?: { date?: string | null; cost?: number | null; vendor?: string } }) =>
+    call(c, id ? 'patch' : 'post', id ? `/assets/${id}` : '/assets', body),
+  assignAsset: (c: string, body: { assetId: string; employeeId: string; conditionOut?: string }) => call(c, 'post', '/assets/assign', body),
+  returnAsset: (c: string, assignmentId: string, body: { conditionIn?: string; status?: 'available' | 'repair' }) => call(c, 'post', `/asset-assignments/${assignmentId}/return`, body),
+  employeeAssets: (c: string, employeeId: string) => call<{ data: AssetAssignment[] }>(c, 'get', `/employees/${employeeId}/assets`).then((r) => r.data),
+  myAssets: (c: string) => call<{ data: AssetAssignment[] }>(c, 'get', '/me/assets').then((r) => r.data),
+  acknowledgeAsset: (c: string, id: string) => call(c, 'post', `/me/assets/${id}/acknowledge`, {}),
+  // ---- offboarding ----
+  offboardings: (c: string, status?: string) => call<{ data: OffboardingCase[] }>(c, 'get', '/offboarding', undefined, status ? { status } : undefined).then((r) => r.data),
+  employeeOffboarding: (c: string, employeeId: string) => call<{ data: OffboardingCase | null }>(c, 'get', `/employees/${employeeId}/offboarding`).then((r) => r.data),
+  startOffboarding: (c: string, body: { employeeId: string; kind: 'resignation' | 'termination'; reason?: string; noticeDays?: number; noticeDate?: string; lastWorkingDay: string }) =>
+    call(c, 'post', '/offboarding', body),
+  updateOffboarding: (c: string, id: string, body: Record<string, unknown>) => call(c, 'patch', `/offboarding/${id}`, body),
+  offboardingAction: (c: string, id: string, action: 'complete' | 'cancel' | 'reopen', reason?: string) => call(c, 'post', `/offboarding/${id}/${action}`, reason ? { reason } : {}),
   bankFile: async (c: string, id: string): Promise<Blob> => {
     try {
       const res = await axios.get(`${BASE}/payroll/runs/${id}/bank-file`, { headers: { 'X-Company-Id': c }, responseType: 'blob' });

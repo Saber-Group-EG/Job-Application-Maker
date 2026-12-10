@@ -2,7 +2,7 @@
 // Documents (comes with HR item 7), Activity (audit trail).
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { Banknote, Briefcase, Gauge, ListChecks, Send, CalendarDays, Clock, FileText, History, Pencil, Plus, ScrollText, UserRound } from 'lucide-react';
+import { Banknote, Briefcase, DoorOpen, Gauge, ListChecks, Package, Send, CalendarDays, Clock, FileText, History, Pencil, Plus, ScrollText, UserRound } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
 import { CompanyPickerState, useCompanyFromUrl } from '../../components/common/CompanyPicker';
@@ -15,6 +15,7 @@ import EmployeeLeaveTab from '../../components/hr/EmployeeLeaveTab';
 import EmployeeDocumentsTab from '../../components/hr/EmployeeDocumentsTab';
 import EmployeeOnboardingTab from '../../components/hr/EmployeeOnboardingTab';
 import EmployeePerformanceTab from '../../components/hr/EmployeePerformanceTab';
+import { EmployeeAssetsTab, EmployeeOffboardingTab } from '../../components/hr/EmployeeAssetsOffboarding';
 import EmployeePayTab from '../../components/hr/EmployeePayTab';
 import EmployeeAttendanceTab from '../../components/hr/EmployeeAttendanceTab';
 import { EmployeeStatusBadge } from '../../components/hr/EmployeeStatusBadge';
@@ -25,7 +26,7 @@ import {
 } from '../promos/components/PromoUI';
 import { EMPLOYMENT_TYPES, type Employee, type HistoryRow } from '../../types/hr';
 
-type Tab = 'overview' | 'history' | 'pay' | 'leave' | 'attendance' | 'performance' | 'onboarding' | 'documents' | 'activity';
+type Tab = 'overview' | 'history' | 'pay' | 'leave' | 'attendance' | 'performance' | 'onboarding' | 'documents' | 'assets' | 'offboarding' | 'activity';
 
 function Info({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
@@ -114,6 +115,8 @@ export default function EmployeeProfile() {
           { value: 'performance', label: t('performance', 'hr'), icon: <Gauge className="size-4" /> },
           { value: 'onboarding', label: t('onboarding', 'hr'), icon: <ListChecks className="size-4" /> },
           { value: 'documents', label: t('tabDocuments', 'hr'), icon: <FileText className="size-4" /> },
+          { value: 'assets', label: t('assets', 'hr'), icon: <Package className="size-4" /> },
+          { value: 'offboarding', label: t('offboarding', 'hr'), icon: <DoorOpen className="size-4" /> },
           { value: 'activity', label: t('tabActivity', 'hr'), icon: <ScrollText className="size-4" /> },
         ]}
       />
@@ -145,6 +148,8 @@ export default function EmployeeProfile() {
 
       {tab === 'documents' && <EmployeeDocumentsTab companyId={companyId} employeeId={id} />}
 
+      {tab === 'assets' && <EmployeeAssetsTab companyId={companyId} employeeId={id} />}
+      {tab === 'offboarding' && <EmployeeOffboardingTab companyId={companyId} employeeId={id} />}
       {tab === 'activity' && <Activity companyId={companyId} id={id} />}
 
       {editing && (

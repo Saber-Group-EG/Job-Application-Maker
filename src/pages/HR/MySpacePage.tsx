@@ -9,6 +9,7 @@ import EmployeeOnboardingTab from '../../components/hr/EmployeeOnboardingTab';
 import { PayslipDialog } from '../../components/hr/PayrollBits';
 import { GoalsList, ReviewDialog } from '../../components/hr/PerformanceBits';
 import { useMyReviews } from '../../hooks/queries/usePerformance';
+import { useAcknowledgeAsset, useMyAssets } from '../../hooks/queries/useAssetsOffboarding';
 import {
   useCancelMyLeave, useCreateMyRequest, useMe, useMyCompanyIds, useMyPayslips, useMySelfLeave, useMySelfRequests, useMyToday, usePunchMe, useRequestMyLeave, useUpdateMe,
 } from '../../hooks/queries/useSelfService';
@@ -101,6 +102,7 @@ function TodayTab({ companyId }: { companyId: string }) {
           </>
         )}
       </Card>
+      <MyAssetsCard companyId={companyId} />
       <Card className="space-y-3 p-5">
         <h2 className="text-sm font-semibold">{t('leaveBalances', 'hr')}</h2>
         {(leave.data?.types || []).filter((x) => x.tracked).map((x) => {
@@ -355,5 +357,26 @@ function MyPerformanceTab({ companyId, employeeId }: { companyId: string; employ
       <GoalsList companyId={companyId} employeeId={employeeId} canManage={false} />
       {open && <ReviewDialog companyId={companyId} id={open} onClose={() => setOpen(null)} />}
     </div>
+  );
+}
+
+function MyAssetsCard({ companyId }: { companyId: string }) {
+  const { t } = useLocale();
+  const q = useMyAssets(companyId);
+  const ack = useAcknowledgeAsset(companyId);
+  const held = (q.data || []).filter((a) => !a.returnedAt);
+  if (!held.length) return null;
+  return (
+    <Card className="space-y-3 p-5 lg:col-span-2">
+      <h2 className="text-sm font-semibold">{t('myAssets', 'hr')}</h2>
+      <ul className="space-y-2 text-sm">
+        {held.map((a) => (
+          <li key={a._id} className="flex flex-wrap items-center justify-between gap-2">
+            <span>{a.asset?.name}{a.asset?.serial ? <span className="ms-2 font-mono text-xs text-slate-500" dir="ltr">{a.asset.serial}</span> : null}</span>
+            {a.acknowledgedAt ? <Badge tone="green">{t('acknowledged', 'hr')}</Badge> : <Button size="sm" loading={ack.isPending} onClick={() => ack.mutate(a._id)}>{t('confirmReceipt', 'hr')}</Button>}
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

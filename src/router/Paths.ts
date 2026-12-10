@@ -22,6 +22,8 @@ export const paths = {
     onboarding: '/onboarding',
     me: '/me',
     performance: '/performance',
+    assets: '/assets',
+    offboarding: '/offboarding',
     requests: '/hr-requests',
   },
 
