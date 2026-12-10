@@ -328,5 +328,11 @@
   "integrationsDesc": "Connect WhatsApp, Telegram, Facebook & Instagram and applicant verification for the selected company.",
   "defaultCurrency": "Default currency",
   "defaultCurrencyHint": "New jobs, offers and contracts start in this currency. Each one can still pick another.",
-  "tgPausedUntil": "Auto-posting resumes at {time}"
+  "tgPausedUntil": "Auto-posting resumes at {time}",
+  "defaultsTitle": "New jobs start with",
+  "defaultsDescription": "Each job can still change these.",
+  "defaultPassMark": "Interview pass mark",
+  "defaultPassMarkHint": "After an interview, the applicant's page suggests Pass or Fail against this score. Leave empty for no suggestion.",
+  "defaultsSummary": "New jobs start with {currency} and a {passMark}% interview pass mark",
+  "defaultsChange": "Change in company settings"
 }

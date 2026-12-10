@@ -390,5 +390,6 @@
   "kitTotal": "إجمالي الأوزان: {total}",
   "kitNewQuestion": "اكتب سؤالًا",
   "kitAddQuestion": "إضافة",
-  "kitFromLibrary": "إضافة من مكتبة الأسئلة…"
+  "kitFromLibrary": "إضافة من مكتبة الأسئلة…",
+  "changeCompanyDefault": "تغيير الافتراضي للشركة"
 }
