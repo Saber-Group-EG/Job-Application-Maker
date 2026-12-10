@@ -79,7 +79,7 @@ function StatusReasonsEditor({
       <div className="space-y-4">
         <div>
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-            {t('statusSettings.reasonsTitle', 'settings', { status: status.name || t('statusSettings.previewFallback', 'settings') })}
+            {t('statusSettings.reasonsTitle', 'settings', { status: shownStatusName(status) || t('statusSettings.previewFallback', 'settings') })}
           </h2>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t('statusSettings.reasonsDesc', 'settings')}</p>
         </div>
@@ -819,7 +819,7 @@ export default function StatusLabelsSettings({
                       color: s.textColor ?? getContrastColor(s.color),
                     }}
                   >
-                    {s.name || t('statusSettings.previewFallback', 'settings')}
+                    {shownStatusName(s) || t('statusSettings.previewFallback', 'settings')}
                   </span>
                 ))}
               </div>

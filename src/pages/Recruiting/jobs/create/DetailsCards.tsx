@@ -6,6 +6,8 @@ import { useLocale } from '../../../../context/LocaleContext';
 import { toPlainString } from '../../../../utils/strings';
 import { CURRENCIES, companyCurrency } from '../../../../utils/money';
 import { useCompanies } from '../../../../hooks/queries';
+import { Link } from 'react-router';
+import { paths } from '../../../../router/Paths';
 import type { JobFieldConfig } from '../../../../types/jobPositions';
 import {
   Button,
@@ -225,6 +227,23 @@ export function JobDetailsCard({
   );
 }
 
+// Opens Company settings (in a new tab, so the job form stays as it is) where
+// the currency and pass mark new jobs start with are set.
+function DefaultsLink({ companyId }: { companyId?: string }) {
+  const { t } = useLocale();
+  if (!companyId) return null;
+  return (
+    <Link
+      to={`${paths.companySettings.tab('general')}?company=${companyId}`}
+      target="_blank"
+      rel="noopener"
+      className="font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
+    >
+      {t('changeCompanyDefault', 'jobs')}
+    </Link>
+  );
+}
+
 export function CompensationCard({ form, setForm }: { form: JobForm; setForm: SetJobForm }) {
   const { t } = useLocale();
   const { data: companies = [] } = useCompanies();
@@ -237,7 +256,7 @@ export function CompensationCard({ form, setForm }: { form: JobForm; setForm: Se
   return (
     <Section icon={<Wallet className="size-4" />} title={t('createCompensation', 'jobs')}>
       <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
-        <Field label={t('createSalaryBase', 'jobs')} htmlFor="cj-salary">
+        <Field label={t('createSalaryBase', 'jobs')} htmlFor="cj-salary" hint={<DefaultsLink companyId={form.companyId} />}>
           <div className="flex gap-2" dir="ltr">
             <select
               aria-label={t('createSalaryCurrency', 'jobs')}
@@ -273,7 +292,16 @@ export function CompensationCard({ form, setForm }: { form: JobForm; setForm: Se
             className={`${inputClass} tabular-nums`}
           />
         </Field>
-        <Field label={t('createPassMark', 'jobs')} htmlFor="cj-pass-mark" hint={t('createPassMarkHint', 'jobs')} optional>
+        <Field
+          label={t('createPassMark', 'jobs')}
+          htmlFor="cj-pass-mark"
+          hint={
+            <>
+              {t('createPassMarkHint', 'jobs')} <DefaultsLink companyId={form.companyId} />
+            </>
+          }
+          optional
+        >
           <div className="relative" dir="ltr">
             <input
               id="cj-pass-mark"

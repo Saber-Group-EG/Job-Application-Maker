@@ -82,10 +82,11 @@ export default function StatusChangeModal({
       document.removeEventListener('visibilitychange', onReturn);
     };
   }, [queryClient]);
+  // Opens that Company settings tab on this applicant's company.
   const manageLink = (to: string) =>
     canManageLists ? (
       <Link
-        to={to}
+        to={companyId ? `${to}?company=${companyId}` : to}
         target="_blank"
         rel="noopener"
         onClick={() => (openedManage.current = true)}

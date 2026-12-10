@@ -35,7 +35,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { createPortal } from 'react-dom';
 import { useCompanyFilter } from '../../../context/CompanyFilterContext';
 import Swal from '../../../utils/swal';
-import PageMeta from '../../../components/common/PageMeta';
+import SettingsSection from './components/SettingsSection';
 import {
   Button,
   Card,
@@ -43,7 +43,6 @@ import {
   EmptyState,
   IconButton,
   NoAccess,
-  PageShell,
   SectionTitle,
   focusRing,
   inputClass,
@@ -760,7 +759,7 @@ function SortableGroupItem({
   );
 }
 
-export default function InterviewCompanySettingsPage() {
+export default function InterviewCompanySettingsPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { user, hasPermission } = useAuth();
   const { t, locale } = useLocale();
   const { offerUndo } = useUndo();
@@ -1297,9 +1296,13 @@ export default function InterviewCompanySettingsPage() {
   }
 
   return (
-    <PageShell
+    <SettingsSection
+      embedded={embedded}
+      metaTitle={t('interviewCompany.pageMetaTitle', 'settings')}
+      metaDescription={t('interviewCompany.pageMetaDesc', 'settings')}
+      icon={<ClipboardList className="size-4" />}
       title={t('interviewCompany.title', 'settings')}
-      subtitle={t('interviewCompany.description', 'settings')}
+      description={t('interviewCompany.description', 'settings')}
       actions={
         isInterviewGroupsTab && (
           <Button
@@ -1314,11 +1317,6 @@ export default function InterviewCompanySettingsPage() {
         )
       }
     >
-      <PageMeta
-        title={t('interviewCompany.pageMetaTitle', 'settings')}
-        description={t('interviewCompany.pageMetaDesc', 'settings')}
-      />
-
       <Card>
         {isInterviewGroupsTab && (
           <div className="grid grid-cols-2 gap-3 p-4 md:grid-cols-4">
@@ -1576,6 +1574,6 @@ export default function InterviewCompanySettingsPage() {
                 </Card>
               ) : null}
             </div>
-    </PageShell>
+    </SettingsSection>
   );
 }
