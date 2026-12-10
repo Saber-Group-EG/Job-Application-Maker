@@ -19,6 +19,7 @@ export const paths = {
     leave: '/leave',
     attendance: '/attendance',
     payroll: '/payroll',
+    onboarding: '/onboarding',
   },
 
   landing: {

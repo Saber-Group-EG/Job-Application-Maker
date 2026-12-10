@@ -244,6 +244,12 @@ const AppSidebar: React.FC = () => {
           show: can('Employee Management', 'read'),
         },
         {
+          name: 'Onboarding',
+          tKey: 'onboarding',
+          path: '/onboarding',
+          show: can('Onboarding Management', 'read'),
+        },
+        {
           name: 'Leave',
           tKey: 'leave',
           path: '/leave',

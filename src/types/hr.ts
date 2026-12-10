@@ -396,3 +396,28 @@ export interface PayrollAdjustment {
 }
 
 export interface CompensationRow { _id: string; effectiveFrom: string; effectiveTo: string | null; lines: Array<{ componentId: string; amount: number }>; note: string }
+
+// ---------- onboarding ----------
+export type OwnerRole = 'hr' | 'manager' | 'it' | 'employee';
+export interface OnbFormField { key: string; label: Bilingual; type: 'text' | 'date' | 'number'; required: boolean }
+export interface OnbTemplateTask { _id?: string; title: Bilingual; description?: Bilingual; ownerRole: OwnerRole; dueOffsetDays: number; requiresDocument: boolean; required: boolean; form: OnbFormField[] }
+export interface OnbTemplate { _id: string; name: Bilingual; departmentId: string | null; positionId: string | null; active: boolean; tasks: OnbTemplateTask[] }
+export interface OnbTask {
+  _id: string;
+  employeeId: string;
+  title: Bilingual;
+  description: Bilingual;
+  ownerRole: OwnerRole;
+  dueDate: string;
+  requiresDocument: boolean;
+  required: boolean;
+  form: OnbFormField[];
+  status: 'pending' | 'done' | 'skipped';
+  completedAt: string | null;
+  completedByName: string;
+  document: { url: string; name: string } | null;
+  answers: Record<string, string | number> | null;
+  note: string;
+  canComplete?: boolean;
+}
+export interface OnbBoardRow { employeeId: string; fullName: string; fullNameAr: string; hireDate: string; jobTitle: string; departmentId: string | null; status: string; total: number; done: number; overdue: number }

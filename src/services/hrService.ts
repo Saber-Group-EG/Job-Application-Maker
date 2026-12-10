@@ -4,6 +4,7 @@ import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
 import type {
+  OnbTemplate, OnbTask, OnbBoardRow,
   PayrollSettingsRow, SalaryComponent, PayrollRun, PayslipRow, Payslip, PayrollAdjustment, CompensationRow,
   LeaveSetup, LeaveType, Shift, WorkLocation, BoardRow, AttendanceDay, Punch, Correction, Assignment, LeaveRequest, LeaveRequestInput, LeaveBalance, LedgerRow, TeamCalendar, Holiday,
 } from '../types/hr';
@@ -112,6 +113,15 @@ export const hrService = {
   setRunStatus: (c: string, id: string, status: string) => call<{ data: PayrollRun }>(c, 'post', `/payroll/runs/${id}/status`, { status }).then((r) => r.data),
   deleteRun: (c: string, id: string) => call(c, 'delete', `/payroll/runs/${id}`),
   payslip: (c: string, id: string) => call<{ data: Payslip }>(c, 'get', `/payroll/payslips/${id}`).then((r) => r.data),
+  onbTemplates: (c: string) => call<{ data: OnbTemplate[] }>(c, 'get', '/onboarding/templates').then((r) => r.data),
+  saveOnbTemplate: (c: string, id: string | undefined, body: Omit<OnbTemplate, '_id'>) =>
+    call<{ data: OnbTemplate }>(c, id ? 'put' : 'post', id ? `/onboarding/templates/${id}` : '/onboarding/templates', body).then((r) => r.data),
+  deleteOnbTemplate: (c: string, id: string) => call(c, 'delete', `/onboarding/templates/${id}`),
+  onbBoard: (c: string, status: string) => call<{ data: OnbBoardRow[] }>(c, 'get', '/onboarding/board', undefined, { status }).then((r) => r.data),
+  onbTasks: (c: string, employeeId: string) =>
+    call<{ data: { status: string; progress: { done: number; total: number }; tasks: OnbTask[] } }>(c, 'get', `/onboarding/employees/${employeeId}/tasks`).then((r) => r.data),
+  startOnboarding: (c: string, employeeId: string) => call<{ data: { created: number } }>(c, 'post', `/onboarding/employees/${employeeId}/start`, {}),
+  updateOnbTask: (c: string, id: string, body: Partial<Pick<OnbTask, 'status' | 'answers' | 'document' | 'note'>>) => call(c, 'patch', `/onboarding/tasks/${id}`, body),
   bankFile: async (c: string, id: string): Promise<Blob> => {
     try {
       const res = await axios.get(`${BASE}/payroll/runs/${id}/bank-file`, { headers: { 'X-Company-Id': c }, responseType: 'blob' });
