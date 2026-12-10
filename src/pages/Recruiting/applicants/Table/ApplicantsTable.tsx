@@ -3495,6 +3495,14 @@ export default function Applicants({
             <span className="rounded-full bg-brand-500 px-1.5 text-[11px] font-semibold tabular-nums text-white">{customFilters.length}</span>
           )}
         </Button>
+        {/* One legend for the two score columns (the header tooltips say the same). */}
+        <p className="basis-full text-xs text-slate-500 dark:text-slate-400">
+          <span className="font-medium text-slate-600 dark:text-slate-300">{t('requirementsScore', 'applicants')}:</span>{' '}
+          {t('requirementsScoreHint', 'applicants')}{' '}
+          <span className="font-medium text-slate-600 dark:text-slate-300">{t('aiMatchScore', 'applicants')}:</span>{' '}
+          {t('aiMatchScoreHint', 'applicants')}{' '}
+          <Star className="inline size-3 fill-amber-400 text-amber-500 align-[-1px]" aria-hidden="true" /> {t('shortlistScoreLegend', 'applicants')}
+        </p>
       </div>
     ),
     muiTopToolbarProps: {

@@ -391,5 +391,12 @@
   "kitNewQuestion": "اكتب سؤالًا",
   "kitAddQuestion": "إضافة",
   "kitFromLibrary": "إضافة من مكتبة الأسئلة…",
-  "changeCompanyDefault": "تغيير الافتراضي للشركة"
+  "changeCompanyDefault": "تغيير الافتراضي للشركة",
+  "createPassMarkEmpty": "بدون درجة نجاح، تحصل المقابلات على درجة فقط دون «ناجح» أو «غير ناجح».",
+  "jobsInterviewQuestions": "سؤال مقابلة",
+  "previewInterview": "المقابلة",
+  "previewInterviewQuestions": "{count} سؤال في {stages} مرحلة",
+  "previewInterviewNone": "لا توجد أسئلة بعد",
+  "previewInterviewPassMark": "درجة النجاح {mark}%",
+  "previewInterviewNoPassMark": "بدون درجة نجاح (لا «ناجح» ولا «غير ناجح»)"
 }

@@ -391,5 +391,12 @@
   "kitNewQuestion": "Type a question",
   "kitAddQuestion": "Add",
   "kitFromLibrary": "Add from question library…",
-  "changeCompanyDefault": "Change the company default"
+  "changeCompanyDefault": "Change the company default",
+  "createPassMarkEmpty": "Without a pass mark, interviews get a score but no Pass or Fail.",
+  "jobsInterviewQuestions": "interview questions",
+  "previewInterview": "Interview",
+  "previewInterviewQuestions": "{count} questions in {stages} stage(s)",
+  "previewInterviewNone": "No questions yet",
+  "previewInterviewPassMark": "pass mark {mark}%",
+  "previewInterviewNoPassMark": "no pass mark (no Pass or Fail)"
 }

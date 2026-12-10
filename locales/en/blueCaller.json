@@ -1,9 +1,9 @@
 {
-  "pageMetaTitle": "Add Applicants | Recruiting",
+  "pageMetaTitle": "Import Applicants | Recruiting",
   "pageMetaDesc": "Insert applicants manually or from Excel using a brand-themed dashboard.",
   "badgeText": "Add Applicants",
-  "heading": "Insert applicants with a focused admin workflow.",
-  "description": "Select a company, add applicants manually or bulk import from Excel, validate everything up front, and submit clean payloads to the API.",
+  "heading": "Import applicants",
+  "description": "Pick a company, then import a sheet from Excel or add applicants one by one. Everything is checked before it is saved.",
   "selectCompanyLabel": "Select Company",
   "loadingCompanies": "Loading companies...",
   "selectCompanyPlaceholder": "Select a company",
@@ -108,7 +108,7 @@
   "selectJobPositionPlaceholder": "-- Select a job position --",
   "uploadFile": "Upload File",
   "dropXlsxHere": "Drop your .xlsx file here",
-  "orClickToBrowse": "Or click to browse. Use the template matching your job position.",
+  "orClickToBrowse": "Or click to browse. Our template or your own sheet both work.",
   "browseExcelFile": "Browse Excel file",
   "clickCellsToEdit": "Click cells in the table below to edit data directly.",
   "uploadIssues": "Upload issues",
@@ -156,5 +156,10 @@
   "reportEmail": "Email",
   "reportPhone": "Phone",
   "reportJob": "Job",
-  "reportReason": "Reason"
+  "reportReason": "Reason",
+  "optionTemplateTitle": "Option 1: our template",
+  "optionTemplateHint": "Pick a job and download its sheet. Its columns already match, including the job's questions.",
+  "optionOwnSheetTitle": "Option 2: your own sheet",
+  "optionOwnSheetHint": "Upload it as it is. After the upload, match each of its columns to a field below. Your choices are remembered for this company.",
+  "unmatchedFields": "Not matched yet: {fields}"
 }

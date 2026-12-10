@@ -34,7 +34,6 @@
   "askIntro": "Describe the chart or table you need, in English or Arabic. Charts follow the date range at the top of the page. Ask follow-ups to change a chart, and save the ones you want to keep. They'll appear under \"My charts\" every time you open Reports.",
   "askPlaceholder": "e.g. applicants per job in the last 3 months",
   "askFollowUp": "Change this chart (e.g. \"only Facebook\", \"as a pie\") or ask something new",
-  "askDisabled": "Ask AI isn't switched on for this company. An admin can turn on \"AI Report Builder\" in AI Features (your plan must include it).",
   "ask": "Ask",
   "thinking": "Building your chart…",
   "explain": "Explain",
@@ -160,5 +159,7 @@
   "how_split_statusReason": "Each colour is a reason given for \"{status}\".",
   "how_split_statusReasonLatest": "Each colour is a reason from their latest status change.",
   "notOnPlanTitle": "Reports aren't on your plan",
-  "notOnPlanText": "Upgrade your plan to see the hiring funnel, ratios, hiring speed and charts."
+  "notOnPlanText": "Upgrade your plan to see the hiring funnel, ratios, hiring speed and charts.",
+  "askDisabledLead": "Ask AI isn't switched on for this company. An admin can turn on \"AI Report Builder\" in",
+  "askDisabledTail": "(your plan must include it)."
 }

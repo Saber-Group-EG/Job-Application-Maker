@@ -19,6 +19,13 @@ export interface InterviewItem {
   conductedBy?: Person;
   applicant?: { _id?: string; fullName?: string; email?: string; applicantNo?: string | number };
   jobPosition?: { _id?: string; name?: string };
+  // The result, as on the applicant page: score, and the pass mark it is held
+  // against (the stage's, else the job's; null when none is set).
+  totalScore?: number;
+  achievedScore?: number;
+  questionCount?: number;
+  stageName?: string;
+  passMark?: number | null;
 }
 
 export const personId = (p: Person) => (typeof p === 'string' ? p : p?._id ?? p?.id ?? '');

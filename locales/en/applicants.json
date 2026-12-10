@@ -246,7 +246,8 @@
   "shortlistBy": "Shortlist by",
   "shortlistByRequirements": "Requirements score",
   "shortlistByAi": "AI match score",
-  "shortlistScore": "Shortlisting score",
+  "shortlistScore": "Used for shortlisting",
   "shortlistFallback": "No AI score for this applicant, so the requirements score is used.",
-  "lastComment": "Last Comment"
+  "lastComment": "Last Comment",
+  "shortlistScoreLegend": "marks the score used for shortlisting."
 }
