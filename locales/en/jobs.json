@@ -281,7 +281,7 @@
   "jobsCopyLinkManual": "Press Ctrl+C to copy the link",
   "previewDetailsFor": "Details for {title}",
   "createAiGenerateLabel": "Generate with AI",
-  "createAiGenerateDesc": "Describe the role and let AI draft the title, description, terms, job specifications, and custom fields for you.",
+  "createAiGenerateDesc": "Describe the role and let AI draft the title, description, terms, job specifications, custom fields and interview questions for you.",
   "createAiGeneratePlaceholder": "e.g. A senior backend engineer role focused on Node.js and MongoDB, 5+ years experience...",
   "createAiGenerateButton": "Generate",
   "createAiGenerating": "Generating...",
