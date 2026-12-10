@@ -1,0 +1,161 @@
+// Performance pieces shared by HR, reviewers and employees: the review
+// dialog (answer your side; see the other side once shared; HR calibrates)
+// and the goals list.
+import { useState } from 'react';
+import { Plus, Target, Trash2 } from 'lucide-react';
+import { useLocale } from '../../context/LocaleContext';
+import { useCalibrate, useCreateGoal, useGoals, useReview, useSaveAnswers, useUpdateGoal } from '../../hooks/queries/usePerformance';
+import { formatDay } from '../../utils/hrFormat';
+import { Badge, Button, Card, Dialog, EmptyState, ErrorState, Field, IconButton, SkeletonRows, inputClass, textareaClass } from '../../pages/promos/components/PromoUI';
+import type { Review, ReviewAnswer } from '../../types/hr';
+
+const pick = (b: { en?: string; ar?: string } | undefined, locale: string) => (b ? (locale === 'ar' ? b.ar || b.en : b.en || b.ar) || '' : '');
+
+export function ReviewDialog({ companyId, id, onClose }: { companyId: string; id: string; onClose: () => void }) {
+  const { t, locale } = useLocale();
+  const q = useReview(companyId, id);
+  const r = q.data;
+  return (
+    <Dialog open onClose={onClose} size="xl" title={r ? `${pick(r.employee ? { en: r.employee.fullName, ar: r.employee.fullNameAr } : undefined, locale)} · ${r.cycleName || ''}` : t('review', 'hr')}>
+      {q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !r ? <table className="w-full"><tbody><SkeletonRows rows={5} cols={2} /></tbody></table> : <ReviewForm companyId={companyId} review={r} onDone={onClose} />}
+    </Dialog>
+  );
+}
+
+function ReviewForm({ companyId, review: r, onDone }: { companyId: string; review: Review; onDone: () => void }) {
+  const { t, locale } = useLocale();
+  const save = useSaveAnswers(companyId);
+  const calibrate = useCalibrate(companyId);
+  const mine = r.role === 'employee' ? r.selfAnswers : r.role === 'manager' ? r.managerAnswers : [];
+  const submitted = r.role === 'employee' ? !!r.selfSubmittedAt : r.role === 'manager' ? !!r.managerSubmittedAt : true;
+  const editable = r.role !== 'hr' && !submitted && r.cycleStatus === 'active';
+  const [answers, setAnswers] = useState<Record<string, ReviewAnswer>>(() => Object.fromEntries(mine.map((a) => [a.questionId, a])));
+  const [cal, setCal] = useState(r.calibratedScore != null ? String(r.calibratedScore) : '');
+  const [calNote, setCalNote] = useState(r.calibrationNote || '');
+  const other = r.role === 'employee' ? r.managerAnswers : r.role === 'manager' ? r.selfAnswers : null;
+  const otherBy = (qid: string) => (other || []).find((a) => a.questionId === qid);
+  const hrSelf = (qid: string) => r.selfAnswers.find((a) => a.questionId === qid);
+  const hrMgr = (qid: string) => r.managerAnswers.find((a) => a.questionId === qid);
+  const set = (qid: string, patch: Partial<ReviewAnswer>) => setAnswers((a) => ({ ...a, [qid]: { questionId: qid, rating: a[qid]?.rating ?? null, text: a[qid]?.text ?? '', ...patch } }));
+  const list = Object.values(answers);
+  const max = r.template.scaleMax || 5;
+  const hidden = r.cycleStatus === 'active' && r.role !== 'hr';
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-2 text-xs">
+        <Badge tone={r.selfSubmittedAt ? 'green' : 'slate'}>{r.selfSubmittedAt ? t('selfDone', 'hr') : t('selfPending', 'hr')}</Badge>
+        <Badge tone={r.managerSubmittedAt ? 'green' : 'slate'}>{r.managerSubmittedAt ? t('managerDone', 'hr') : t('managerPending', 'hr')}</Badge>
+        {hidden && <span className="text-slate-500">{t('hiddenUntilShared', 'hr')}</span>}
+      </div>
+      {(save.error || calibrate.error) && <p role="alert" className="text-sm text-rose-600">{save.error?.message || calibrate.error?.message}</p>}
+      {r.template.sections.map((sec, si) => (
+        <section key={sec._id || si} className="space-y-3">
+          <h3 className="text-sm font-semibold">{pick(sec.title, locale)}</h3>
+          {sec.questions.map((qq) => {
+            const qid = qq._id!;
+            const a = answers[qid];
+            const o = otherBy(qid);
+            return (
+              <div key={qid} className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                <div className="text-sm">{pick(qq.text, locale)}{qq.type === 'rating' && qq.weight !== 1 && <span className="ms-2 text-xs text-slate-400">×{qq.weight}</span>}</div>
+                {r.role !== 'hr' && (
+                  <div className="mt-2 space-y-2">
+                    {qq.type === 'rating' && (
+                      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={pick(qq.text, locale)}>
+                        {Array.from({ length: max }, (_, i) => i + 1).map((n) => (
+                          <button key={n} type="button" role="radio" aria-checked={a?.rating === n} disabled={!editable}
+                            onClick={() => set(qid, { rating: n })}
+                            className={`size-9 rounded-lg border text-sm ${a?.rating === n ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-300 dark:border-slate-700'} disabled:opacity-60`}>
+                            {n}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <textarea aria-label={t('comment', 'hr')} className={textareaClass} disabled={!editable} placeholder={t('comment', 'hr')} value={a?.text || ''} onChange={(e) => set(qid, { text: e.target.value })} />
+                  </div>
+                )}
+                {r.role !== 'hr' && o && (o.rating != null || o.text) && (
+                  <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    {r.role === 'employee' ? t('managerSaid', 'hr') : t('employeeSaid', 'hr')}: {o.rating != null ? `${o.rating}/${max}` : ''} {o.text}
+                  </p>
+                )}
+                {r.role === 'hr' && (
+                  <div className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
+                    <p className="rounded-lg bg-slate-50 px-3 py-2 dark:bg-slate-800">{t('selfReview', 'hr')}: {hrSelf(qid)?.rating != null ? `${hrSelf(qid)!.rating}/${max}` : '—'} {hrSelf(qid)?.text}</p>
+                    <p className="rounded-lg bg-slate-50 px-3 py-2 dark:bg-slate-800">{t('managerReview', 'hr')}: {hrMgr(qid)?.rating != null ? `${hrMgr(qid)!.rating}/${max}` : '—'} {hrMgr(qid)?.text}</p>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      ))}
+      <div className="flex flex-wrap gap-4 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800">
+        <span>{t('selfScore', 'hr')}: <b dir="ltr">{r.selfScore ?? '—'}</b></span>
+        <span>{t('managerScore', 'hr')}: <b dir="ltr">{r.score ?? '—'}</b></span>
+        {r.calibratedScore != null && <span>{t('finalScore', 'hr')}: <b dir="ltr">{r.calibratedScore}</b></span>}
+      </div>
+      {editable && (
+        <div className="flex justify-end gap-2">
+          <Button loading={save.isPending} onClick={() => save.mutate({ id: r._id, answers: list, submit: false })}>{t('saveDraft', 'hr')}</Button>
+          <Button variant="primary" loading={save.isPending} onClick={() => save.mutate({ id: r._id, answers: list, submit: true }, { onSuccess: onDone })}>{t('submitReview', 'hr')}</Button>
+        </div>
+      )}
+      {r.role === 'hr' && r.cycleStatus !== 'closed' && (
+        <div className="grid gap-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
+          <Field label={t('finalScore', 'hr')} htmlFor="cal-score" hint={t('calibrationHint', 'hr')}><input id="cal-score" type="number" step="0.1" min={1} max={max} dir="ltr" className={inputClass} value={cal} onChange={(e) => setCal(e.target.value)} /></Field>
+          <Field label={t('note', 'hr')} htmlFor="cal-note" optional><input id="cal-note" className={inputClass} value={calNote} onChange={(e) => setCalNote(e.target.value)} /></Field>
+          <Button variant="primary" loading={calibrate.isPending} onClick={() => calibrate.mutate({ id: r._id, score: cal === '' ? null : Number(cal), note: calNote })}>{t('save', 'hr')}</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function GoalsList({ companyId, employeeId, canManage }: { companyId: string; employeeId: string; canManage: boolean }) {
+  const { t, locale } = useLocale();
+  const q = useGoals(companyId, employeeId);
+  const create = useCreateGoal(companyId);
+  const update = useUpdateGoal(companyId);
+  const [adding, setAdding] = useState(false);
+  const [f, setF] = useState({ title: '', weight: '1', dueDate: '' });
+  return (
+    <Card>
+      <div className="flex items-center justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-800">
+        <h3 className="text-sm font-semibold">{t('goals', 'hr')}</h3>
+        <Button size="sm" variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>{t('addGoal', 'hr')}</Button>
+      </div>
+      {(update.error || create.error) && <p role="alert" className="px-4 pt-3 text-sm text-rose-600">{update.error?.message || create.error?.message}</p>}
+      {q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data?.length ? <EmptyState icon={<Target className="size-6" />} title={t('noGoals', 'hr')} /> : (
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+          {q.data.map((g) => (
+            <li key={g._id} className="flex flex-wrap items-center gap-3 p-4 text-sm">
+              <div className="min-w-0 flex-1">
+                <div className={`font-medium ${g.status !== 'open' ? 'text-slate-500 line-through' : ''}`}>{g.title}</div>
+                <div className="text-xs text-slate-500">{[g.weight !== 1 ? t('weightN', 'hr', { n: g.weight }) : null, g.dueDate ? t('dueOn', 'hr', { date: formatDay(g.dueDate, locale) }) : null].filter(Boolean).join(' · ')}</div>
+              </div>
+              <label className="flex items-center gap-2 text-xs">
+                <span className="sr-only">{t('progress', 'hr')}</span>
+                <input type="range" min={0} max={100} step={5} value={g.progress} onChange={(e) => update.mutate({ id: g._id, body: { progress: Number(e.target.value) } })} className="w-32" />
+                <span dir="ltr" className="w-9 text-end">{g.progress}%</span>
+              </label>
+              {g.status === 'open' && <Button size="sm" variant="ghost" onClick={() => update.mutate({ id: g._id, body: { status: 'done', progress: 100 } })}>{t('markDone', 'hr')}</Button>}
+              {canManage && <IconButton label={t('delete', 'hr')} tone="danger" onClick={() => update.mutate({ id: g._id, body: { deleted: true } })}><Trash2 className="size-4" /></IconButton>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {adding && (
+        <Dialog open onClose={() => setAdding(false)} size="sm" title={t('addGoal', 'hr')}
+          footer={<><Button onClick={() => setAdding(false)}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={f.title.trim().length < 2} loading={create.isPending} onClick={() => create.mutate({ employeeId, title: f.title.trim(), weight: Number(f.weight) || 1, dueDate: f.dueDate || null }, { onSuccess: () => { setAdding(false); setF({ title: '', weight: '1', dueDate: '' }); } })}>{t('save', 'hr')}</Button></>}>
+          <div className="space-y-4">
+            <Field label={t('goalTitle', 'hr')} htmlFor="g-title"><input id="g-title" className={inputClass} value={f.title} onChange={(e) => setF((s) => ({ ...s, title: e.target.value }))} /></Field>
+            <Field label={t('weight', 'hr')} htmlFor="g-weight" optional><input id="g-weight" type="number" min={0} max={100} dir="ltr" className={inputClass} value={f.weight} onChange={(e) => setF((s) => ({ ...s, weight: e.target.value }))} /></Field>
+            <Field label={t('dueDate', 'hr')} htmlFor="g-due" optional><input id="g-due" type="date" className={inputClass} value={f.dueDate} onChange={(e) => setF((s) => ({ ...s, dueDate: e.target.value }))} /></Field>
+          </div>
+        </Dialog>
+      )}
+    </Card>
+  );
+}

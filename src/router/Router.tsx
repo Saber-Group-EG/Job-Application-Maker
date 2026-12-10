@@ -124,6 +124,7 @@ const AttendancePage = lazy(() => import('../pages/HR/AttendancePage'));
 const PayrollPage = lazy(() => import('../pages/HR/PayrollPage'));
 const OnboardingPage = lazy(() => import('../pages/HR/OnboardingPage'));
 const MySpacePage = lazy(() => import('../pages/HR/MySpacePage'));
+const PerformancePage = lazy(() => import('../pages/HR/PerformancePage'));
 const HrRequestsPage = lazy(() => import('../pages/HR/HrRequestsPage'));
 const PayrollRunPage = lazy(() => import('../pages/HR/PayrollRunPage'));
 const JobOffersPage = lazy(
@@ -249,6 +250,8 @@ export default function App() {
               <Route path={paths.dashboard.home} element={<HomeGate />} />
               {/* Employee self-service (no HR permission needed: everything is "me"). */}
               <Route path={paths.hr.me} element={<MySpacePage />} />
+              {/* Reviewers (managers) need no HR permission; HR tabs check their own. */}
+              <Route path={paths.hr.performance} element={<PerformancePage />} />
               <Route path={paths.reports} element={<Reports />} />
 
               {/* HR core */}

@@ -2,11 +2,13 @@
 // "Employee" role (and any staff member linked to an employee record).
 // Everything is "me": the server resolves the employee from the sign-in.
 import { useState } from 'react';
-import { Banknote, CalendarDays, Clock, FileText, Inbox, ListChecks, LogIn, LogOut, Plus, UserRound } from 'lucide-react';
+import { Banknote, CalendarDays, Clock, FileText, Gauge, Inbox, ListChecks, LogIn, LogOut, Plus, UserRound } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import EmployeeDocumentsTab from '../../components/hr/EmployeeDocumentsTab';
 import EmployeeOnboardingTab from '../../components/hr/EmployeeOnboardingTab';
 import { PayslipDialog } from '../../components/hr/PayrollBits';
+import { GoalsList, ReviewDialog } from '../../components/hr/PerformanceBits';
+import { useMyReviews } from '../../hooks/queries/usePerformance';
 import {
   useCancelMyLeave, useCreateMyRequest, useMe, useMyCompanyIds, useMyPayslips, useMySelfLeave, useMySelfRequests, useMyToday, usePunchMe, useRequestMyLeave, useUpdateMe,
 } from '../../hooks/queries/useSelfService';
@@ -15,7 +17,7 @@ import {
   Badge, Button, Card, Dialog, EmptyState, ErrorState, Field, PageShell, SkeletonRows, TabBar, Table, Td, Th, inputClass, rowClass, selectClass, textareaClass, filterSelectClass,
 } from '../promos/components/PromoUI';
 
-type Tab = 'today' | 'leave' | 'payslips' | 'documents' | 'requests' | 'onboarding' | 'profile';
+type Tab = 'today' | 'leave' | 'payslips' | 'documents' | 'requests' | 'performance' | 'onboarding' | 'profile';
 const todayKey = () => new Date().toISOString().slice(0, 10);
 
 export default function MySpacePage() {
@@ -51,6 +53,7 @@ export default function MySpacePage() {
           { value: 'payslips', label: t('payslips', 'hr'), icon: <Banknote className="size-4" /> },
           { value: 'documents', label: t('tabDocuments', 'hr'), icon: <FileText className="size-4" /> },
           { value: 'requests', label: t('requestsToHr', 'hr'), icon: <Inbox className="size-4" /> },
+          { value: 'performance', label: t('performance', 'hr'), icon: <Gauge className="size-4" /> },
           { value: 'onboarding', label: t('onboarding', 'hr'), icon: <ListChecks className="size-4" /> },
           { value: 'profile', label: t('myDetails', 'hr'), icon: <UserRound className="size-4" /> },
         ]}
@@ -60,6 +63,7 @@ export default function MySpacePage() {
       {tab === 'payslips' && <MyPayslipsTab companyId={companyId} />}
       {tab === 'documents' && <EmployeeDocumentsTab companyId={companyId} employeeId={me.data._id} self />}
       {tab === 'requests' && <MyRequestsTab companyId={companyId} />}
+      {tab === 'performance' && <MyPerformanceTab companyId={companyId} employeeId={me.data._id} />}
       {tab === 'onboarding' && <EmployeeOnboardingTab companyId={companyId} employeeId={me.data._id} />}
       {tab === 'profile' && <ProfileTab companyId={companyId} />}
     </PageShell>
@@ -324,5 +328,32 @@ function ProfileTab({ companyId }: { companyId: string }) {
         </div>
       )}
     </Card>
+  );
+}
+
+function MyPerformanceTab({ companyId, employeeId }: { companyId: string; employeeId: string }) {
+  const { t } = useLocale();
+  const q = useMyReviews(companyId);
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <div className="space-y-6">
+      <Card>
+        <h3 className="border-b border-slate-200 p-4 text-sm font-semibold dark:border-slate-800">{t('myReviews', 'hr')}</h3>
+        {!q.data?.length ? <EmptyState icon={<Gauge className="size-6" />} title={t('noReviewsYet', 'hr')} /> : (
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            {q.data.map((r) => (
+              <li key={r._id}>
+                <button type="button" onClick={() => setOpen(r._id)} className="flex w-full items-center justify-between gap-3 p-4 text-start text-sm hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                  <span className="font-medium">{r.cycleName}</span>
+                  <Badge tone={r.selfSubmittedAt ? 'green' : 'amber'}>{r.selfSubmittedAt ? t('selfDone', 'hr') : t('selfPending', 'hr')}</Badge>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <GoalsList companyId={companyId} employeeId={employeeId} canManage={false} />
+      {open && <ReviewDialog companyId={companyId} id={open} onClose={() => setOpen(null)} />}
+    </div>
   );
 }

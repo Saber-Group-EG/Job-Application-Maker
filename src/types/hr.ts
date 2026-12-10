@@ -471,3 +471,31 @@ export interface MyToday {
   next: 'in' | 'out';
   summary: { status: string; lateMinutes: number; workedMinutes: number; overtimeMinutes: number } | null;
 }
+
+// ---------- performance ----------
+export interface ReviewQuestion { _id?: string; text: Bilingual; type: 'rating' | 'text'; weight: number }
+export interface ReviewSection { _id?: string; title: Bilingual; questions: ReviewQuestion[] }
+export interface ReviewTemplate { _id: string; name: Bilingual; scaleMax: number; sections: ReviewSection[] }
+export interface CycleStats { total: number; selfDone: number; managerDone: number; bothDone: number; noReviewer: number }
+export interface ReviewCycle { _id: string; name: string; periodStart: string; periodEnd: string; templateId: string; status: 'draft' | 'active' | 'shared' | 'closed'; launchedAt: string | null; stats?: CycleStats }
+export interface ReviewAnswer { questionId: string; rating: number | null; text: string }
+export interface Review {
+  _id: string;
+  cycleId: string;
+  cycleName?: string;
+  cycleStatus?: ReviewCycle['status'];
+  employeeId: string;
+  employee: { fullName: string; fullNameAr: string } | null;
+  reviewer: { fullName: string; fullNameAr: string } | null;
+  template: { scaleMax: number; sections: ReviewSection[] };
+  selfAnswers: ReviewAnswer[];
+  managerAnswers: ReviewAnswer[];
+  selfSubmittedAt: string | null;
+  managerSubmittedAt: string | null;
+  score: number | null;
+  selfScore: number | null;
+  calibratedScore: number | null;
+  calibrationNote: string;
+  role: 'employee' | 'manager' | 'hr';
+}
+export interface Goal { _id: string; employeeId: string; cycleId: string | null; title: string; description: string; weight: number; progress: number; dueDate: string | null; status: 'open' | 'done' | 'dropped' }

@@ -21,6 +21,7 @@ export const paths = {
     payroll: '/payroll',
     onboarding: '/onboarding',
     me: '/me',
+    performance: '/performance',
     requests: '/hr-requests',
   },
 

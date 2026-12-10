@@ -4,6 +4,7 @@ import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
 import type {
+  ReviewTemplate, ReviewCycle, Review, ReviewAnswer, CycleStats, Goal,
   OnbTemplate, OnbTask, OnbBoardRow, EmployeeDoc, DocumentType, SelfLeave, SelfRequest, MyToday,
   PayrollSettingsRow, SalaryComponent, PayrollRun, PayslipRow, Payslip, PayrollAdjustment, CompensationRow,
   LeaveSetup, LeaveType, Shift, WorkLocation, BoardRow, AttendanceDay, Punch, Correction, Assignment, LeaveRequest, LeaveRequestInput, LeaveBalance, LedgerRow, TeamCalendar, Holiday,
@@ -162,6 +163,22 @@ export const hrService = {
   inviteEmployee: (c: string, id: string) => call<{ data: { emailed: boolean; linkedExisting?: boolean; resent?: boolean } }>(c, 'post', `/employees/${id}/invite`, {}).then((r) => r.data),
   hrRequests: (c: string, status?: string) => call<{ data: SelfRequest[] }>(c, 'get', '/requests', undefined, status ? { status } : undefined).then((r) => r.data),
   decideRequest: (c: string, id: string, action: 'approve' | 'reject' | 'done', note?: string) => call(c, 'post', `/requests/${id}/${action}`, { note: note || '' }),
+  // ---- performance ----
+  reviewTemplates: (c: string) => call<{ data: ReviewTemplate[] }>(c, 'get', '/performance/templates').then((r) => r.data),
+  saveReviewTemplate: (c: string, id: string | undefined, body: Omit<ReviewTemplate, '_id'>) => call(c, id ? 'put' : 'post', id ? `/performance/templates/${id}` : '/performance/templates', body),
+  cycles: (c: string) => call<{ data: ReviewCycle[] }>(c, 'get', '/performance/cycles').then((r) => r.data),
+  createCycle: (c: string, body: { name: string; periodStart: string; periodEnd: string; templateId: string }) => call<{ data: ReviewCycle }>(c, 'post', '/performance/cycles', body).then((r) => r.data),
+  launchCycle: (c: string, id: string, employeeIds: string[]) => call<{ data: { added: number; withoutReviewer: number } }>(c, 'post', `/performance/cycles/${id}/launch`, { employeeIds }).then((r) => r.data),
+  setCycleStatus: (c: string, id: string, status: string) => call(c, 'post', `/performance/cycles/${id}/status`, { status }),
+  reviews: (c: string, params: { cycleId?: string; employeeId?: string; mine?: 'reviewer' }) =>
+    call<{ data: { reviews: Review[]; completion: CycleStats } }>(c, 'get', '/performance/reviews', undefined, params).then((r) => r.data),
+  myReviews: (c: string) => call<{ data: Review[] }>(c, 'get', '/performance/my-reviews').then((r) => r.data),
+  review: (c: string, id: string) => call<{ data: Review }>(c, 'get', `/performance/reviews/${id}`).then((r) => r.data),
+  saveAnswers: (c: string, id: string, answers: ReviewAnswer[], submit: boolean) => call(c, 'put', `/performance/reviews/${id}/answers`, { answers, submit }),
+  calibrate: (c: string, id: string, score: number | null, note: string) => call(c, 'post', `/performance/reviews/${id}/calibrate`, { score, note }),
+  goals: (c: string, employeeId: string) => call<{ data: Goal[] }>(c, 'get', '/performance/goals', undefined, { employeeId }).then((r) => r.data),
+  createGoal: (c: string, body: Partial<Goal> & { employeeId: string }) => call(c, 'post', '/performance/goals', body),
+  updateGoal: (c: string, id: string, body: Partial<Goal> & { deleted?: boolean }) => call(c, 'patch', `/performance/goals/${id}`, body),
   bankFile: async (c: string, id: string): Promise<Blob> => {
     try {
       const res = await axios.get(`${BASE}/payroll/runs/${id}/bank-file`, { headers: { 'X-Company-Id': c }, responseType: 'blob' });

@@ -250,6 +250,12 @@ const AppSidebar: React.FC = () => {
           show: can('Onboarding Management', 'read'),
         },
         {
+          name: 'Performance',
+          tKey: 'performance',
+          path: '/performance',
+          show: can('Performance Management', 'read') || can('Employee Management', 'read'),
+        },
+        {
           name: 'Employee requests',
           tKey: 'employeeRequests',
           path: '/hr-requests',
