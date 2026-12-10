@@ -6,6 +6,9 @@ export type CompanyStatus = {
   _id?: string;
   id?: string;
   name: string;
+  // The name shown everywhere, as the company wrote it (only interview,
+  // rejected and trashed, whose name can't change). Empty = show name.
+  label?: string;
   color: string;
   textColor?: string;
   description?: string;

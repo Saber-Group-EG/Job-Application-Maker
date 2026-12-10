@@ -1166,7 +1166,7 @@ const ApplicantDetails: React.FC = () => {
     const previousStatus = getPreviousStatus(applicant);
     const result = await Swal.fire({
       title: t('restoreTitle', 'applicants'),
-      text: t('restoreText', 'applicants').replace('{status}', statusLabel(previousStatus, t)),
+      text: t('restoreText', 'applicants').replace('{status}', statusLabel(previousStatus)),
       icon: 'question',
       showCancelButton: true,
       confirmButtonColor: '#16a34a',

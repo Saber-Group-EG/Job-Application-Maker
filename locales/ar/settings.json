@@ -308,7 +308,7 @@
   "statusSettings.previewFallback": "بدون عنوان",
   "statusSettings.previewDesc": "معاينة مباشرة لكيفية ظهور الحالات في القوائم وبطاقات المتقدمين.",
   "statusSettings.noteTitle": "ملاحظة:",
-  "statusSettings.noteText": "حالات المقابلة والرفض والمحذوفة محمية من قبل النظام. يمكن تخصيص ألوانها فقط. لا يمكن تعديل الخصائص الأخرى.",
+  "statusSettings.noteText": "حالات المقابلة والرفض والمحذوفة حالات أساسية في النظام: لا يمكن حذفها أو تغيير ترتيبها، لكن يمكنك تسميتها بأي اسم وتغيير لونها. تظهر كل حالة بالاسم الذي تكتبه هنا تمامًا، في كل الشاشات وبكل اللغات.",
   "statusSettings.reportRoleLabel": "طريقة احتساب هذه الحالة في التقارير",
   "statusSettings.reportRoleStep": "مرحلة توظيف",
   "statusSettings.reportRoleExit": "خروج",

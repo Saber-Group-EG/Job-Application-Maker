@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import type { Applicant, ResponseSection, JobSpecItem } from '../types/applicants';
 import { toPlainString } from './strings';
+import { statusLabel as shownStatus } from './statusLabel';
 
 const esc = (s: string): string =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -54,9 +55,8 @@ const buildPage1Html = (
   const genderLabel = applicant.gender
     ? tOpt(applicant.gender.toLowerCase(), 'personalInfo', t)
     : '—';
-  const statusLabel = applicant.status
-    ? tOpt(applicant.status.toLowerCase(), 'applicants', t)
-    : '—';
+  // As the company named it (statuses are never translated).
+  const statusLabel = applicant.status ? shownStatus(applicant.status, applicant.companyId) : '—';
   const rows = [
     [tOpt('fullName', 'personalInfo', t), applicant.fullName || '—'],
     [tOpt('email', 'personalInfo', t), applicant.email || '—'],
