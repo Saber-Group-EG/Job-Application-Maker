@@ -8,15 +8,8 @@ import Swal from '../../../../utils/swal';
 import { useLocale } from '../../../../context/LocaleContext';
 import { useCompanies } from '../../../../hooks/queries';
 import { companiesService } from '../../../../services/companiesService';
-import { CURRENCIES, companyCurrency } from '../../../../utils/money';
+import { CURRENCIES, companyCurrency, companyPassMark } from '../../../../utils/money';
 import { Card, CardToolbar, Field, SectionTitle, inputClass, selectClass } from '../../../../components/ui/kit';
-
-/** The pass mark (0–100) a company's new jobs start with, or null for none. */
-export function companyPassMark(company: unknown): number | null {
-  const v = (company as { settings?: { defaultInterviewPassMark?: number | null } } | null | undefined)?.settings
-    ?.defaultInterviewPassMark;
-  return typeof v === 'number' && Number.isFinite(v) ? v : null;
-}
 
 export default function CompanyDefaultsCard({ companyId, canEdit }: { companyId: string; canEdit: boolean }) {
   const { t } = useLocale();

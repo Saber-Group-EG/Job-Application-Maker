@@ -698,6 +698,7 @@ const InterviewQuestions = ({
         onSaveAndStart={handleSaveAndStart}
         isSaving={actions.isPickerSaving || actions.isMutating}
         scheduledAtLabel={formatScheduledAt(state.selectedInterview.scheduledAt, locale, t)}
+        companyId={state.companyId}
       />
     );
   }

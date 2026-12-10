@@ -1,11 +1,12 @@
 // The job's own details: text, type, pay, application window, and which
 // standard applicant fields the form asks for.
-import { CalendarRange, FileText, Languages, ListChecks, Loader2, Wallet } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { CalendarRange, FileText, Languages, ListChecks, Loader2, Wallet, ExternalLink } from 'lucide-react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocale } from '../../../../context/LocaleContext';
 import { toPlainString } from '../../../../utils/strings';
 import { CURRENCIES, companyCurrency } from '../../../../utils/money';
-import { useCompanies } from '../../../../hooks/queries';
+import { companiesKeys, useCompanies } from '../../../../hooks/queries';
 import { Link } from 'react-router';
 import { paths } from '../../../../router/Paths';
 import type { JobFieldConfig } from '../../../../types/jobPositions';
@@ -228,18 +229,36 @@ export function JobDetailsCard({
 }
 
 // Opens Company settings (in a new tab, so the job form stays as it is) where
-// the currency and pass mark new jobs start with are set.
+// the currency and pass mark new jobs start with are set. A save there is
+// announced to this tab (lib/tabSync); coming back also reloads the companies,
+// so the new default shows without a refresh.
 function DefaultsLink({ companyId }: { companyId?: string }) {
   const { t } = useLocale();
+  const queryClient = useQueryClient();
+  const opened = useRef(false);
+  useEffect(() => {
+    const onReturn = () => {
+      if (!opened.current || document.visibilityState !== 'visible') return;
+      queryClient.invalidateQueries({ queryKey: companiesKeys.all });
+    };
+    window.addEventListener('focus', onReturn);
+    document.addEventListener('visibilitychange', onReturn);
+    return () => {
+      window.removeEventListener('focus', onReturn);
+      document.removeEventListener('visibilitychange', onReturn);
+    };
+  }, [queryClient]);
   if (!companyId) return null;
   return (
     <Link
       to={`${paths.companySettings.tab('general')}?company=${companyId}`}
       target="_blank"
       rel="noopener"
-      className="font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
+      onClick={() => (opened.current = true)}
+      className="inline-flex items-center gap-1 font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
     >
       {t('changeCompanyDefault', 'jobs')}
+      <ExternalLink className="size-3" />
     </Link>
   );
 }
