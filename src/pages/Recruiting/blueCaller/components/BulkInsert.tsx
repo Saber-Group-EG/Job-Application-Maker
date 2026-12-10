@@ -106,16 +106,28 @@ function getApiErrorMessage(
 // The picked file's bytes. Files are read in the browser (nothing is uploaded
 // until the rows are submitted); FileReader is the fallback for browsers or
 // tools where Blob.arrayBuffer() fails.
+// A file staged a moment ago (e.g. by a test tool writing into the input)
+// may not be readable yet, so a failed read is tried once more after a short wait.
 async function readFileBytes(file: File): Promise<ArrayBuffer> {
-  try {
-    return await file.arrayBuffer();
-  } catch (first) {
-    return await new Promise<ArrayBuffer>((resolve, reject) => {
+  const viaReader = () =>
+    new Promise<ArrayBuffer>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result as ArrayBuffer);
-      reader.onerror = () => reject(reader.error ?? first);
+      reader.onerror = () => reject(reader.error ?? new Error('FileReader failed'));
       reader.readAsArrayBuffer(file);
     });
+  const once = async () => {
+    try {
+      return await file.arrayBuffer();
+    } catch {
+      return await viaReader();
+    }
+  };
+  try {
+    return await once();
+  } catch {
+    await new Promise((r) => setTimeout(r, 400));
+    return await once();
   }
 }
 
