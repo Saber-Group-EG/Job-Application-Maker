@@ -103,6 +103,22 @@ function getApiErrorMessage(
   return fallback;
 }
 
+// The picked file's bytes. Files are read in the browser (nothing is uploaded
+// until the rows are submitted); FileReader is the fallback for browsers or
+// tools where Blob.arrayBuffer() fails.
+async function readFileBytes(file: File): Promise<ArrayBuffer> {
+  try {
+    return await file.arrayBuffer();
+  } catch (first) {
+    return await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = () => reject(reader.error ?? first);
+      reader.readAsArrayBuffer(file);
+    });
+  }
+}
+
 function normalizePhoneValue(value: string): string {
   return String(value || '')
     .replace(/\s+/g, '')
@@ -1474,10 +1490,22 @@ export default function BulkInsert({
     setBulkFileName(file.name);
 
     try {
+      let bytes: ArrayBuffer;
+      try {
+        bytes = await readFileBytes(file);
+      } catch (readError) {
+        // The browser could not read the picked file (moved, still syncing
+        // from a cloud drive, or blocked); nothing was sent anywhere.
+        setBulkRows([]);
+        setBulkUploadErrors([
+          t('fileUnreadable', 'blueCaller', { reason: readError instanceof Error ? readError.message : String(readError) }),
+        ]);
+        return;
+      }
       const workbook = /\.csv$/i.test(file.name)
         ? // CSV as UTF-8 text (BOM dropped) so Arabic survives.
-          XLSX.read((await file.text()).replace(/^\uFEFF/, ''), { type: 'string' })
-        : XLSX.read(await file.arrayBuffer(), { type: 'array' });
+          XLSX.read(new TextDecoder('utf-8').decode(bytes).replace(/^\uFEFF/, ''), { type: 'string' })
+        : XLSX.read(bytes, { type: 'array' });
       const sheetName = workbook.SheetNames[0];
       if (!sheetName) {
         setBulkRows([]);
@@ -1934,12 +1962,15 @@ export default function BulkInsert({
           </div>
         )}
 
-        {mappableHeaders.length > 0 && (
-          // The company's own columns: match each to a field once; remembered for next time.
+        {/* Always shown: before an upload it says what will appear here; after,
+            each column of the sheet, matched to a field (remembered for next time). */}
+        {(
           <div className={`rounded-2xl border ${themeColors.borderLight} ${themeColors.bgLight} p-4 text-sm`}>
             <p className={`font-semibold ${themeColors.textPrimary}`}>{t('matchColumns', 'blueCaller')}</p>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{t('matchColumnsHint', 'blueCaller')}</p>
-            {unmatchedFields.length > 0 && (
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              {mappableHeaders.length > 0 ? t('matchColumnsHint', 'blueCaller') : t('matchColumnsBeforeUpload', 'blueCaller')}
+            </p>
+            {mappableHeaders.length > 0 && unmatchedFields.length > 0 && (
               <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
                 {t('unmatchedFields', 'blueCaller', {
                   fields: unmatchedFields.map((f) => t(`field_${f}`, 'blueCaller')).join(' · '),

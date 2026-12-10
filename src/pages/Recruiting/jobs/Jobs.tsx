@@ -255,12 +255,14 @@ function SortableJobCard({
         <span className="text-xs text-slate-500 dark:text-slate-400">
           <span className="font-semibold tabular-nums text-slate-900 dark:text-white">{job.applicantsCount || 0}</span>{' '}
           {t('jobsCandidates', 'jobs')}
-          {kitSize(job).questions > 0 && (
+          {' · '}
+          {kitSize(job).questions > 0 ? (
             <>
-              {' · '}
               <span className="font-semibold tabular-nums text-slate-900 dark:text-white">{kitSize(job).questions}</span>{' '}
               {t('jobsInterviewQuestions', 'jobs')}
             </>
+          ) : (
+            t('jobsNoInterviewQuestions', 'jobs')
           )}
         </span>
         <div className="flex items-center gap-0.5" onClick={(e) => e.preventDefault()}>

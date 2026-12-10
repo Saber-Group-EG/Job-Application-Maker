@@ -398,5 +398,6 @@
   "previewInterviewQuestions": "{count} سؤال في {stages} مرحلة",
   "previewInterviewNone": "لا توجد أسئلة بعد",
   "previewInterviewPassMark": "درجة النجاح {mark}%",
-  "previewInterviewNoPassMark": "بدون درجة نجاح (لا «ناجح» ولا «غير ناجح»)"
+  "previewInterviewNoPassMark": "بدون درجة نجاح (لا «ناجح» ولا «غير ناجح»)",
+  "jobsNoInterviewQuestions": "بدون أسئلة مقابلة"
 }
