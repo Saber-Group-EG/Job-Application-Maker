@@ -238,4 +238,6 @@ export type GeneratedJobFields = {
     }>;
     displayOrder: number;
   }>;
+  /** Interview stages with open questions (weight per question). */
+  interviewKits?: Array<{ name: string; questions: Array<{ question: string; score: number; answerType?: string; description?: string }> }>;
 };

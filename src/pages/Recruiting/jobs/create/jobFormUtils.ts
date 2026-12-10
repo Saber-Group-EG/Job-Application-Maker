@@ -417,6 +417,23 @@ export function mergeGeneratedFields(prev: JobForm, res: GeneratedJobFields): Jo
           })),
         ]
       : prev.customFields,
+    // The interview kit is filled only while it has no questions, so stages
+    // someone wrote (or a second generation) are never doubled or replaced.
+    interviewKits:
+      res.interviewKits?.length && !prev.interviewKits.some((k) => k.questions.length > 0)
+        ? res.interviewKits.map((k) => ({
+            name: k.name,
+            passMark: '',
+            questions: k.questions.map((q) => ({
+              question: q.question,
+              score: q.score,
+              answerType: q.answerType || 'text',
+              description: q.description || '',
+              tags: [],
+              choices: [],
+            })),
+          }))
+        : prev.interviewKits,
   };
 }
 

@@ -281,7 +281,7 @@
   "jobsCopyLinkManual": "اضغط Ctrl+C لنسخ الرابط",
   "previewDetailsFor": "تفاصيل {title}",
   "createAiGenerateLabel": "إنشاء باستخدام الذكاء الاصطناعي",
-  "createAiGenerateDesc": "صف الوظيفة ودع الذكاء الاصطناعي يصيغ لك العنوان والوصف والشروط ومواصفات الوظيفة والحقول المخصصة.",
+  "createAiGenerateDesc": "صف الوظيفة ودع الذكاء الاصطناعي يصيغ لك العنوان والوصف والشروط ومواصفات الوظيفة والحقول المخصصة وأسئلة المقابلة.",
   "createAiGeneratePlaceholder": "مثال: وظيفة مهندس باك إند أول تركز على Node.js وMongoDB، خبرة 5 سنوات فأكثر...",
   "createAiGenerateButton": "إنشاء",
   "createAiGenerating": "جارٍ الإنشاء...",
