@@ -547,3 +547,26 @@ export interface OffboardingCase {
   done?: number;
   total?: number;
 }
+
+// ---------- HR analytics (Reports) ----------
+export interface AnalyticsFilters { from?: string; to?: string; departmentId?: string }
+interface AnalyticsBase { from: string; to: string; cachedAt: string }
+export interface WorkforceAnalytics extends AnalyticsBase {
+  series: Array<{ month: string; headcount: number; hires: number; exits: number }>;
+  turnover: { exits: number; hires: number; avgHeadcount: number; ratePercent: number };
+  tenure: Array<{ band: 'lt1' | '1to2' | '2to5' | '5to10' | '10plus'; count: number }>;
+  headcountNow: number;
+  byDepartment: Array<{ departmentId: string | null; count: number }>;
+}
+export interface AttendanceAnalytics extends AnalyticsBase {
+  byDepartment: Array<{ departmentId: string | null; present: number; absent: number; leave: number; lateDays: number; lateMinutes: number; absenceRate: number; lateRate: number; avgLateMinutes: number }>;
+  byMonth: Array<{ month: string; present: number; absent: number; lateDays: number; absenceRate: number }>;
+}
+export interface PayrollAnalytics extends AnalyticsBase {
+  rows: Array<{ month: string; departmentId: string | null; employees: number; gross: number; net: number; employerInsurance: number; employerCost: number }>;
+}
+export interface LiabilityAnalytics extends AnalyticsBase {
+  asOf: string;
+  amountsHidden: boolean;
+  rows: Array<{ departmentId: string | null; employees: number; days: number; amount: number | null }>;
+}

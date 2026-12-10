@@ -5,6 +5,7 @@ import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
 import type {
   Asset, AssetAssignment, OffboardingCase,
+  AnalyticsFilters, WorkforceAnalytics, AttendanceAnalytics, PayrollAnalytics, LiabilityAnalytics,
   ReviewTemplate, ReviewCycle, Review, ReviewAnswer, CycleStats, Goal,
   OnbTemplate, OnbTask, OnbBoardRow, EmployeeDoc, DocumentType, SelfLeave, SelfRequest, MyToday,
   PayrollSettingsRow, SalaryComponent, PayrollRun, PayslipRow, Payslip, PayrollAdjustment, CompensationRow,
@@ -34,6 +35,12 @@ export interface EmployeeListParams {
 }
 
 export const hrService = {
+  // HR analytics (item 12): ?from=YYYY-MM&to=YYYY-MM&departmentId=
+  analyticsWorkforce: (c: string, f: AnalyticsFilters) => call<{ data: WorkforceAnalytics }>(c, 'get', '/analytics/workforce', undefined, { ...f }).then((r) => r.data),
+  analyticsAttendance: (c: string, f: AnalyticsFilters) => call<{ data: AttendanceAnalytics }>(c, 'get', '/analytics/attendance', undefined, { ...f }).then((r) => r.data),
+  analyticsPayroll: (c: string, f: AnalyticsFilters) => call<{ data: PayrollAnalytics }>(c, 'get', '/analytics/payroll', undefined, { ...f }).then((r) => r.data),
+  analyticsLiability: (c: string, f: AnalyticsFilters) => call<{ data: LiabilityAnalytics }>(c, 'get', '/analytics/leave-liability', undefined, { ...f }).then((r) => r.data),
+
   listEmployees: (companyId: string, params: EmployeeListParams) =>
     call<{ data: Employee[]; total: number; page: number; limit: number }>(companyId, 'get', '/employees', undefined, params as Record<string, unknown>),
   getEmployee: (companyId: string, id: string) => call<{ data: Employee }>(companyId, 'get', `/employees/${id}`).then((r) => r.data),
