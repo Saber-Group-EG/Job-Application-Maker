@@ -1,5 +1,6 @@
 import { useAuth } from "../context/AuthContext";
 import type { Company, CompanyStatus } from '../types/companies';
+import { shownStatusName } from '../utils/statusLabel';
 
 // Static status keys with their permanent descriptions (never change)
 const STATIC_STATUS_DESCRIPTIONS: Record<string, string> = {
@@ -66,10 +67,12 @@ export function useStatusSettings(company?: Company | any) {
           
           return {
             name: status.name || '',
+            // The name the company shows (interview, rejected, trashed).
+            ...(status.label ? { label: String(status.label) } : {}),
             color: status.color || '#94a3b8',
             textColor: status.textColor || status.text_color || getContrastColor(status.color),
-            // For static statuses, ALWAYS use the original description, never save a custom one
-            description: isStatic ? STATIC_STATUS_DESCRIPTIONS[statusKey] : (status.description || ''),
+            // Shown as the company wrote it (statuses are never translated).
+            description: status.description || (isStatic ? STATIC_STATUS_DESCRIPTIONS[statusKey] : ''),
             isDefault: status.isDefault || false,
             statusKey: statusKey,
           };
@@ -110,10 +113,6 @@ export function useStatusSettings(company?: Company | any) {
 
   const getDescription = (statusKeyOrName: string): string => {
     const status = getStatus(statusKeyOrName);
-    // Always return the static description for static status keys, even if the name changed
-    if (status.statusKey && STATIC_STATUS_DESCRIPTIONS[status.statusKey]) {
-      return STATIC_STATUS_DESCRIPTIONS[status.statusKey];
-    }
     return status?.description || '';
   };
 
@@ -121,7 +120,7 @@ export function useStatusSettings(company?: Company | any) {
 
   const statusOptions = statuses.map((s: any) => ({
     value: s._id || s.id || s.name,
-    label: s.name,
+    label: shownStatusName(s),
     text: s.name,
     color: s.color,
     textColor: s.textColor,

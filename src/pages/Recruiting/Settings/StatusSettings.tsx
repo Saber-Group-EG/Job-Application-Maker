@@ -38,9 +38,13 @@ import { createPortal } from "react-dom";
 import { useCompanyFilter } from '../../../context/CompanyFilterContext';
 import { effectiveReportRole, type ReportRole } from '../../../utils/reportRoles';
 import { guessedNoShowStatus, type NoShowSetting } from '../../../utils/noShow';
+import { shownStatusName } from '../../../utils/statusLabel';
 
 type LeadStatus = {
   name: string;
+  // The name shown everywhere for interview, rejected and trashed, whose own
+  // name can't change. Empty = show the built-in name.
+  label?: string;
   color: string;
   textColor?: string;
   isDefault?: boolean;
@@ -233,6 +237,7 @@ function SortableStatusItem({
   isLocked,
   staticDescription,
   onNameChange,
+  onLabelChange,
   onDescriptionChange,
   onColorChange,
   onSetDefault,
@@ -249,6 +254,7 @@ function SortableStatusItem({
   staticDescription: string | null;
   statusIds: string[];
   onNameChange: (index: number, value: string) => void;
+  onLabelChange: (index: number, value: string) => void;
   onDescriptionChange: (index: number, value: string) => void;
   onColorChange: (index: number, value: string) => void;
   onSetDefault: (index: number) => void;
@@ -305,21 +311,23 @@ function SortableStatusItem({
         />
 
         <div className="min-w-0 flex-1 space-y-1">
+          {/* A locked status keeps its own name (the code looks it up by it);
+              the company names it in `label`, shown on every screen. */}
           <input
-            value={status.name}
-            onChange={(e) => onNameChange(index, e.target.value)}
-            placeholder={t('statusSettings.statusLabelPlaceholder', 'settings')}
+            value={isLocked ? status.label ?? '' : status.name}
+            onChange={(e) => (isLocked ? onLabelChange : onNameChange)(index, e.target.value)}
+            placeholder={isLocked ? shownStatusName({ name: status.name }) : t('statusSettings.statusLabelPlaceholder', 'settings')}
             aria-label={t('statusSettings.statusLabelPlaceholder', 'settings')}
-            disabled={isLocked || !canEdit}
+            disabled={!canEdit}
             className={`w-full rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-slate-900 outline-none transition hover:border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:hover:border-transparent dark:text-white dark:hover:border-slate-700 ${
-              isLocked || !canEdit ? 'opacity-70' : ''
+              !canEdit ? 'opacity-70' : ''
             }`}
           />
 
           {isLocked ? (
             <p className="px-2 text-xs text-slate-500 dark:text-slate-400">
-              {staticDescription ||
-                t(STATUS_DESC_LOCALE_KEYS[status.statusKey?.toLowerCase() || ''] || '', 'settings')}
+              {t(STATUS_DESC_LOCALE_KEYS[status.statusKey?.toLowerCase() || ''] || '', 'settings') ||
+                staticDescription}
             </p>
           ) : (
             <input
@@ -481,6 +489,7 @@ export default function StatusLabelsSettings({
 
         return {
           name: String(s?.name ?? '').trim() || '',
+          ...(s?.label ? { label: String(s.label) } : {}),
           color: String(s?.color ?? '#94a3b8'),
           textColor: String(
             s?.textColor ??
@@ -614,6 +623,10 @@ export default function StatusLabelsSettings({
     );
   }, []);
 
+  const handleLabelChange = useCallback((index: number, value: string) => {
+    setStatuses((prev) => prev.map((s, i) => (i === index ? { ...s, label: value } : s)));
+  }, []);
+
   const handleColorChange = useCallback((index: number, value: string) => {
     setStatuses((prev) =>
       prev.map((s, i) =>
@@ -679,6 +692,7 @@ export default function StatusLabelsSettings({
     const payload: CompanyStatus[] = statuses.map((s) => ({
       ...(s._id ? { _id: s._id } : {}),
       name: String(s.name ?? '').trim(),
+      ...(isLockedStatus(s.statusKey || s.name) ? { label: String(s.label ?? '').trim() } : {}),
       color: s.color,
       textColor: s.textColor,
       description: isStaticStatus(s.statusKey || s.name)
@@ -901,6 +915,7 @@ export default function StatusLabelsSettings({
                       staticDescription={staticDescription}
                       statusIds={statusIds}
                       onNameChange={handleNameChange}
+                      onLabelChange={handleLabelChange}
                       onDescriptionChange={handleDescriptionChange}
                       onColorChange={handleColorChange}
                       onSetDefault={setDefault}

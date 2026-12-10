@@ -618,7 +618,7 @@ export default function StatusChangeModal({
                               : ''
                           }`}
                         >
-                          {statusLabel(option.text, t)}
+                          {statusLabel(option.text)}
                           {selectedValues.includes(option.value) && (
                             <span className="float-right text-blue-500">✓</span>
                           )}

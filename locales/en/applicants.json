@@ -247,5 +247,6 @@
   "shortlistByRequirements": "Requirements score",
   "shortlistByAi": "AI match score",
   "shortlistScore": "Shortlisting score",
-  "shortlistFallback": "No AI score for this applicant, so the requirements score is used."
+  "shortlistFallback": "No AI score for this applicant, so the requirements score is used.",
+  "lastComment": "Last Comment"
 }

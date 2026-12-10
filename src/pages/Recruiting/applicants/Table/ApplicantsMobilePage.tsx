@@ -48,7 +48,7 @@ Trash2,
   Flag,
   Upload,
 } from 'lucide-react';
-import { statusLabel } from '../../../../utils/statusLabel';
+import { statusLabel, useStatusLabels } from '../../../../utils/statusLabel';
 
 const MOBILE_FILTERS_STORAGE_KEY = 'applicants_mobile_filters';
 
@@ -246,6 +246,7 @@ export default function ApplicantsMobilePage({
   const { data: companies = [], refetch: refetchCompanies, isFetching: isCompaniesFetching } = useCompanies();
   const { user } = useAuth();
   const { t, locale } = useLocale();
+  useStatusLabels(); // re-render when companies' status names load
 
   const isSuperAdmin = useMemo(() => {
     const roleName = user?.roleId?.name;
@@ -1165,7 +1166,7 @@ export default function ApplicantsMobilePage({
                             </h3>
                             <div className={`px-2 py-1 rounded-full text-xs font-medium border flex items-center gap-1 ${statusBadge.bg}    ${statusBadge.color}`}>
                               {statusBadge.icon}
-                              <span>{statusLabel(a.status, t)}</span>
+                              <span>{statusLabel(a.status, a.companyId)}</span>
                             </div>
                           </div>
 
@@ -1431,13 +1432,13 @@ export default function ApplicantsMobilePage({
                             return [...prev, status];
                           });
                         }}
-                        className={`rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors ${
+                        className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                           selected
                             ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300'
                             : 'border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
                         }`}
                       >
-                        {statusLabel(status, t)}
+                        {statusLabel(status)}
                       </button>
                     );
                   })}

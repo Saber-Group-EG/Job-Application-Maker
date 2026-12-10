@@ -1,5 +1,6 @@
 import { MutationCache, QueryClient } from "@tanstack/react-query";
 import { broadcastInvalidate, listenForTabSync, syncTabsOf } from "./tabSync";
+import { registerCompaniesFrom, registerCompanyStatuses } from "../utils/statusLabel";
 
 export const queryClient: QueryClient = new QueryClient({
   // The applicants table is filtered and paged on the server, so no
@@ -30,3 +31,17 @@ export const queryClient: QueryClient = new QueryClient({
 });
 
 listenForTabSync(queryClient);
+
+// Every screen shows a status by the name its company gave it, so keep those
+// names current whenever company data (or a company's statuses) arrives.
+queryClient.getQueryCache().subscribe((event) => {
+  if (event.type !== "updated" || event.action.type !== "success") return;
+  const key = event.query.queryKey;
+  if (key[0] !== "companies") return;
+  const data = event.query.state.data;
+  if (key[key.length - 1] === "statuses") {
+    registerCompanyStatuses(key[key.length - 2], data);
+  } else {
+    registerCompaniesFrom(data);
+  }
+});

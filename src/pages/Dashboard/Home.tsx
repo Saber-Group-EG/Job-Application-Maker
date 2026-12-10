@@ -21,7 +21,7 @@ import { getCompanyIdFromUser } from '../../utils/companyScope';
 import DashboardSections from '../../components/dashboard/DashboardSections';
 import { RefreshCw } from 'lucide-react';
 import { Button, Card, EmptyState, PageShell, focusRing } from '../../components/ui/kit';
-import { statusKey, statusLabel } from '../../utils/statusLabel';
+import { statusKey, statusLabel, useStatusLabels } from '../../utils/statusLabel';
 
 const getStatusIcon = (statusName: string): any => {
   const lowerStatus = statusName.toLowerCase();
@@ -88,6 +88,7 @@ export default function Home() {
   }, [selectedCompanyId, companies, isSuperAdmin]);
 
   const { statusOptions, getColor } = useStatusSettings(selectedCompany);
+  const statusNames = useStatusLabels();
 
   const {
     data: applicantsData,
@@ -159,6 +160,7 @@ export default function Home() {
   };
 
   const statusCards = useMemo(() => {
+    void statusNames; // re-run when companies' status names load or change
     if (!countsData) return [];
     const excludeFromCards = ['total', 'trashed', 'deleted'];
     // One card per status: "Interviewed" and "interviewed" are the same one.
@@ -179,7 +181,7 @@ export default function Home() {
         const bgColor = statusOption?.color || getColor(statusName) || '#94a3b8';
         return {
           name: statusName,
-          displayName: statusLabel(statusName, t),
+          displayName: statusLabel(statusName, selectedCompany?._id),
           count: Number(count),
           bgColor,
           textColor: '#111827',
@@ -187,7 +189,7 @@ export default function Home() {
         };
       })
     return cards;
-  }, [countsData, statusOptions, getColor, t]);
+  }, [countsData, statusOptions, getColor, selectedCompany?._id, statusNames]);
 
   const totalApplicants = useMemo(() => {
     if (!countsData) return 0;

@@ -69,7 +69,7 @@ const SURFACE = {
 import { useOpenContractEditor, useOpenOfferEditor } from '../../documentEditor/editorNavigation';
 import { useApplicantMailCounts } from '../../../../hooks/queries/useMail';
 import { formatSourceLabel } from '../../../../utils/publicJobLinks';
-import { statusLabel } from '../../../../utils/statusLabel';
+import { statusLabel, useStatusLabels } from '../../../../utils/statusLabel';
 
 
 const APPLICANTS_DEFAULT_COLUMN_ORDER = [
@@ -486,6 +486,7 @@ export default function Applicants({
   const navigate = useNavigate();
   const { user, hasPermission } = useAuth();
   const { t, dir, locale } = useLocale();
+  const statusNames = useStatusLabels();
   const location = useLocation();
   const params = useParams();
 
@@ -1144,11 +1145,12 @@ export default function Applicants({
         .filter((st) => !defaultOrder.includes(st.toLowerCase()))
         .sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())),
     ];
+    void statusNames; // re-run when companies' status names load or change
     return sorted.map((status) => ({
       id: status,
-      title: statusLabel(status, t),
+      title: statusLabel(status),
     }));
-  }, [allCompaniesRaw, tableData?.statusValues, t]);
+  }, [allCompaniesRaw, tableData?.statusValues, statusNames]);
 
   // Rows seen on any loaded page (or fetched for a selection), so selection
   // and bulk actions work for applicants that aren't on the current page.
@@ -2944,7 +2946,7 @@ export default function Applicants({
       },
       {
         id: 'lastComment',
-        header: 'Last Comment',
+        header: t('lastComment', 'applicants'),
         size: columnSizeConfig.lastComment,
         enableColumnFilter: false,
         enableSorting: false,

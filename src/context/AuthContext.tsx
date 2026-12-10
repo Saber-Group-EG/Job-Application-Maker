@@ -18,6 +18,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { tokenStorage } from "../config/api";
 import { refreshAccessToken, getAccessTokenExpiry } from "../config/tokenRefresh";
 import { paths } from "../router/Paths";
+import { registerCompaniesFrom } from "../utils/statusLabel";
 import { subscribeAuthEvent } from "../lib/authEvents";
 import { clearAllFormDrafts } from '../hooks/formDraftStorage';
 
@@ -46,6 +47,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   
   // Get user from React Query
   const { data: user, isLoading: isLoadingUser, error: userError, refetch } = useCurrentUser();
+  // The names each of the user's companies gave its statuses (see utils/statusLabel).
+  useEffect(() => {
+    if (user?.companies) registerCompaniesFrom(user.companies);
+  }, [user]);
   
   const loginMutation = useLoginMutation();
   const registerMutation = useRegisterMutation();

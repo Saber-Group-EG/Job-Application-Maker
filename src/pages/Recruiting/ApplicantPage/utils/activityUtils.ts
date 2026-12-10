@@ -79,7 +79,7 @@ const buildActivities = (
     items.push({
       ...base,
       type: 'status_change',
-      title: t ? t('statusChangedTo', 'activity', { status: statusLabel(entry.status, t) }) : `Application status changed to ${entry.status}`,
+      title: t ? t('statusChangedTo', 'activity', { status: statusLabel(entry.status) }) : `Application status changed to ${entry.status}`,
       status: entry.status,
       reasons: entry.reasons,
       entryId: entry._id,

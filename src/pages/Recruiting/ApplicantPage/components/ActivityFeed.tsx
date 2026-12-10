@@ -269,7 +269,7 @@ const ActivityFeed: React.FC<ActivityFeedProps> = ({
                   color: getStatus(activity.status).textColor,
                 }}
               >
-                {statusLabel(activity.status, t)}
+                {statusLabel(activity.status, company)}
               </span>
             </>
           ) : (

@@ -30,7 +30,7 @@ function DropOffs({ counts }: { counts: Record<string, number> }) {
       {entries.map(([status, n], i) => (
         <span key={status}>
           {i > 0 && ' · '}
-          <span>{statusLabel(status, t)}</span> <span className="tabular-nums">{n}</span>
+          <span>{statusLabel(status)}</span> <span className="tabular-nums">{n}</span>
         </span>
       ))}
     </p>
@@ -106,7 +106,7 @@ export function HiringFunnel({ data, loading, jobId, onJobChange, companyPicker 
             {data.funnel.map((step, i) => (
               <li key={step.status}>
                 <div className="mb-1 flex items-center justify-between gap-3 text-sm">
-                  <span className="font-medium text-slate-900 dark:text-white">{statusLabel(step.status, t)}</span>
+                  <span className="font-medium text-slate-900 dark:text-white">{statusLabel(step.status)}</span>
                   <span className="flex items-center gap-2">
                     {!(startsAtFirstStep && i === 0) && (
                       <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold tabular-nums text-brand-700 dark:bg-brand-500/10 dark:text-brand-300" title={t('pctOfPrevious', 'reports')}>

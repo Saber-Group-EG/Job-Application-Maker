@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 import { useStatusSettings } from '../../../../../hooks/useStatusSettings';
 import { useLocale } from '../../../../../context/LocaleContext';
-import { statusDescription, statusLabel } from '../../../../../utils/statusLabel';
+import { statusLabel, useStatusLabels } from '../../../../../utils/statusLabel';
 
 interface StatusCellProps {
   status: string;
@@ -100,16 +100,20 @@ export function StatusCell({
   }, [status, getColor, getTextColor, statusOptions]);
 
   // Get status description/tooltip text
+  const statusNames = useStatusLabels();
+  const companyKey = effectiveCompany ?? companyId ?? undefined;
   const tooltip = useMemo(() => {
-    const description = statusDescription(status, getDescription(status), t);
-    return description || `${t('status', 'applicants')}: ${statusLabel(status, t)}`;
-  }, [status, getDescription, t]);
+    void statusNames; // re-run when companies' status names load or change
+    const description = getDescription(status);
+    return description || `${t('status', 'applicants')}: ${statusLabel(status, companyKey)}`;
+  }, [status, getDescription, t, companyKey, statusNames]);
 
   // Format status label for display
   const label = useMemo(() => {
+    void statusNames;
     if (!status) return '-';
-    return statusLabel(status, t);
-  }, [status, t]);
+    return statusLabel(status, companyKey);
+  }, [status, companyKey, statusNames]);
 
   const handleClick = () => {
     if (onClick) {
