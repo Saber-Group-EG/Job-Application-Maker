@@ -59,3 +59,10 @@ export function companyCurrency(company?: { settings?: { defaultCurrency?: strin
 export function jobCurrency(job?: { salaryCurrency?: string | null } | null) {
   return isCode(job?.salaryCurrency) ? job!.salaryCurrency!.trim().toUpperCase() : DEFAULT_CURRENCY;
 }
+
+/** The pass mark (0–100) a company's new jobs start with, or null for none. */
+export function companyPassMark(company: unknown): number | null {
+  const v = (company as { settings?: { defaultInterviewPassMark?: number | null } } | null | undefined)?.settings
+    ?.defaultInterviewPassMark;
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}

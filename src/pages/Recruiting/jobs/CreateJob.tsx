@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { companyPassMark } from '../../../utils/money';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, Loader2 } from 'lucide-react';
@@ -47,7 +48,6 @@ import {
 } from './create/jobFormUtils';
 import type { CompanyStatusOption, CustomFieldDraft, JobForm, LibraryField } from './create/types';
 import { InterviewKitCard } from './create/InterviewKitCard';
-import { companyPassMark } from '../companies/components/CompanyDefaultsCard';
 
 const ADMIN_ROLE_NAMES = new Set(['admin', 'super_admin', 'superadmin', 'super admin']);
 const SUPER_ADMIN_ROLE_NAMES = new Set(['super admin', 'superadmin', 'super_admin']);
@@ -221,18 +221,24 @@ export default function CreateJob() {
 
   // New jobs get a fresh code whenever the company changes, and start with
   // the company's interview pass mark (Company settings) unless one was typed.
+  // The companies reload when a default changes in another tab: the pass mark
+  // follows (if untouched), the job code stays.
   const autoPassMark = useRef('');
+  const codeFor = useRef('');
   useEffect(() => {
     if (isEditMode || !jobForm.companyId || allCompanies.length === 0) return;
     const company = allCompanies.find((c) => c._id === jobForm.companyId);
     if (company) {
-      const code = generateJobCode(toPlainString(company.name) || 'COMP');
+      const newCompany = codeFor.current !== jobForm.companyId;
+      codeFor.current = jobForm.companyId;
+      const code = newCompany ? generateJobCode(toPlainString(company.name) || 'COMP') : null;
       const mark = companyPassMark(company);
       const nextMark = mark === null ? '' : String(mark);
       setJobForm((prev) => {
         const untouched = prev.interviewPassMark === '' || prev.interviewPassMark === autoPassMark.current;
         if (untouched) autoPassMark.current = nextMark;
-        return { ...prev, jobCode: code, ...(untouched ? { interviewPassMark: nextMark } : {}) };
+        if (!code && (!untouched || prev.interviewPassMark === nextMark)) return prev;
+        return { ...prev, ...(code ? { jobCode: code } : {}), ...(untouched ? { interviewPassMark: nextMark } : {}) };
       });
     }
   }, [jobForm.companyId, allCompanies, isEditMode]);

@@ -19,6 +19,8 @@ export type QuestionPickerViewProps = {
   onSaveAndStart: () => void;
   isSaving: boolean;
   scheduledAtLabel: string;
+  /** The applicant's company, so the library opens on it. */
+  companyId?: string;
 };
 
 export const QuestionPickerView = ({
@@ -31,6 +33,7 @@ export const QuestionPickerView = ({
   onSaveAndStart,
   isSaving,
   scheduledAtLabel,
+  companyId,
 }: QuestionPickerViewProps) => {
   const { t } = useLocale();
   const { hasPermission } = useAuth();
@@ -64,7 +67,7 @@ export const QuestionPickerView = ({
       <span className="text-slate-500">{t('manageQuestionGroups', 'interview')}</span>
       {canManageCompanyQuestions && (
         <Link
-          to={paths.jobs.interviewQuestions}
+          to={companyId ? `${paths.jobs.interviewQuestions}?company=${companyId}` : paths.jobs.interviewQuestions}
           target="_blank"
           rel="noopener"
           onClick={() => (openedManage.current = true)}
