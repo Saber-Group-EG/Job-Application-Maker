@@ -165,9 +165,10 @@ export default function Users() {
         <IconButton label={t('inviteResend', 'users')} onClick={() => handleResendInvite(user)}>
           <Send className="size-4" />
         </IconButton>
-        <IconButton label={t('inviteCopyLink', 'users')} onClick={() => copyInviteLink(() => usersService.inviteLink(user._id), t)}>
-          <Link2 className="size-4" />
-        </IconButton>
+        {/* A labelled button, not an icon: it is the one action people look for. */}
+        <Button size="sm" variant="ghost" icon={<Link2 className="size-4" />} onClick={() => copyInviteLink(() => usersService.inviteLink(user._id), t)}>
+          {t('inviteCopyLinkShort', 'users')}
+        </Button>
         <IconButton label={t('inviteCancel', 'users')} tone="danger" onClick={() => handleCancelInvite(user)}>
           <X className="size-4" />
         </IconButton>

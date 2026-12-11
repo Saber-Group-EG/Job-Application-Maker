@@ -220,5 +220,6 @@
   "inviteLinkCopied": "Invite link copied",
   "inviteLinkTitle": "Invite link",
   "inviteLinkNote": "Send this link to the person. It works once, for 7 days; any earlier invite link stops working.",
-  "inviteLinkError": "Could not get the link"
+  "inviteLinkError": "Could not get the link",
+  "inviteCopyLinkShort": "Copy link"
 }

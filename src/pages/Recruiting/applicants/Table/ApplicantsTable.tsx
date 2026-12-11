@@ -1,5 +1,6 @@
 import { describeError } from '../../../../lib/userErrors';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useMoreToScroll } from '../../../../hooks/useMoreToScroll';
 import { useLocation, useParams } from 'react-router-dom';
 import { useNavigate } from 'react-router';
 import Swal from '../../../../utils/swal';
@@ -1388,7 +1389,8 @@ export default function Applicants({
 
   const columnSizeConfig = useMemo(
     () => ({
-      applicantNo: isLaptopViewport ? 56 : 80,
+      // Room for five-digit numbers and the whole header.
+      applicantNo: isLaptopViewport ? 76 : 88,
       profilePhoto: isLaptopViewport ? 52 : 72,
       fullName: isLaptopViewport ? 160 : 220,
       email: isLaptopViewport ? 200 : 280,
@@ -3258,6 +3260,7 @@ export default function Applicants({
     goToPreviousPage: t('goToPreviousPage', 'applicants'),
   };
 
+  const [tableScrollBox, endMask] = useMoreToScroll();
   const table = useMaterialReactTable({
     localization: mrtLocalization,
     mrtTheme: {
@@ -3536,6 +3539,9 @@ export default function Applicants({
     },
     muiTableContainerProps: {
       sx: {
+        // More columns past the end edge: fade it, so a cut-off column reads
+        // as "scroll for more".
+        ...(endMask ? { maskImage: endMask, WebkitMaskImage: endMask } : {}),
         '&::-webkit-scrollbar': {
           width: '6px',
           height: '6px',
@@ -3653,6 +3659,10 @@ export default function Applicants({
       },
     }),
     getRowId: (row) => row._id,
+  });
+  // MRT keeps its own ref to the scrolling box; hand it to the fade.
+  useEffect(() => {
+    tableScrollBox(table.refs.tableContainerRef.current);
   });
 
   const isRefreshing = isJobPositionsFetching || isApplicantsFetching || isCompaniesFetching;

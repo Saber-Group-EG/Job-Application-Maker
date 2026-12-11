@@ -220,5 +220,6 @@
   "inviteLinkCopied": "لينك الدعوة اتنسخ",
   "inviteLinkTitle": "لينك الدعوة",
   "inviteLinkNote": "ابعت اللينك ده للشخص. بيشتغل مرة واحدة لمدة 7 أيام، وأي لينك دعوة قبله بيبطل.",
-  "inviteLinkError": "مقدرناش نجيب اللينك"
+  "inviteLinkError": "مقدرناش نجيب اللينك",
+  "inviteCopyLinkShort": "انسخ اللينك"
 }
