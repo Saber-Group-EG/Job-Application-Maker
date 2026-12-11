@@ -116,6 +116,7 @@ const OrgChartPage = lazy(() => import('../pages/HR/OrgChartPage'));
 const LeavePage = lazy(() => import('../pages/HR/LeavePage'));
 const AttendancePage = lazy(() => import('../pages/HR/AttendancePage'));
 const PayrollPage = lazy(() => import('../pages/HR/PayrollPage'));
+const HrAnalyticsPage = lazy(() => import('../pages/HR/HrAnalyticsPage'));
 const OnboardingPage = lazy(() => import('../pages/HR/OnboardingPage'));
 const MySpacePage = lazy(() => import('../pages/HR/MySpacePage'));
 const PerformancePage = lazy(() => import('../pages/HR/PerformancePage'));
@@ -266,6 +267,7 @@ export default function App() {
                 <Route path={paths.hr.requests} element={<HrRequestsPage />} />
                 <Route path={paths.hr.assets} element={<AssetsPage />} />
                 <Route path={paths.hr.offboarding} element={<OffboardingPage />} />
+                <Route path={paths.hr.analytics} element={<HrAnalyticsPage />} />
               </Route>
               <Route element={<PermissionProtectedRoute requiredPermissions={['Leave Management']} />}>
                 <Route path={paths.hr.leave} element={<LeavePage />} />

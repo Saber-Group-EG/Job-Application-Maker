@@ -757,5 +757,12 @@
   "completedOn": "Completed",
   "completedBy": "by {name}",
   "invitePendingBadge": "Invited, no password yet",
-  "inviteResendShort": "Resend invite"
+  "inviteResendShort": "Resend invite",
+  "hrAnalytics": "HR analytics",
+  "hrAnalyticsSubtitle": "Headcount, joiners and leavers, turnover, payroll cost, attendance and leave liability.",
+  "an_joinersThisMonth": "Joiners this month",
+  "an_leaversThisMonth": "Leavers this month",
+  "an_inRangeN": "{n} in the chosen range",
+  "an_lastPayrollCost": "Last payroll cost",
+  "an_noPayrollYet": "No payroll run yet"
 }

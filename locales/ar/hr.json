@@ -757,5 +757,12 @@
   "completedOn": "اكتمل في",
   "completedBy": "بواسطة {name}",
   "invitePendingBadge": "اتبعتله دعوة، لسه ماحطش باسورد",
-  "inviteResendShort": "ابعت الدعوة تاني"
+  "inviteResendShort": "ابعت الدعوة تاني",
+  "hrAnalytics": "تحليلات الموارد البشرية",
+  "hrAnalyticsSubtitle": "عدد الموظفين، المنضمين والمغادرين، معدل الدوران، تكلفة المرتبات، الحضور ورصيد الإجازات.",
+  "an_joinersThisMonth": "المنضمين الشهر ده",
+  "an_leaversThisMonth": "المغادرين الشهر ده",
+  "an_inRangeN": "{n} في الفترة المختارة",
+  "an_lastPayrollCost": "تكلفة آخر مسير مرتبات",
+  "an_noPayrollYet": "مفيش مسير مرتبات لسه"
 }

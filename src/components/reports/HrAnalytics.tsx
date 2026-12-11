@@ -125,6 +125,15 @@ export default function HrAnalytics({ companyId }: { companyId: string | null })
     return (id: string | null) => (id ? m.get(id) || '—' : t('an_noDepartment', 'hr'));
   }, [departments, locale, t]);
 
+  // Headline numbers: this calendar month, and the latest month with a payroll.
+  const thisMonthRow = wf.data?.series.find((x) => x.month === thisMonth());
+  const lastPayroll = useMemo(() => {
+    const rows = pay.data?.rows || [];
+    if (!rows.length) return null;
+    const month = rows.map((r) => r.month).sort().pop()!;
+    return { month, cost: rows.filter((r) => r.month === month).reduce((sum, r) => sum + r.employerCost, 0) };
+  }, [pay.data]);
+
   // Payroll cost: months × departments, the biggest departments first, the rest as "Other".
   const payChart = useMemo(() => {
     const rows = pay.data?.rows || [];
@@ -175,11 +184,18 @@ export default function HrAnalytics({ companyId }: { companyId: string | null })
           <Skeleton rows={4} />
         ) : (
           <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
               <Stat label={t('an_headcountNow', 'hr')} value={num(wf.data.headcountNow)} />
-              <Stat label={t('an_hires', 'hr')} value={num(turnover!.hires)} hint={t('an_inRange', 'hr')} />
-              <Stat label={t('an_leavers', 'hr')} value={num(turnover!.exits)} hint={t('an_inRange', 'hr')} />
+              <Stat label={t('an_joinersThisMonth', 'hr')} value={num(thisMonthRow?.hires ?? 0)} hint={t('an_inRangeN', 'hr', { n: num(turnover!.hires) })} />
+              <Stat label={t('an_leaversThisMonth', 'hr')} value={num(thisMonthRow?.exits ?? 0)} hint={t('an_inRangeN', 'hr', { n: num(turnover!.exits) })} />
               <Stat label={t('an_turnover', 'hr')} value={<span dir="ltr">{num(turnover!.ratePercent)}%</span>} hint={t('an_avgHeadcount', 'hr', { n: num(turnover!.avgHeadcount) })} />
+              {canPayroll && (
+                <Stat
+                  label={t('an_lastPayrollCost', 'hr')}
+                  value={lastPayroll ? <span dir="ltr">{formatPiasters(lastPayroll.cost, locale)}</span> : '—'}
+                  hint={lastPayroll ? shortMonth(lastPayroll.month) : t('an_noPayrollYet', 'hr')}
+                />
+              )}
             </div>
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <div>

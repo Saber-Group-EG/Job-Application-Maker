@@ -25,6 +25,7 @@ export const paths = {
     assets: '/assets',
     offboarding: '/offboarding',
     requests: '/hr-requests',
+    analytics: '/hr-analytics',
   },
 
   landing: {

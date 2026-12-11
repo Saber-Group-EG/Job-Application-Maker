@@ -15,7 +15,6 @@ import { toPlainString } from '../../utils/strings';
 import RejectionInsightsChart from '../../components/charts/RejectionInsightsChart';
 import AskAiPanel from '../../components/reports/AskAiPanel';
 import MyCharts from '../../components/reports/MyCharts';
-import HrAnalytics from '../../components/reports/HrAnalytics';
 import { splitLines } from '../../components/reports/HowCalculated';
 import {
   ApplicantSources,
@@ -110,7 +109,6 @@ export default function Reports() {
         <ApplicationsTrend data={data?.trend} loading={isLoading} />
         <JobsPipeline data={data?.jobs} loading={isLoading} showCompany={showCompany} companyName={companyName} />
         <RejectionInsightsChart companyId={companyIds} days={days} info={splitLines(t('how_rejection', 'reports', { days }))} />
-        <HrAnalytics companyId={hiringCompanyId} />
       </div>
       )}
     </PageShell>
