@@ -221,5 +221,6 @@
   "inviteLinkTitle": "Invite link",
   "inviteLinkNote": "Send this link to the person. It works once, for 7 days; any earlier invite link stops working.",
   "inviteLinkError": "Could not get the link",
-  "inviteCopyLinkShort": "Copy link"
+  "inviteCopyLinkShort": "Copy link",
+  "createErrorNoCompany": "Add at least one company (Company & department access) and pick it in the list."
 }

@@ -221,5 +221,6 @@
   "inviteLinkTitle": "لينك الدعوة",
   "inviteLinkNote": "ابعت اللينك ده للشخص. بيشتغل مرة واحدة لمدة 7 أيام، وأي لينك دعوة قبله بيبطل.",
   "inviteLinkError": "مقدرناش نجيب اللينك",
-  "inviteCopyLinkShort": "انسخ اللينك"
+  "inviteCopyLinkShort": "انسخ اللينك",
+  "createErrorNoCompany": "ضيف شركة واحدة على الأقل (الشركات والأقسام) واختارها من القايمة."
 }

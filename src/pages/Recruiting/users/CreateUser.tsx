@@ -209,6 +209,13 @@ export default function CreateUser() {
         };
       });
 
+    // A user with no company can't see anything (and an invitation then has no
+    // company sender): ask for one, except for a platform Super Admin.
+    const roleName = toPlainString(roles.find((r) => r._id === formData.roleId)?.name);
+    if (normalizedCompanies.length === 0 && roleName !== 'Super Admin') {
+      throw new Error(t('createErrorNoCompany', 'users'));
+    }
+
     const permissions = userPermissions.map((item) => ({
       permission: item.permission,
       access: item.access,

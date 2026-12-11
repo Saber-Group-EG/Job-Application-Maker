@@ -1,6 +1,9 @@
 import { describeError } from '../../../../lib/userErrors';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useMoreToScroll } from '../../../../hooks/useMoreToScroll';
+
+// Five-digit applicant numbers plus the cell's padding.
+const APPLICANT_NO_MIN_WIDTH = 72;
 import { useLocation, useParams } from 'react-router-dom';
 import { useNavigate } from 'react-router';
 import Swal from '../../../../utils/swal';
@@ -1432,7 +1435,11 @@ export default function Applicants({
       lastComment: columnSizeConfig.lastComment,
       actions: columnSizeConfig.actions,
     };
-    return { ...defaults, ...layout.columnSizing };
+    const merged: Record<string, number> = { ...defaults, ...layout.columnSizing };
+    // A width saved before the ID column was widened (or dragged too narrow)
+    // would cut five-digit numbers to "10…": never below what they need.
+    merged.applicantNo = Math.max(merged.applicantNo || 0, APPLICANT_NO_MIN_WIDTH);
+    return merged;
   }, [columnSizeConfig, layout.columnSizing, selectColumnWidth]);
 
   const getApplicantHref = useCallback((row: any) => {
@@ -2186,6 +2193,7 @@ export default function Applicants({
           ? t('id', 'applicants')
           : t('applicantNo', 'applicants'),
         size: columnSizeConfig.applicantNo,
+        minSize: APPLICANT_NO_MIN_WIDTH,
         enableColumnFilter: false,
         enableSorting: !duplicatesOnlyEnabled,
         sortingFn: (rowA, rowB, columnId) => {
