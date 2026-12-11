@@ -293,6 +293,8 @@ export interface Correction {
   type: 'in' | 'out' | null;
   timestamp: string | null;
   punchId: string | null;
+  // For a cancel request: the punch it cancels.
+  voidedPunch?: { type: 'in' | 'out'; timestamp: string } | null;
   reason: string;
   status: 'pending' | 'approved' | 'rejected';
   createdAt: string;

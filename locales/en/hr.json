@@ -775,5 +775,6 @@
   "noReviewerNoManager": "No reviewer: no direct manager",
   "noReviewerNoLogin": "No reviewer: the manager has no login",
   "reviewerNoLoginShort": "no login yet",
-  "assetsRowHint": "Ticks itself when every asset is returned, or after you record an override."
+  "assetsRowHint": "Ticks itself when every asset is returned, or after you record an override.",
+  "punchCancelled": "Cancelled"
 }

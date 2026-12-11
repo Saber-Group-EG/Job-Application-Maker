@@ -162,7 +162,9 @@ function CorrectionsTab({ companyId }: { companyId: string }) {
               <tr key={c._id} className={rowClass}>
                 <Td><span className="font-medium">{c.employee ? (locale === 'ar' ? c.employee.fullNameAr || c.employee.fullName : c.employee.fullName) : '—'}</span></Td>
                 <Td>
-                  {c.kind === 'add' ? `${t(`punch_${c.type}`, 'hr')} · ${formatDay(c.timestamp, locale)} ${formatClock(c.timestamp, locale)}` : t('voidPunch', 'hr')}
+                  {c.kind === 'add'
+                    ? <>{t('addMissingPunch', 'hr')}: {t(`punch_${c.type}`, 'hr')} · <span dir="ltr">{formatDay(c.timestamp, locale)} {formatClock(c.timestamp, locale)}</span></>
+                    : <>{t('voidPunch', 'hr')}{c.voidedPunch && <>: {t(`punch_${c.voidedPunch.type}`, 'hr')} · <span dir="ltr">{formatDay(c.voidedPunch.timestamp, locale)} {formatClock(c.voidedPunch.timestamp, locale)}</span></>}</>}
                 </Td>
                 <Td className="max-w-xs"><span className="line-clamp-2">{c.reason}</span></Td>
                 <Td><Badge tone={c.status === 'approved' ? 'green' : c.status === 'rejected' ? 'red' : 'amber'}>{t(`leave_${c.status}`, 'hr')}</Badge></Td>

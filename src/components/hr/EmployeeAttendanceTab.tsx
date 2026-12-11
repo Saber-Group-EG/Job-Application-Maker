@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useAssignShift, useAssignments, useAttendanceDays, useCreateCorrection, useLocations, useShifts } from '../../hooks/queries/useAttendance';
 import { formatClock, formatDay, formatMinutes } from '../../utils/hrFormat';
 import { DayStatusBadge } from './AttendanceBits';
-import { Button, Card, Dialog, ErrorState, Field, IconButton, SkeletonRows, Table, Td, Th, inputClass, rowClass, selectClass } from '../../pages/promos/components/PromoUI';
+import { Badge, Button, Card, Dialog, ErrorState, Field, IconButton, SkeletonRows, Table, Td, Th, inputClass, rowClass, selectClass } from '../../pages/promos/components/PromoUI';
 import type { Punch } from '../../types/hr';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -72,13 +72,19 @@ export default function EmployeeAttendanceTab({ companyId, employeeId }: { compa
         <Table minWidth={640}>
           <thead><tr><Th>{t('date', 'hr')}</Th><Th>{t('time', 'hr')}</Th><Th>{t('punchType', 'hr')}</Th><Th>{t('source', 'hr')}</Th><Th align="end"><span className="sr-only">{t('actions', 'hr')}</span></Th></tr></thead>
           <tbody>
-            {(days.data?.punches || []).map((p) => {
-              const voided = (days.data?.punches || []).some((x) => x.type === 'void' && x.voidsPunchId === p._id);
+            {/* A cancel is stored as its own row (the history is append-only); here it is shown on the punch it cancels. */}
+            {(days.data?.punches || []).filter((p) => p.type !== 'void').map((p) => {
+              const voidRow = (days.data?.punches || []).find((x) => x.type === 'void' && x.voidsPunchId === p._id);
+              const voided = !!voidRow;
               return (
-                <tr key={p._id} className={`${rowClass} ${voided ? 'line-through opacity-60' : ''}`}>
-                  <Td>{formatDay(p.timestamp, locale)}</Td>
-                  <Td>{formatClock(p.timestamp, locale)}</Td>
-                  <Td>{t(`punch_${p.type}`, 'hr')}{p.reason ? <span className="ms-2 text-xs text-slate-500">· {p.reason}</span> : null}</Td>
+                <tr key={p._id} className={rowClass}>
+                  <Td><span className={voided ? 'line-through opacity-60' : ''}>{formatDay(p.timestamp, locale)}</span></Td>
+                  <Td><span className={voided ? 'line-through opacity-60' : ''}>{formatClock(p.timestamp, locale)}</span></Td>
+                  <Td>
+                    <span className={voided ? 'line-through opacity-60' : ''}>{t(`punch_${p.type}`, 'hr')}</span>
+                    {voided && <span className="ms-2"><Badge tone="slate">{t('punchCancelled', 'hr')}</Badge></span>}
+                    {(voidRow?.reason || p.reason) ? <span className="ms-2 text-xs text-slate-500">· {voidRow?.reason || p.reason}</span> : null}
+                  </Td>
                   <Td>{t(`source_${p.source}`, 'hr')}</Td>
                   <Td align="end">
                     {canCorrect && p.type !== 'void' && !voided && (
