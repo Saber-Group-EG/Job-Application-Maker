@@ -163,5 +163,10 @@
   "optionOwnSheetHint": "Upload it as it is. After the upload, match each of its columns to a field below. Your choices are remembered for this company.",
   "unmatchedFields": "Not matched yet: {fields}",
   "matchColumnsBeforeUpload": "Upload a sheet and each of its columns appears here, already matched where the name is known. You can change any match.",
-  "fileUnreadable": "The browser couldn't read this file, so nothing was imported. Save it on this computer (not only in a cloud folder) and pick it again. Browser message: {reason}"
+  "fileUnreadable": "The browser couldn't read this file, so nothing was imported. Save it on this computer (not only in a cloud folder) and pick it again. Browser message: {reason}",
+  "requiredColumnsList": "Required in every row: {fields}. The job must be one of your jobs; close titles are matched for you and any other title can be picked after upload.",
+  "jobMatchedTo": "Job: {job}",
+  "unmatchedJobTitles": "Job titles that match none of your jobs",
+  "unmatchedJobTitlesHint": "Pick the job for each title; every row with that title moves to it.",
+  "pickJob": "Pick a job…"
 }

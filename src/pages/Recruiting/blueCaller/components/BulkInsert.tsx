@@ -21,6 +21,7 @@ import { toPlainString } from '../../../../utils/strings';
 import type { Applicant } from '../../../../types/applicants';
 import type { JobPosition } from '../../../../types/jobPositions';
 import { useLocale } from '../../../../context/LocaleContext';
+import { matchJobTitle } from './jobTitleMatch';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCompanies } from '../../../../hooks/queries';
 import { companiesService } from '../../../../services/companiesService';
@@ -47,6 +48,8 @@ type BulkApplicantRow = {
   expectedSalary?: number;
   jobPositionId: string;
   jobPositionTitle: string;
+  /** Set when the typed title was only a close match: the job it went to. */
+  jobMatchedTo?: string;
   customFields?: Record<string, unknown>;
   allData?: Record<string, unknown>;
   errors: string[];
@@ -557,13 +560,7 @@ function normalizeApplicantRow(
     rawRow.jobPosition || rawRow.jobTitle || rawRow.position || ''
   ).trim();
 
-  const jobPosition = jobPositions.find((job) => {
-    const jobTitleStr = toStringValue(job.title).toLowerCase();
-    return (
-      jobTitleStr === jobTitle.toLowerCase() ||
-      job.jobCode?.toLowerCase() === jobTitle.toLowerCase()
-    );
-  });
+  const { job: jobPosition, close } = matchJobTitle(jobTitle, jobPositions);
 
   const customFields = jobPosition
     ? parseCustomFields(rawRow, jobPosition)
@@ -587,6 +584,7 @@ function normalizeApplicantRow(
         : Number(westernDigits(String(rawRow.expectedSalary)).replace(/[,\s]/g, '')),
     jobPositionId: jobPosition?._id || '',
     jobPositionTitle: jobTitle,
+    jobMatchedTo: close && jobPosition ? toStringValue(jobPosition.title) : undefined,
     customFields: { ...customFields, ...jobSpecValues },
     // The table shows the cleaned phone, the one that is saved.
     allData: rawRow.phone !== undefined ? { ...rawRow, phone: normalizeEgyptPhone(rawRow.phone) } : rawRow,
@@ -1731,15 +1729,13 @@ export default function BulkInsert({
             break;
           case 'jobPosition':
           case 'jobTitle':
-          case 'position':
+          case 'position': {
             newRow.jobPositionTitle = value;
-            const job = jobPositions.find(
-              (j) =>
-                toStringValue(j.title).toLowerCase() === value.toLowerCase() ||
-                j.jobCode?.toLowerCase() === value.toLowerCase()
-            );
-            newRow.jobPositionId = job?._id || '';
+            const match = matchJobTitle(value, jobPositions);
+            newRow.jobPositionId = match.job?._id || '';
+            newRow.jobMatchedTo = match.close && match.job ? toStringValue(match.job.title) : undefined;
             break;
+          }
         }
 
         if (newRow.allData) {
@@ -1757,6 +1753,22 @@ export default function BulkInsert({
       });
       return updated;
     });
+  };
+
+  // Every row with this typed job title goes to the chosen job.
+  const mapJobTitle = (typedTitle: string, jobId: string) => {
+    const job = jobPositions.find((j) => j._id === jobId);
+    if (!job) return;
+    setBulkRows((prev) =>
+      prev.map((row) => {
+        if (row.jobPositionTitle !== typedTitle || row.jobPositionId) return row;
+        const newRow = { ...row, jobPositionId: job._id, jobMatchedTo: toStringValue(job.title) };
+        if (newRow.allData) {
+          newRow.customFields = { ...parseCustomFields(newRow.allData, job), ...parseJobSpecs(newRow.allData, job) };
+        }
+        return newRow;
+      })
+    );
   };
 
   const toggleRowSelection = (rowKey: string) => {
@@ -1801,6 +1813,11 @@ export default function BulkInsert({
   };
 
   const bulkPreviewRows = validateBulkRows(bulkRows);
+  const unmatchedJobTitles = (() => {
+    const counts = new Map<string, number>();
+    for (const r of bulkRows) if (r.jobPositionTitle && !r.jobPositionId) counts.set(r.jobPositionTitle, (counts.get(r.jobPositionTitle) ?? 0) + 1);
+    return [...counts].map(([title, count]) => ({ title, count }));
+  })();
 
 
   const getRowStatus = (
@@ -1904,9 +1921,16 @@ export default function BulkInsert({
 
         {/* Upload Section */}
         <div>
-          <h3 className="text-md font-semibold text-slate-900 dark:text-slate-100 mb-3">
+          <h3 className="text-md font-semibold text-slate-900 dark:text-slate-100 mb-1">
             {t('uploadFile', 'blueCaller')}
           </h3>
+          <p className="mb-3 text-xs text-slate-600 dark:text-slate-300">
+            {t('requiredColumnsList', 'blueCaller', {
+              fields: ['fullName', 'email', 'phone', 'address', 'birthDate', 'gender', 'jobPosition']
+                .map((f) => t(`field_${f}`, 'blueCaller'))
+                .join(' · '),
+            })}
+          </p>
           <label
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
@@ -2036,6 +2060,36 @@ export default function BulkInsert({
             >
               {t('downloadErrorReport', 'blueCaller')}
             </button>
+          </div>
+        )}
+
+        {/* Job titles in the sheet that match no job: pick one for each. */}
+        {unmatchedJobTitles.length > 0 && (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-900/20">
+            <p className="font-semibold text-amber-800 dark:text-amber-300">{t('unmatchedJobTitles', 'blueCaller')}</p>
+            <p className="mt-0.5 text-xs text-amber-700 dark:text-amber-400">{t('unmatchedJobTitlesHint', 'blueCaller')}</p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {unmatchedJobTitles.map(({ title, count }) => (
+                <label key={title} className="flex min-w-0 items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate font-medium text-slate-700 dark:text-slate-200" dir="auto" title={title}>
+                    {title} <span className="text-xs text-slate-500" dir="ltr">({count})</span>
+                  </span>
+                  <span className="text-slate-400">→</span>
+                  <select
+                    value=""
+                    onChange={(e) => e.target.value && mapJobTitle(title, e.target.value)}
+                    className="w-48 shrink-0 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                  >
+                    <option value="">{t('pickJob', 'blueCaller')}</option>
+                    {jobPositions.map((j) => (
+                      <option key={j._id} value={j._id}>
+                        {toStringValue(j.title)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
           </div>
         )}
 
@@ -2250,15 +2304,11 @@ export default function BulkInsert({
                       </td>
                       <td className="px-2 py-2">
                         {hasErrors ? (
-                          <div
-                            className="text-[10px] text-red-600 truncate max-w-[160px] dark:text-rose-400"
-                            title={row.errors.join(', ')}
-                          >
-                            {row.errors[0]}
-                            {row.errors.length > 1
-                              ? ` +${row.errors.length - 1}`
-                              : ''}
-                          </div>
+                          <ul className="max-w-[240px] list-disc space-y-0.5 ps-3 text-[10px] text-red-600 dark:text-rose-400">
+                            {row.errors.map((e) => (
+                              <li key={e} className="whitespace-normal break-words">{e}</li>
+                            ))}
+                          </ul>
                         ) : isDuplicate ? (
                           <div
                             className="text-[10px] text-amber-600 truncate max-w-[160px]"
@@ -2272,6 +2322,11 @@ export default function BulkInsert({
                         ) : (
                           <span className="text-emerald-600 text-[10px] whitespace-nowrap">
                             ✓ {t('ready', 'blueCaller')}
+                            {row.jobMatchedTo && (
+                              <span className="block whitespace-normal text-slate-500">
+                                {t('jobMatchedTo', 'blueCaller', { job: row.jobMatchedTo })}
+                              </span>
+                            )}
                           </span>
                         )}
                       </td>
