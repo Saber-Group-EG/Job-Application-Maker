@@ -1238,7 +1238,20 @@ export default function BulkInsert({
   const queryClient = useQueryClient();
   const { data: companies = [] } = useCompanies();
   const company = companies.find((c) => c._id === companyId);
-  const savedColumnMap = ((company?.settings as { importColumnMap?: Record<string, string> } | undefined)?.importColumnMap) || {};
+  // The company's remembered column choices. Also kept in this browser, so
+  // they stick for someone who can't change company settings.
+  const localMapKey = `importColumnMap:${companyId || ''}`;
+  const readLocalMap = (): Record<string, string> => {
+    try {
+      return JSON.parse(localStorage.getItem(localMapKey) || '{}') as Record<string, string>;
+    } catch {
+      return {};
+    }
+  };
+  const savedColumnMap = {
+    ...readLocalMap(),
+    ...(((company?.settings as { importColumnMap?: Record<string, string> } | undefined)?.importColumnMap) || {}),
+  };
   // The sheet as read (before column mapping), so a mapping change re-parses it.
   const [rawSheetRows, setRawSheetRows] = useState<Record<string, unknown>[]>([]);
   const [columnMap, setColumnMap] = useState<ColumnMap>({});
@@ -1471,6 +1484,11 @@ export default function BulkInsert({
     setColumnMap(next);
     parseMapped(rawSheetRows, next);
     // Remembered for this company's next import.
+    try {
+      localStorage.setItem(localMapKey, JSON.stringify({ ...readLocalMap(), [headerKey(header)]: field }));
+    } catch {
+      // Private mode: the server copy below still applies.
+    }
     const settingsId = company?.settings?._id;
     if (settingsId) {
       companiesService
