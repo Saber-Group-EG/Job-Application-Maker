@@ -20,9 +20,11 @@ export const useAdjustments = (c: string | null, m?: string) => useQuery({ query
 export const useCompensation = (c: string | null, e: string, enabled = true) =>
   useQuery({ queryKey: payKeys.compensation(c, e), queryFn: () => hrService.compensation(c!, e), enabled: enabled && !!c && !!e });
 
+// Payroll changes also reload the other open tabs (settings are edited in
+// Payroll and in Company settings).
 const useM = <V, R>(fn: (v: V) => Promise<R>) => {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: payKeys.all }) });
+  return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: payKeys.all }), meta: { syncTabs: [payKeys.all] } });
 };
 
 export const useCreateRun = (c: string | null) => useM((month: string) => hrService.createRun(c!, month));
