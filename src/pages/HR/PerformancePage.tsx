@@ -1,6 +1,7 @@
 // HR item 9: performance. Tabs: To review (reviews I write as a manager),
 // Cycles (HR: setup, launch, completion, share, close), Templates (HR).
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { ClipboardList, Gauge, ListChecks, Plus, Rocket, Trash2 } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
@@ -25,7 +26,9 @@ export default function PerformancePage() {
   const { hasPermission } = useAuth();
   const companyId = useCompanyFromUrl();
   const hr = hasPermission('Performance Management', 'read');
-  const [tab, setTab] = useState<Tab>(hr ? 'cycles' : 'toReview');
+  const [params] = useSearchParams();
+  const wanted = params.get('tab') as Tab | null;
+  const [tab, setTab] = useState<Tab>(hr && wanted && ['toReview', 'cycles', 'templates'].includes(wanted) ? wanted : hr ? 'cycles' : 'toReview');
   if (!companyId) return <PageShell title={t('performance', 'hr')}><CompanyPickerState icon={<Gauge className="size-6" />} /></PageShell>;
   const tabs: Array<{ value: Tab; label: string; icon: JSX.Element }> = [{ value: 'toReview', label: t('toReview', 'hr'), icon: <ClipboardList className="size-4" /> }];
   if (hr) tabs.push({ value: 'cycles', label: t('cycles', 'hr'), icon: <Gauge className="size-4" /> }, { value: 'templates', label: t('tabTemplates', 'hr'), icon: <ListChecks className="size-4" /> });

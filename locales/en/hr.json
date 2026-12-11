@@ -764,5 +764,7 @@
   "an_leaversThisMonth": "Leavers this month",
   "an_inRangeN": "{n} in the chosen range",
   "an_lastPayrollCost": "Last payroll cost",
-  "an_noPayrollYet": "No payroll run yet"
+  "an_noPayrollYet": "No payroll run yet",
+  "noReviewsHowTo": "Reviews come from a review cycle: pick a template (questions and scoring), choose who is in it, and each person gets a self review and a manager review.",
+  "openReviewCycles": "Open review cycles"
 }

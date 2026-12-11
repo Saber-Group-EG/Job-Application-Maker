@@ -1,6 +1,6 @@
 // Employee profile > Performance: the employee's reviews and goals.
 import { useState } from 'react';
-import { Gauge } from 'lucide-react';
+import { ExternalLink, Gauge } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
 import { useReviews } from '../../hooks/queries/usePerformance';
@@ -18,7 +18,19 @@ export default function EmployeePerformanceTab({ companyId, employeeId }: { comp
       {hr && (
         <Card>
           <h3 className="border-b border-slate-200 p-4 text-sm font-semibold dark:border-slate-800">{t('reviews', 'hr')}</h3>
-          {!q.data?.reviews.length ? <EmptyState icon={<Gauge className="size-6" />} title={t('noReviewsYet', 'hr')} /> : (
+          {!q.data?.reviews.length ? (
+            <EmptyState
+              icon={<Gauge className="size-6" />}
+              title={t('noReviewsYet', 'hr')}
+              text={t('noReviewsHowTo', 'hr')}
+              action={
+                <a href={`/performance?company=${encodeURIComponent(companyId)}&tab=cycles`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline">
+                  {t('openReviewCycles', 'hr')}
+                  <ExternalLink className="size-3.5" />
+                </a>
+              }
+            />
+          ) : (
             <ul className="divide-y divide-slate-100 dark:divide-slate-800">
               {q.data.reviews.map((r) => (
                 <li key={r._id}>
