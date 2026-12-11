@@ -88,7 +88,9 @@ export default function EmployeeProfile() {
       actions={
         canWrite && (
           <>
-            {emp.userId ? (
+            {emp.status === 'terminated' ? (
+              <Badge tone="slate">{t('status_terminated', 'hr')}</Badge>
+            ) : emp.userId ? (
               <Badge tone="green">{t('hasAppLogin', 'hr')}</Badge>
             ) : (
               <Button icon={<Send className="size-4" />} loading={invite.isPending} disabled={!emp.email} title={!emp.email ? t('addEmailFirst', 'hr') : undefined} onClick={() => invite.mutate(emp._id)}>

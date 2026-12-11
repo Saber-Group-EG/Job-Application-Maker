@@ -122,7 +122,16 @@ function CaseView({ companyId, c, canWrite, canReopen }: { companyId: string; c:
         </div>
       </Card>
       {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
-      {!c.executedAt && <p className="text-xs text-slate-500">{t('endsAutomatically', 'hr')}</p>}
+      {c.executedAt ? (
+        <Card className="space-y-1 p-4 text-sm">
+          <p className="font-semibold">{t('employmentEnded', 'hr')}</p>
+          <p>✓ {t('endedStatusLeft', 'hr')}</p>
+          <p>✓ {t('endedHistoryClosed', 'hr', { date: formatDay(c.lastWorkingDay, locale) })}</p>
+          <p>✓ {t('endedLoginClosed', 'hr')}</p>
+        </Card>
+      ) : (
+        <p className="text-xs text-slate-500">{t('endsAutomatically', 'hr', { date: formatDay(c.lastWorkingDay, locale) })}</p>
+      )}
 
       <Card>
         <h3 className="border-b border-slate-200 p-4 text-sm font-semibold dark:border-slate-800">{t('checklist', 'hr')}</h3>

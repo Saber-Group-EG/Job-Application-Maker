@@ -682,7 +682,7 @@
   "completeOffboarding": "Complete",
   "cancelOffboarding": "Cancel offboarding",
   "reopenTermination": "Reopen (undo termination)",
-  "endsAutomatically": "The employment ends automatically on the last working day: history row closed, status Left, login closed.",
+  "endsAutomatically": "Completing ends the employment once the last working day ({date}) has come: status becomes Left, the job history closes and the login is closed. A future date is handled on that day.",
   "checklist": "Checklist",
   "assetOverride": "Finish with assets still out",
   "assetOverrideHint": "Give the reason (e.g. lost, amount deducted). Recorded in the audit trail.",
@@ -748,5 +748,8 @@
   "an_employerCost": "Employer cost (EGP)",
   "an_net": "Net (EGP)",
   "an_noPayroll": "No approved payroll runs in these months.",
-  "an_payrollTotal": "Total employer cost: {amount}"
+  "an_payrollTotal": "Total employer cost: {amount}",
+  "endedStatusLeft": "Status: Left",
+  "endedHistoryClosed": "Job history closed after {date}",
+  "endedLoginClosed": "Self-service login closed"
 }
