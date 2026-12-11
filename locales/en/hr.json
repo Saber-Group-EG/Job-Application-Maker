@@ -357,7 +357,7 @@
   "amountEgp": "Amount (EGP)",
   "taxable": "Taxable",
   "insurable": "Counts for social insurance",
-  "payrollPlaceholderNote": "The insurance rates, insurable wage limits and tax brackets are placeholders. Your accountant should check and save them before the first real payroll.",
+  "payrollPlaceholderNote": "The insurance rates, insurable wage limits, tax brackets and minimum wage are filled with the Egyptian legal values for each date. Your accountant should check and save them before the first real payroll.",
   "statutorySettings": "Insurance and tax",
   "newRates": "New rates from a date",
   "insuranceRates": "Insurance (employee / employer)",
@@ -776,5 +776,16 @@
   "noReviewerNoLogin": "No reviewer: the manager has no login",
   "reviewerNoLoginShort": "no login yet",
   "assetsRowHint": "Ticks itself when every asset is returned, or after you record an override.",
-  "punchCancelled": "Cancelled"
+  "punchCancelled": "Cancelled",
+  "suggestedRates": "The legal rates from {date} aren't in your settings yet. Without them, payroll from that date uses the older rates.",
+  "reviewAndAdd": "Review and add",
+  "minimumWage": "Minimum wage (monthly)",
+  "minimumWageHint": "Payslips below it are flagged. Leave empty to skip.",
+  "belowMinimumWage": "Below the minimum wage",
+  "highIncomeTiers": "Brackets that move for high incomes",
+  "highIncomeTiersHint": "Above the amount, the lower brackets drop out and the chosen bracket applies from zero, to the whole income (not only the part above).",
+  "tierAbove": "Taxable income above",
+  "tierStartsAt": "starts at the bracket",
+  "addTier": "Add a level",
+  "bracketsMoveAbove": "Brackets move above {amount}"
 }

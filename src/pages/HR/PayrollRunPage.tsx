@@ -115,6 +115,7 @@ export default function PayrollRunPage() {
                 <Td>
                   <span className="font-medium">{locale === 'ar' ? p.employee.fullNameAr || p.employee.fullName : p.employee.fullName}</span>
                   {p.employee.jobTitle && <div className="text-xs text-slate-500">{p.employee.jobTitle}</div>}
+                  {p.belowMinimumWage && <div className="text-xs text-rose-600">{t('belowMinimumWage', 'hr')}</div>}
                 </Td>
                 <Td>
                   <span dir="ltr">{p.days.employed}/{p.days.inMonth}</span>

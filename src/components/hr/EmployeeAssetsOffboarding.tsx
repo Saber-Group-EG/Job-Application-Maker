@@ -1,6 +1,6 @@
 // Employee profile > Assets (current and past) and > Offboarding (start,
 // checklist, blockers, settlement preview, complete / cancel / reopen).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle2, Circle, DoorOpen, Package, Plus } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
@@ -102,6 +102,27 @@ function CaseView({ companyId, c, canWrite, canReopen }: { companyId: string; c:
   const [reopening, setReopening] = useState(false);
   const [reopenReason, setReopenReason] = useState('');
   const error = update.error?.message || action.error?.message;
+  // A tick shows at once and is sent as shown (not "the opposite of the last
+  // loaded list", which is stale while quick clicks are still saving). It is
+  // kept until the reloaded case agrees, and dropped if the save fails.
+  const [ticks, setTicks] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    setTicks((p) => {
+      const left = Object.fromEntries(Object.entries(p).filter(([k, v]) => c.checklist.find((x) => x.key === k)?.done !== v));
+      return Object.keys(left).length === Object.keys(p).length ? p : left;
+    });
+  }, [c.checklist]);
+  const tick = (key: string, next: boolean) => {
+    setTicks((p) => ({ ...p, [key]: next }));
+    update.mutateAsync({ id: c._id, body: { items: [{ key, done: next }] } }).catch(() =>
+      setTicks((p) => {
+        if (p[key] !== next) return p;
+        const rest = { ...p };
+        delete rest[key];
+        return rest;
+      })
+    );
+  };
   const assetBlock = c.blockers?.find((b) => b.key === 'assets_returned');
   const s = c.settlement;
   const editable = canWrite && c.status === 'open';
@@ -145,11 +166,11 @@ function CaseView({ companyId, c, canWrite, canReopen }: { companyId: string; c:
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
           {c.checklist.map((it) => {
             const isAssets = it.key === 'assets_returned';
-            const done = isAssets ? !assetBlock : it.done;
+            const done = isAssets ? !assetBlock : ticks[it.key] ?? it.done;
             return (
               <li key={it.key} className="flex flex-wrap items-center gap-3 p-4 text-sm">
                 {/* The whole row ticks; the assets row follows the asset register (return or override below). */}
-                <button type="button" disabled={!editable || isAssets} aria-pressed={done} title={isAssets && editable ? t('assetsRowHint', 'hr') : undefined} onClick={() => update.mutate({ id: c._id, body: { items: [{ key: it.key, done: !it.done }] } })} className="flex flex-1 items-center gap-3 text-start disabled:cursor-default">
+                <button type="button" disabled={!editable || isAssets} aria-pressed={done} title={isAssets && editable ? t('assetsRowHint', 'hr') : undefined} onClick={() => tick(it.key, !done)} className="flex flex-1 items-center gap-3 text-start disabled:cursor-default">
                   {done ? <CheckCircle2 className="size-5 shrink-0 text-emerald-600" /> : <Circle className="size-5 shrink-0 text-slate-400" />}
                   <span className="flex-1">{locale === 'ar' ? it.title.ar || it.title.en : it.title.en || it.title.ar}</span>
                 </button>

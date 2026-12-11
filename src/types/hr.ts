@@ -316,7 +316,8 @@ export interface PayrollSettingsRow {
   _id: string;
   effectiveFrom: string;
   insurance: { employeeRateBp: number; employerRateBp: number; minInsurable: number; maxInsurable: number };
-  tax: { personalExemption: number; brackets: Array<{ upTo: number | null; rateBp: number }> };
+  tax: { personalExemption: number; brackets: Array<{ upTo: number | null; rateBp: number }>; highIncomeTiers?: Array<{ above: number; startAt: number }> };
+  minimumWage?: number | null;
   dailyRateDivisor: number;
   confirmed: boolean;
   note: string;
@@ -359,6 +360,7 @@ export interface PayslipRow {
   incomeTax: number;
   otherDeductions: number;
   net: number;
+  belowMinimumWage?: boolean;
   previous: { gross: number; net: number } | null;
 }
 

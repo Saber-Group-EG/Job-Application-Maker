@@ -1,6 +1,7 @@
 // Payroll settings of one company: statutory rates by date (insurance, tax
 // brackets) and salary components. Each company sets its own; seeded values
-// are placeholders marked "To confirm". Shown in Payroll > Settings and in
+// are the Egyptian legal ones by date, marked "To confirm". A company that
+// already had settings is offered the dates it lacks (e.g. 1 January). Shown in Payroll > Settings and in
 // Company settings > Payroll. Saving reloads the other open tabs.
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
@@ -30,13 +31,19 @@ export default function PayrollSettingsPanel({ companyId }: { companyId: string 
       {setup.data.settings.some((s) => !s.confirmed) && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">{t('payrollPlaceholderNote', 'hr')}</p>
       )}
+      {(setup.data.suggested || []).map((s) => (
+        <div key={s.effectiveFrom} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
+          <span>{t('suggestedRates', 'hr', { date: formatDay(s.effectiveFrom, locale) })}</span>
+          <Button size="sm" variant="primary" onClick={() => setEditing(s)}>{t('reviewAndAdd', 'hr')}</Button>
+        </div>
+      ))}
       <Card>
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-800">
           <h2 className="text-sm font-semibold">{t('statutorySettings', 'hr')}</h2>
           <Button size="sm" variant="primary" icon={<Plus className="size-4" />} onClick={() => setEditing({ ...current, _id: '', effectiveFrom: `${new Date().getFullYear() + 1}-01-01` })}>{t('newRates', 'hr')}</Button>
         </div>
         <Table minWidth={820}>
-          <thead><tr><Th>{t('effectiveFrom', 'hr')}</Th><Th>{t('insuranceRates', 'hr')}</Th><Th>{t('insurableWage', 'hr')}</Th><Th>{t('personalExemption', 'hr')}</Th><Th>{t('taxBrackets', 'hr')}</Th><Th align="end"><span className="sr-only">{t('actions', 'hr')}</span></Th></tr></thead>
+          <thead><tr><Th>{t('effectiveFrom', 'hr')}</Th><Th>{t('insuranceRates', 'hr')}</Th><Th>{t('insurableWage', 'hr')}</Th><Th>{t('personalExemption', 'hr')}</Th><Th>{t('taxBrackets', 'hr')}</Th><Th>{t('minimumWage', 'hr')}</Th><Th align="end"><span className="sr-only">{t('actions', 'hr')}</span></Th></tr></thead>
           <tbody>
             {setup.data.settings.map((s) => (
               <tr key={s._id} className={rowClass}>
@@ -44,7 +51,11 @@ export default function PayrollSettingsPanel({ companyId }: { companyId: string 
                 <Td><span dir="ltr">{pct(s.insurance.employeeRateBp)}% / {pct(s.insurance.employerRateBp)}%</span></Td>
                 <Td>{formatPiasters(s.insurance.minInsurable, locale)} – {formatPiasters(s.insurance.maxInsurable, locale)}</Td>
                 <Td>{formatPiasters(s.tax.personalExemption, locale)}</Td>
-                <Td className="text-xs">{s.tax.brackets.map((b) => `${b.upTo == null ? '∞' : formatPiasters(b.upTo, locale)}: ${pct(b.rateBp)}%`).join(' · ')}</Td>
+                <Td className="text-xs">
+                  {s.tax.brackets.map((b) => `${b.upTo == null ? '∞' : formatPiasters(b.upTo, locale)}: ${pct(b.rateBp)}%`).join(' · ')}
+                  {!!s.tax.highIncomeTiers?.length && <div className="mt-1 text-slate-500">{t('bracketsMoveAbove', 'hr', { amount: formatPiasters(Math.min(...s.tax.highIncomeTiers.map((x) => x.above)), locale) })}</div>}
+                </Td>
+                <Td>{s.minimumWage ? formatPiasters(s.minimumWage, locale) : '—'}</Td>
                 <Td align="end"><Button size="sm" variant="ghost" onClick={() => setEditing(s)}>{t('edit', 'hr')}</Button></Td>
               </tr>
             ))}
@@ -82,7 +93,9 @@ function SettingsDialog({ companyId, row, onClose }: { companyId: string; row: P
   const [f, setF] = useState({
     effectiveFrom: row.effectiveFrom.slice(0, 10), emp: pct(row.insurance.employeeRateBp), er: pct(row.insurance.employerRateBp),
     min: egp(row.insurance.minInsurable), max: egp(row.insurance.maxInsurable), exemption: egp(row.tax.personalExemption), divisor: String(row.dailyRateDivisor || 30),
+    minWage: egp(row.minimumWage ?? null),
   });
+  const [tiers, setTiers] = useState((row.tax.highIncomeTiers || []).map((x) => ({ above: egp(x.above), startAt: String(x.startAt) })));
   const [brackets, setBrackets] = useState(row.tax.brackets.map((b) => ({ upTo: egp(b.upTo), rate: pct(b.rateBp) })));
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
   const submit = () =>
@@ -90,7 +103,12 @@ function SettingsDialog({ companyId, row, onClose }: { companyId: string; row: P
       {
         effectiveFrom: f.effectiveFrom,
         insurance: { employeeRate: Number(f.emp), employerRate: Number(f.er), minInsurable: Number(f.min), maxInsurable: Number(f.max) },
-        tax: { personalExemption: Number(f.exemption), brackets: brackets.map((b) => ({ upTo: b.upTo.trim() === '' ? null : Number(b.upTo), rate: Number(b.rate) })) },
+        tax: {
+          personalExemption: Number(f.exemption),
+          brackets: brackets.map((b) => ({ upTo: b.upTo.trim() === '' ? null : Number(b.upTo), rate: Number(b.rate) })),
+          highIncomeTiers: tiers.filter((x) => x.above.trim() !== '').map((x) => ({ above: Number(x.above), startAt: Number(x.startAt) })),
+        },
+        minimumWage: f.minWage.trim() === '' ? null : Number(f.minWage),
         dailyRateDivisor: Number(f.divisor) || 30,
       },
       { onSuccess: onClose }
@@ -107,6 +125,7 @@ function SettingsDialog({ companyId, row, onClose }: { companyId: string; row: P
         <Field label={t('maxInsurable', 'hr')} htmlFor="ps-max"><input id="ps-max" type="number" dir="ltr" className={inputClass} value={f.max} onChange={set('max')} /></Field>
         <Field label={t('personalExemption', 'hr')} htmlFor="ps-ex"><input id="ps-ex" type="number" dir="ltr" className={inputClass} value={f.exemption} onChange={set('exemption')} /></Field>
         <Field label={t('dailyDivisor', 'hr')} htmlFor="ps-div" hint={t('dailyDivisorHint', 'hr')}><input id="ps-div" type="number" min={1} max={31} dir="ltr" className={inputClass} value={f.divisor} onChange={set('divisor')} /></Field>
+        <Field label={t('minimumWage', 'hr')} htmlFor="ps-mw" hint={t('minimumWageHint', 'hr')}><input id="ps-mw" type="number" dir="ltr" className={inputClass} value={f.minWage} onChange={set('minWage')} /></Field>
         <fieldset className="sm:col-span-3">
           <legend className="mb-2 text-sm text-slate-600 dark:text-slate-300">{t('taxBracketsAnnual', 'hr')}</legend>
           <div className="space-y-2">
@@ -120,6 +139,24 @@ function SettingsDialog({ companyId, row, onClose }: { companyId: string; row: P
               </div>
             ))}
             <Button size="sm" onClick={() => setBrackets((all) => [...all, { upTo: '', rate: '0' }])}>{t('addBracket', 'hr')}</Button>
+          </div>
+        </fieldset>
+        <fieldset className="sm:col-span-3">
+          <legend className="mb-1 text-sm text-slate-600 dark:text-slate-300">{t('highIncomeTiers', 'hr')}</legend>
+          <p className="mb-2 text-xs text-slate-500">{t('highIncomeTiersHint', 'hr')}</p>
+          <div className="space-y-2">
+            {tiers.map((x, i) => (
+              <div key={i} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-slate-500">{t('tierAbove', 'hr')}</span>
+                <input aria-label={t('tierAbove', 'hr')} type="number" dir="ltr" className={`${inputClass} !w-40`} value={x.above} onChange={(e) => setTiers((all) => all.map((y, j) => (j === i ? { ...y, above: e.target.value } : y)))} />
+                <span className="text-slate-500">{t('tierStartsAt', 'hr')}</span>
+                <select aria-label={t('tierStartsAt', 'hr')} className={`${selectClass} !w-auto`} value={x.startAt} onChange={(e) => setTiers((all) => all.map((y, j) => (j === i ? { ...y, startAt: e.target.value } : y)))}>
+                  {brackets.map((b, k) => k > 0 && <option key={k} value={String(k)}>{`${b.rate}%`}</option>)}
+                </select>
+                <IconButton label={t('delete', 'hr')} tone="danger" onClick={() => setTiers((all) => all.filter((_, j) => j !== i))}><Trash2 className="size-4" /></IconButton>
+              </div>
+            ))}
+            <Button size="sm" onClick={() => setTiers((all) => [...all, { above: '', startAt: '1' }])}>{t('addTier', 'hr')}</Button>
           </div>
         </fieldset>
       </div>
