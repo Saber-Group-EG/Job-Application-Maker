@@ -215,5 +215,10 @@
   "inviteResent": "أُعيد إرسال الدعوة",
   "inviteCancelConfirm": "إلغاء دعوة {email}؟ سيتوقف الرابط عن العمل.",
   "inviteCancelled": "أُلغيت الدعوة",
-  "invitedOn": "دُعي {date}"
+  "invitedOn": "دُعي {date}",
+  "inviteCopyLink": "انسخ لينك الدعوة",
+  "inviteLinkCopied": "لينك الدعوة اتنسخ",
+  "inviteLinkTitle": "لينك الدعوة",
+  "inviteLinkNote": "ابعت اللينك ده للشخص. بيشتغل مرة واحدة لمدة 7 أيام، وأي لينك دعوة قبله بيبطل.",
+  "inviteLinkError": "مقدرناش نجيب اللينك"
 }

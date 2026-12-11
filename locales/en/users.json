@@ -215,5 +215,10 @@
   "inviteResent": "Invitation sent again",
   "inviteCancelConfirm": "Cancel the invitation for {email}? The link stops working.",
   "inviteCancelled": "Invitation cancelled",
-  "invitedOn": "Invited {date}"
+  "invitedOn": "Invited {date}",
+  "inviteCopyLink": "Copy invite link",
+  "inviteLinkCopied": "Invite link copied",
+  "inviteLinkTitle": "Invite link",
+  "inviteLinkNote": "Send this link to the person. It works once, for 7 days; any earlier invite link stops working.",
+  "inviteLinkError": "Could not get the link"
 }

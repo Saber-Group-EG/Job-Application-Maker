@@ -755,5 +755,7 @@
   "noPositionsYet": "This company has no positions yet.",
   "addPositions": "Add positions in Org chart",
   "completedOn": "Completed",
-  "completedBy": "by {name}"
+  "completedBy": "by {name}",
+  "invitePendingBadge": "Invited, no password yet",
+  "inviteResendShort": "Resend invite"
 }

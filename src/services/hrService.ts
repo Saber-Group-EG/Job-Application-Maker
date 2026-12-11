@@ -168,6 +168,7 @@ export const hrService = {
   myPayslip: (c: string, id: string) => call<{ data: Payslip }>(c, 'get', `/payroll/me/payslips/${id}`).then((r) => r.data),
   myOnboarding: (c: string) => call<{ data: { employeeId: string; tasks: OnbTask[] } | null }>(c, 'get', '/onboarding/me').then((r) => r.data),
   // ---- HR: invitations and requests ----
+  employeeInviteLink: (c: string, id: string) => call<{ data: { url: string; expiresAt: string } }>(c, 'post', `/employees/${id}/invite/link`, {}).then((r) => r.data),
   inviteEmployee: (c: string, id: string) => call<{ data: { emailed: boolean; linkedExisting?: boolean; resent?: boolean } }>(c, 'post', `/employees/${id}/invite`, {}).then((r) => r.data),
   hrRequests: (c: string, status?: string) => call<{ data: SelfRequest[] }>(c, 'get', '/requests', undefined, status ? { status } : undefined).then((r) => r.data),
   decideRequest: (c: string, id: string, action: 'approve' | 'reject' | 'done', note?: string) => call(c, 'post', `/requests/${id}/${action}`, { note: note || '' }),

@@ -2,13 +2,15 @@
 // Documents (comes with HR item 7), Activity (audit trail).
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { Banknote, Briefcase, DoorOpen, Gauge, ListChecks, Package, Send, CalendarDays, Clock, FileText, History, Pencil, Plus, ScrollText, UserRound } from 'lucide-react';
+import { Banknote, Briefcase, DoorOpen, Link2, Gauge, ListChecks, Package, Send, CalendarDays, Clock, FileText, History, Pencil, Plus, ScrollText, UserRound } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
 import { CompanyPickerState, useCompanyFromUrl } from '../../components/common/CompanyPicker';
 import { useAddHistoryChange, useEmployee, useEmployeeAudit, useEmployees, useUpdateEmployee } from '../../hooks/queries/useEmployees';
 import { useDepartments } from '../../hooks/queries/useDepartments';
 import { useInviteEmployee } from '../../hooks/queries/useSelfService';
+import { copyInviteLink } from '../../utils/copyInviteLink';
+import { hrService } from '../../services/hrService';
 import { usePositions } from '../../hooks/queries/useOrgStructure';
 import EmployeeFormDialog from '../../components/hr/EmployeeFormDialog';
 import EmployeeLeaveTab from '../../components/hr/EmployeeLeaveTab';
@@ -90,6 +92,12 @@ export default function EmployeeProfile() {
           <>
             {emp.status === 'terminated' ? (
               <Badge tone="slate">{t('status_terminated', 'hr')}</Badge>
+            ) : emp.userId && emp.invitePending ? (
+              <>
+                <Badge tone="amber">{t('invitePendingBadge', 'hr')}</Badge>
+                <Button icon={<Send className="size-4" />} loading={invite.isPending} onClick={() => invite.mutate(emp._id)}>{t('inviteResendShort', 'hr')}</Button>
+                <Button icon={<Link2 className="size-4" />} onClick={() => copyInviteLink(() => hrService.employeeInviteLink(companyId!, emp._id), t)}>{t('inviteCopyLink', 'users')}</Button>
+              </>
             ) : emp.userId ? (
               <Badge tone="green">{t('hasAppLogin', 'hr')}</Badge>
             ) : (

@@ -755,5 +755,7 @@
   "noPositionsYet": "الشركة دي لسه مفيهاش مناصب.",
   "addPositions": "ضيف المناصب من الهيكل التنظيمي",
   "completedOn": "اكتمل في",
-  "completedBy": "بواسطة {name}"
+  "completedBy": "بواسطة {name}",
+  "invitePendingBadge": "اتبعتله دعوة، لسه ماحطش باسورد",
+  "inviteResendShort": "ابعت الدعوة تاني"
 }

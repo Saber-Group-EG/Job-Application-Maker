@@ -28,8 +28,11 @@ import {
   List,
   Send,
   X,
+  Link2,
 } from "lucide-react";
 import Swal from '../../../utils/swal';
+import { copyInviteLink } from '../../../utils/copyInviteLink';
+import { usersService } from '../../../services/usersService';
 import type { User } from "../../../types/users";
 import {
   Badge,
@@ -161,6 +164,9 @@ export default function Users() {
       <span className="inline-flex items-center gap-1" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
         <IconButton label={t('inviteResend', 'users')} onClick={() => handleResendInvite(user)}>
           <Send className="size-4" />
+        </IconButton>
+        <IconButton label={t('inviteCopyLink', 'users')} onClick={() => copyInviteLink(() => usersService.inviteLink(user._id), t)}>
+          <Link2 className="size-4" />
         </IconButton>
         <IconButton label={t('inviteCancel', 'users')} tone="danger" onClick={() => handleCancelInvite(user)}>
           <X className="size-4" />

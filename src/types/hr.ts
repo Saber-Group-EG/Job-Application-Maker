@@ -28,6 +28,9 @@ export interface Employee {
   contractId: string | null;
   offerId: string | null;
   userId: string | null;
+  /** The self-service login still waits for its password (detail only). */
+  invitePending?: boolean;
+  inviteSentAt?: string | null;
   fullName: string;
   fullNameAr: string;
   email: string;
