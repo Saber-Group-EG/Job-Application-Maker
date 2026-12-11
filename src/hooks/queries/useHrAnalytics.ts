@@ -2,8 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { hrService } from '../../services/hrService';
 import type { AnalyticsFilters } from '../../types/hr';
 
-// The server caches each answer for ten minutes; no need to refetch sooner.
-const opts = { staleTime: 5 * 60 * 1000, retry: false } as const;
+// The server caches each answer for ten minutes and clears a company's
+// numbers after any HR change, so coming back to the tab asks again.
+const opts = { staleTime: 60 * 1000, retry: false, refetchOnWindowFocus: true } as const;
 const k = (name: string, c: string | null, f: AnalyticsFilters) => ['hr', 'analytics', name, c, f.from, f.to, f.departmentId ?? null] as const;
 export const useWorkforceAnalytics = (c: string | null, f: AnalyticsFilters, enabled = true) => useQuery({ queryKey: k('workforce', c, f), queryFn: () => hrService.analyticsWorkforce(c!, f), enabled: !!c && enabled, ...opts });
 export const useAttendanceAnalytics = (c: string | null, f: AnalyticsFilters, enabled = true) => useQuery({ queryKey: k('attendance', c, f), queryFn: () => hrService.analyticsAttendance(c!, f), enabled: !!c && enabled, ...opts });

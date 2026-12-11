@@ -131,7 +131,9 @@ export default function HrAnalytics({ companyId }: { companyId: string | null })
     const rows = pay.data?.rows || [];
     if (!rows.length) return null;
     const month = rows.map((r) => r.month).sort().pop()!;
-    return { month, cost: rows.filter((r) => r.month === month).reduce((sum, r) => sum + r.employerCost, 0) };
+    const inMonth = rows.filter((r) => r.month === month);
+    const sum = (k: 'gross' | 'employerCost' | 'employees') => inMonth.reduce((n, r) => n + r[k], 0);
+    return { month, gross: sum('gross'), cost: sum('employerCost'), employees: sum('employees') };
   }, [pay.data]);
 
   // Payroll cost: months × departments, the biggest departments first, the rest as "Other".
@@ -192,8 +194,10 @@ export default function HrAnalytics({ companyId }: { companyId: string | null })
               {canPayroll && (
                 <Stat
                   label={t('an_lastPayrollCost', 'hr')}
-                  value={lastPayroll ? <span dir="ltr">{formatPiasters(lastPayroll.cost, locale)}</span> : '—'}
-                  hint={lastPayroll ? shortMonth(lastPayroll.month) : t('an_noPayrollYet', 'hr')}
+                  value={lastPayroll ? <span dir="ltr">{formatPiasters(lastPayroll.gross, locale)}</span> : '—'}
+                  hint={lastPayroll
+                    ? t('an_lastPayrollHint', 'hr', { month: shortMonth(lastPayroll.month), n: num(lastPayroll.employees), cost: formatPiasters(lastPayroll.cost, locale) })
+                    : t('an_noPayrollYet', 'hr')}
                 />
               )}
             </div>

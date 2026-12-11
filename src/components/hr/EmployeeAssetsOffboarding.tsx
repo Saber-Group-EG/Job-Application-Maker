@@ -105,6 +105,10 @@ function CaseView({ companyId, c, canWrite, canReopen }: { companyId: string; c:
   const assetBlock = c.blockers?.find((b) => b.key === 'assets_returned');
   const s = c.settlement;
   const editable = canWrite && c.status === 'open';
+  // Today in Cairo (the HR calendar), to know whether the last working day has come.
+  const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+  const lastDayCame = String(c.lastWorkingDay).slice(0, 10) <= todayKey;
+  const waitingToEnd = c.status === 'completed' && !c.executedAt;
   return (
     <div className="space-y-6">
       <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
@@ -117,6 +121,7 @@ function CaseView({ companyId, c, canWrite, canReopen }: { companyId: string; c:
         </div>
         <div className="flex flex-wrap gap-2">
           {editable && <Button variant="primary" disabled={!!c.blockers?.length} loading={action.isPending} onClick={() => action.mutate({ id: c._id, action: 'complete' })}>{t('completeOffboarding', 'hr')}</Button>}
+          {canWrite && waitingToEnd && lastDayCame && <Button variant="danger" loading={action.isPending} onClick={() => action.mutate({ id: c._id, action: 'end-now' })}>{t('endEmploymentNow', 'hr')}</Button>}
           {canWrite && !c.executedAt && <Button variant="ghost" loading={action.isPending} onClick={() => action.mutate({ id: c._id, action: 'cancel' })}>{t('cancelOffboarding', 'hr')}</Button>}
           {canReopen && c.executedAt && <Button variant="danger" onClick={() => setReopening(true)}>{t('reopenTermination', 'hr')}</Button>}
         </div>
@@ -130,7 +135,9 @@ function CaseView({ companyId, c, canWrite, canReopen }: { companyId: string; c:
           <p>✓ {t('endedLoginClosed', 'hr')}</p>
         </Card>
       ) : (
-        <p className="text-xs text-slate-500">{t('endsAutomatically', 'hr', { date: formatDay(c.lastWorkingDay, locale) })}</p>
+        <p className={waitingToEnd ? 'rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300' : 'text-xs text-slate-500'}>
+          {t(waitingToEnd ? (lastDayCame ? 'completedEndNowHint' : 'completedEndsOn') : 'endsAutomatically', 'hr', { date: formatDay(c.lastWorkingDay, locale) })}
+        </p>
       )}
 
       <Card>

@@ -203,7 +203,7 @@ export const hrService = {
   startOffboarding: (c: string, body: { employeeId: string; kind: 'resignation' | 'termination'; reason?: string; noticeDays?: number; noticeDate?: string; lastWorkingDay: string }) =>
     call(c, 'post', '/offboarding', body),
   updateOffboarding: (c: string, id: string, body: Record<string, unknown>) => call(c, 'patch', `/offboarding/${id}`, body),
-  offboardingAction: (c: string, id: string, action: 'complete' | 'cancel' | 'reopen', reason?: string) => call(c, 'post', `/offboarding/${id}/${action}`, reason ? { reason } : {}),
+  offboardingAction: (c: string, id: string, action: 'complete' | 'cancel' | 'reopen' | 'end-now', reason?: string) => call(c, 'post', `/offboarding/${id}/${action}`, reason ? { reason } : {}),
   bankFile: async (c: string, id: string): Promise<Blob> => {
     try {
       const res = await axios.get(`${BASE}/payroll/runs/${id}/bank-file`, { headers: { 'X-Company-Id': c }, responseType: 'blob' });

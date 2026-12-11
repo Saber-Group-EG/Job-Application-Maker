@@ -19,4 +19,4 @@ export const useAcknowledgeAsset = (c: string | null) => useM((id: string) => hr
 export const useStartOffboarding = (c: string | null) => useM((b: Parameters<typeof hrService.startOffboarding>[1]) => hrService.startOffboarding(c!, b));
 export const useUpdateOffboarding = (c: string | null) => useM(({ id, body }: { id: string; body: Record<string, unknown> }) => hrService.updateOffboarding(c!, id, body));
 export const useOffboardingAction = (c: string | null) =>
-  useM(({ id, action, reason }: { id: string; action: 'complete' | 'cancel' | 'reopen'; reason?: string }) => hrService.offboardingAction(c!, id, action, reason));
+  useM(({ id, action, reason }: { id: string; action: 'complete' | 'cancel' | 'reopen' | 'end-now'; reason?: string }) => hrService.offboardingAction(c!, id, action, reason));

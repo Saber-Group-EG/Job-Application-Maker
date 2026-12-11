@@ -682,7 +682,7 @@
   "completeOffboarding": "Complete",
   "cancelOffboarding": "Cancel offboarding",
   "reopenTermination": "Reopen (undo termination)",
-  "endsAutomatically": "Completing ends the employment once the last working day ({date}) has come: status becomes Left, the job history closes and the login is closed. A future date is handled on that day.",
+  "endsAutomatically": "Completing ends the employment right away if the last working day ({date}) is today or past: status becomes Left, the job history closes and the login is closed. If that day is still ahead, it ends automatically at the end of it (just after midnight, Cairo time).",
   "checklist": "Checklist",
   "assetOverride": "Finish with assets still out",
   "assetOverrideHint": "Give the reason (e.g. lost, amount deducted). Recorded in the audit trail.",
@@ -763,8 +763,12 @@
   "an_joinersThisMonth": "Joiners this month",
   "an_leaversThisMonth": "Leavers this month",
   "an_inRangeN": "{n} in the chosen range",
-  "an_lastPayrollCost": "Last payroll cost",
-  "an_noPayrollYet": "No payroll run yet",
+  "an_lastPayrollCost": "Last payroll (gross)",
+  "an_noPayrollYet": "No approved payroll yet",
   "noReviewsHowTo": "Reviews come from a review cycle: pick a template (questions and scoring), choose who is in it, and each person gets a self review and a manager review.",
-  "openReviewCycles": "Open review cycles"
+  "openReviewCycles": "Open review cycles",
+  "completedEndsOn": "Completed. The employment ends automatically at the end of {date} (just after midnight, Cairo time), so the person can still work that day.",
+  "completedEndNowHint": "Completed, and the last working day ({date}) has come. The employment ends automatically tonight just after midnight (Cairo time), or end it now.",
+  "endEmploymentNow": "End employment now",
+  "an_lastPayrollHint": "{month} · {n} employees · employer cost ⁦{cost}⁩"
 }
