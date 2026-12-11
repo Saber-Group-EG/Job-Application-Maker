@@ -67,5 +67,7 @@
   "employeeRequests": "Employee requests",
   "performance": "Performance",
   "assets": "Assets",
-  "offboarding": "Offboarding"
+  "offboarding": "Offboarding",
+  "sectionTimePay": "Time & pay",
+  "sectionJourney": "Employee journey"
 }

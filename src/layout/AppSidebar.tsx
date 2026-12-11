@@ -13,6 +13,8 @@ import {
   Sparkles,
   UsersRound,
   IdCard,
+  CalendarClock,
+  Route,
 } from 'lucide-react';
 import { ChevronDownIcon, HorizontaLDots } from '../icons';
 import { useSidebar } from '../context/SidebarContext';
@@ -225,72 +227,50 @@ const AppSidebar: React.FC = () => {
         },
       ],
     },
+    // HR lives in its own block, split by what the person is doing:
+    // the people themselves, their time and pay, and joining/leaving.
     {
       icon: <IdCard />,
       name: 'People',
-      block: 'company',
+      block: 'hr',
       tKey: 'sectionPeople',
       subItems: [
-        {
-          name: 'Employees',
-          tKey: 'employees',
-          path: '/employees',
-          show: can('Employee Management', 'read'),
-        },
-        {
-          name: 'Org chart',
-          tKey: 'orgChart',
-          path: '/org-chart',
-          show: can('Employee Management', 'read'),
-        },
-        {
-          name: 'Onboarding',
-          tKey: 'onboarding',
-          path: '/onboarding',
-          show: can('Onboarding Management', 'read'),
-        },
-        {
-          name: 'Performance',
-          tKey: 'performance',
-          path: '/performance',
-          show: can('Performance Management', 'read') || can('Employee Management', 'read'),
-        },
-        {
-          name: 'Employee requests',
-          tKey: 'employeeRequests',
-          path: '/hr-requests',
-          show: can('Employee Management', 'read'),
-        },
-        {
-          name: 'Assets',
-          tKey: 'assets',
-          path: '/assets',
-          show: can('Employee Management', 'read'),
-        },
-        {
-          name: 'Offboarding',
-          tKey: 'offboarding',
-          path: '/offboarding',
-          show: can('Employee Management', 'read'),
-        },
-        {
-          name: 'Leave',
-          tKey: 'leave',
-          path: '/leave',
-          show: can('Leave Management', 'read'),
-        },
-        {
-          name: 'Attendance',
-          tKey: 'attendance',
-          path: '/attendance',
-          show: can('Attendance Management', 'read'),
-        },
+        { name: 'Employees', tKey: 'employees', path: '/employees', show: can('Employee Management', 'read') },
+        { name: 'Org chart', tKey: 'orgChart', path: '/org-chart', show: can('Employee Management', 'read') },
+        { name: 'Employee requests', tKey: 'employeeRequests', path: '/hr-requests', show: can('Employee Management', 'read') },
+        { name: 'Assets', tKey: 'assets', path: '/assets', show: can('Employee Management', 'read') },
+      ],
+    },
+    {
+      icon: <CalendarClock />,
+      name: 'Time & pay',
+      block: 'hr',
+      tKey: 'sectionTimePay',
+      subItems: [
+        { name: 'Attendance', tKey: 'attendance', path: '/attendance', show: can('Attendance Management', 'read') },
+        { name: 'Leave', tKey: 'leave', path: '/leave', show: can('Leave Management', 'read') },
         {
           name: 'Payroll',
           tKey: 'payroll',
           path: '/payroll',
           show: can('Payroll Management', 'read') && can('Employee Sensitive Data', 'read'),
         },
+      ],
+    },
+    {
+      icon: <Route />,
+      name: 'Employee journey',
+      block: 'hr',
+      tKey: 'sectionJourney',
+      subItems: [
+        { name: 'Onboarding', tKey: 'onboarding', path: '/onboarding', show: can('Onboarding Management', 'read') },
+        {
+          name: 'Performance',
+          tKey: 'performance',
+          path: '/performance',
+          show: can('Performance Management', 'read') || can('Employee Management', 'read'),
+        },
+        { name: 'Offboarding', tKey: 'offboarding', path: '/offboarding', show: can('Employee Management', 'read') },
       ],
     },
     { icon: <BarChart3 />, name: 'Reports', tKey: 'reports', path: '/reports', show: can('Applicant Management', 'read'), block: 'company' },
