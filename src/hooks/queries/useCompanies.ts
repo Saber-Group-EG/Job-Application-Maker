@@ -118,8 +118,12 @@ export function useCompanies(
   companyIds?: string[],
   options?: { enabled?: boolean }
 ) {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const userCompanyIds = getUserCompanyIds(user);
+  // Users without Company Management (self-service employees) can't read
+  // /companies; they get their own companies from the signed-in user
+  // instead of a 403 on every page.
+  const canReadCompanies = hasPermission('Company Management', 'read');
   const explicitIds = companyIds?.length ? companyIds : undefined;
   const effectiveIds = explicitIds ?? userCompanyIds;
   const noCompanyAccess =
@@ -131,6 +135,12 @@ export function useCompanies(
     queryKey: companiesKeys.list(),
     queryFn: async () => {
       if (noCompanyAccess) return [];
+
+      if (!canReadCompanies) {
+        return (effectiveIds ?? [])
+          .map((id) => getCompanyFromUser(user, id))
+          .filter((c: any) => c && typeof c === 'object');
+      }
 
       if (useListEndpoint) {
         // No known IDs (e.g., super admin) - use list endpoint (also has full address)
