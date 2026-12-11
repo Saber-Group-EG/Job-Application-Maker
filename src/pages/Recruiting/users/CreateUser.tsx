@@ -219,7 +219,6 @@ export default function CreateUser() {
         email: formData.email,
         phone: formData.phone,
         roleId: formData.roleId,
-        isActive: true,
         companies: normalizedCompanies,
         permissions,
       });
