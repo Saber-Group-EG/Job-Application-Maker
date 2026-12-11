@@ -270,7 +270,7 @@
   "punch_out": "Check out",
   "punch_void": "Voided",
   "voidPunch": "Void this punch",
-  "importHelp": "Upload the export from the fingerprint device as CSV. It needs the employee number (as in the HR system) and the date and time; an in/out column is optional. Importing the same file twice adds nothing.",
+  "importHelp": "Upload the export from the fingerprint device as CSV. It needs the employee number (as in the HR system, e.g. Employee number, Emp ID or AC-No.) and the date and time (one column, or Date and Time). An in/out column is optional. Importing the same file twice adds nothing.",
   "importing": "Importing…",
   "chooseCsv": "Choose a CSV file",
   "importRead": "Rows read",
@@ -570,7 +570,7 @@
   "cyclePlaceholder": "e.g. 2026 annual review",
   "addTemplateFirst": "Add a review template first (Templates tab).",
   "launchCycle": "Launch {name}",
-  "launchHint": "Each person gets a review with a copy of the template. Their direct manager today becomes the reviewer.",
+  "launchHint": "Each person gets a review with a copy of the template. Their direct manager becomes the reviewer, and stays in step with the org chart until the manager submits.",
   "launchN": "Launch for {n}",
   "selectAll": "Select all",
   "reviewer": "Reviewer",
@@ -770,5 +770,9 @@
   "completedEndsOn": "Completed. The employment ends automatically at the end of {date} (just after midnight, Cairo time), so the person can still work that day.",
   "completedEndNowHint": "Completed, and the last working day ({date}) has come. The employment ends automatically tonight just after midnight (Cairo time), or end it now.",
   "endEmploymentNow": "End employment now",
-  "an_lastPayrollHint": "{month} · {n} employees · employer cost ⁦{cost}⁩"
+  "an_lastPayrollHint": "{month} · {n} employees · employer cost ⁦{cost}⁩",
+  "importNothingAdded": "Nothing was imported. Fix the rows below and upload the file again.",
+  "noReviewerNoManager": "No reviewer: no direct manager",
+  "noReviewerNoLogin": "No reviewer: the manager has no login",
+  "reviewerNoLoginShort": "no login yet"
 }

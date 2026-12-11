@@ -2,6 +2,7 @@
 // "Employee" role (and any staff member linked to an employee record).
 // Everything is "me": the server resolves the employee from the sign-in.
 import { useState } from 'react';
+import { FormError } from '../../components/hr/FormError';
 import { Banknote, CalendarDays, Clock, FileText, Gauge, Inbox, ListChecks, LogIn, LogOut, Plus, UserRound } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import EmployeeDocumentsTab from '../../components/hr/EmployeeDocumentsTab';
@@ -168,7 +169,7 @@ function MyLeaveDialog({ companyId, types, onClose }: { companyId: string; types
     <Dialog open onClose={onClose} title={t('newLeaveRequest', 'hr')}
       footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" loading={create.isPending} disabled={!!type?.requiresAttachment} onClick={() => create.mutate({ leaveTypeId: f.leaveTypeId, startDate: f.startDate, endDate: f.endDate, halfDay: single && f.halfDay ? (f.halfDay as 'am' | 'pm') : null, reason: f.reason.trim() }, { onSuccess: onClose })}>{t('submitRequest', 'hr')}</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
-        {create.error && <p role="alert" className="text-sm text-rose-600 sm:col-span-2">{create.error.message}</p>}
+        <FormError message={create.error?.message} className="sm:col-span-2" />
         <div className="sm:col-span-2"><Field label={t('leaveType', 'hr')} htmlFor="ml-type"><select id="ml-type" className={selectClass} value={f.leaveTypeId} onChange={(e) => setF((s) => ({ ...s, leaveTypeId: e.target.value }))}>{types.map((x) => <option key={x._id} value={x._id}>{leaveTypeName(x, locale)}</option>)}</select></Field></div>
         {type?.requiresAttachment && <p className="text-xs text-amber-700 sm:col-span-2">{t('attachmentViaHr', 'hr')}</p>}
         <Field label={t('from', 'hr')} htmlFor="ml-from"><input id="ml-from" type="date" className={inputClass} value={f.startDate} onChange={(e) => setF((s) => ({ ...s, startDate: e.target.value, endDate: s.endDate < e.target.value ? e.target.value : s.endDate }))} /></Field>

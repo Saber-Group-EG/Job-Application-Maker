@@ -1,6 +1,7 @@
 // HR item 3: leave. Tabs: Requests, To approve, Team calendar, Settings
 // (types and policy, weekends and holidays). Arabic-first, RTL-safe.
 import { useMemo, useState } from 'react';
+import { FormError } from '../../components/hr/FormError';
 import { CalendarDays, Check, ClipboardList, Inbox, Paperclip, Plus, Settings2, Trash2, X } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
@@ -253,7 +254,7 @@ export function NewRequestDialog({ companyId, setup, onClose, employeeId: fixedE
       }
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        {(err || create.error) && <p role="alert" className="text-sm text-rose-600 sm:col-span-2">{err || create.error?.message}</p>}
+        <FormError message={err || create.error?.message} className="sm:col-span-2" />
         {!fixedEmployee && (
           <div className="sm:col-span-2">
             <Field label={t('employee', 'hr')} htmlFor="lr-emp">

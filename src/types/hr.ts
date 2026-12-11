@@ -490,6 +490,7 @@ export interface Review {
   employeeId: string;
   employee: { fullName: string; fullNameAr: string } | null;
   reviewer: { fullName: string; fullNameAr: string } | null;
+  reviewerMissing?: 'no_manager' | 'no_login' | null;
   template: { scaleMax: number; sections: ReviewSection[] };
   selfAnswers: ReviewAnswer[];
   managerAnswers: ReviewAnswer[];

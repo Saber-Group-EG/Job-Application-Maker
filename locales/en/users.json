@@ -222,5 +222,5 @@
   "inviteLinkNote": "Send this link to the person. It works once, for 7 days; any earlier invite link stops working.",
   "inviteLinkError": "Could not get the link",
   "inviteCopyLinkShort": "Copy link",
-  "createErrorNoCompany": "Add at least one company (Company & department access) and pick it in the list."
+  "createErrorNoCompany": "Add at least one company (Company & department access) and pick it in the list. Only a user with the Super Admin role can have no company."
 }

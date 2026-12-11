@@ -191,7 +191,7 @@ function CycleReviewsDialog({ companyId, cycle, onClose }: { companyId: string; 
             {q.data.reviews.map((r) => (
               <tr key={r._id} className={`${rowClass} cursor-pointer`} onClick={() => setOpen(r._id)}>
                 <Td>{r.employee ? (locale === 'ar' ? r.employee.fullNameAr || r.employee.fullName : r.employee.fullName) : '—'}</Td>
-                <Td>{r.reviewer ? (locale === 'ar' ? r.reviewer.fullNameAr || r.reviewer.fullName : r.reviewer.fullName) : <span className="text-amber-700">{t('noReviewer', 'hr')}</span>}</Td>
+                <Td>{r.reviewer ? (locale === 'ar' ? r.reviewer.fullNameAr || r.reviewer.fullName : r.reviewer.fullName) : <span className="text-amber-700">{t(r.reviewerMissing === 'no_login' ? 'noReviewerNoLogin' : 'noReviewerNoManager', 'hr')}</span>}{r.reviewer && r.reviewerMissing === 'no_login' && <span className="ms-1 text-xs text-amber-700">({t('reviewerNoLoginShort', 'hr')})</span>}</Td>
                 <Td>{r.selfSubmittedAt ? <span dir="ltr">{r.selfScore ?? '✓'}</span> : '—'}</Td>
                 <Td>{r.managerSubmittedAt ? <span dir="ltr">{r.score ?? '✓'}</span> : '—'}</Td>
                 <Td><span dir="ltr">{r.calibratedScore ?? r.score ?? '—'}</span></Td>

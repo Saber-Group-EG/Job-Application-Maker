@@ -208,6 +208,9 @@ function ImportTab({ companyId }: { companyId: string }) {
       {r && (
         <div className="space-y-3">
           <StatStrip stats={[{ label: t('importRead', 'hr'), value: r.read }, { label: t('importAdded', 'hr'), value: r.added, tone: 'success' }, { label: t('importDuplicates', 'hr'), value: r.duplicates }, { label: t('importErrors', 'hr'), value: r.errors.length, tone: r.errors.length ? 'danger' : 'default' }]} />
+          {r.added === 0 && r.duplicates === 0 && r.errors.length > 0 && (
+            <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">{t('importNothingAdded', 'hr')}</p>
+          )}
           {r.errors.length > 0 && (
             <ul className="max-h-64 overflow-y-auto rounded-lg border border-rose-200 p-3 text-xs text-rose-700 dark:border-rose-500/30">
               {r.errors.map((e, i) => <li key={i}>{t('rowN', 'hr', { row: e.row })}: {e.message}</li>)}
