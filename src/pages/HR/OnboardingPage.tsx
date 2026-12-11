@@ -8,11 +8,12 @@ import { useAuth } from '../../context/AuthContext';
 import { CompanyPickerState, useCompanyFromUrl } from '../../components/common/CompanyPicker';
 import { useDepartments } from '../../hooks/queries/useDepartments';
 import { usePositions } from '../../hooks/queries/useOrgStructure';
+import { NoPositionsHint } from '../../components/hr/NoPositionsHint';
 import { useDeleteOnbTemplate, useOnbBoard, useOnbTemplates, useSaveOnbTemplate } from '../../hooks/queries/useOnboarding';
 import { departmentLabel, formatDay, positionLabel } from '../../utils/hrFormat';
 import {
   Badge, Button, Card, Dialog, EmptyState, ErrorState, Field, IconButton, PageShell, SkeletonRows, Switch, TabBar, Table, Td, Th,
-  filterSelectClass, inputClass, rowClass, selectClass,
+  inputClass, rowClass, selectClass,
 } from '../promos/components/PromoUI';
 import type { OnbTemplate, OnbTemplateTask, OwnerRole } from '../../types/hr';
 
@@ -50,17 +51,25 @@ function BoardTab({ companyId }: { companyId: string }) {
   const q = useOnbBoard(companyId, status);
   return (
     <Card>
-      <div className="border-b border-slate-200 p-4 dark:border-slate-800">
-        <select aria-label={t('status', 'hr')} className={filterSelectClass} value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="in_progress">{t('onb_in_progress', 'hr')}</option>
-          <option value="complete">{t('onb_complete', 'hr')}</option>
-        </select>
+      <div className="flex gap-2 border-b border-slate-200 p-4 dark:border-slate-800" role="tablist" aria-label={t('status', 'hr')}>
+        {(['in_progress', 'complete'] as const).map((s) => (
+          <button
+            key={s}
+            type="button"
+            role="tab"
+            aria-selected={status === s}
+            onClick={() => setStatus(s)}
+            className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${status === s ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'}`}
+          >
+            {t(`onb_${s}`, 'hr')}
+          </button>
+        ))}
       </div>
       {q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.isLoading && !q.data?.length ? (
         <EmptyState icon={<ClipboardCheck className="size-6" />} title={t('noOnboarding', 'hr')} text={t('noOnboardingText', 'hr')} />
       ) : (
         <Table minWidth={760}>
-          <thead><tr><Th>{t('name', 'hr')}</Th><Th>{t('hireDate', 'hr')}</Th><Th>{t('progress', 'hr')}</Th><Th>{t('overdueTasks', 'hr')}</Th></tr></thead>
+          <thead><tr><Th>{t('name', 'hr')}</Th><Th>{t('hireDate', 'hr')}</Th><Th>{t('progress', 'hr')}</Th><Th>{status === 'complete' ? t('completedOn', 'hr') : t('overdueTasks', 'hr')}</Th></tr></thead>
           <tbody>
             {q.isLoading ? <SkeletonRows rows={4} cols={4} /> : (q.data || []).map((r) => {
               const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
@@ -76,7 +85,14 @@ function BoardTab({ companyId }: { companyId: string }) {
                       <span className="text-xs text-slate-500" dir="ltr">{r.done}/{r.total}</span>
                     </div>
                   </Td>
-                  <Td>{r.overdue ? <Badge tone="red">{r.overdue}</Badge> : '—'}</Td>
+                  {status === 'complete' ? (
+                    <Td>
+                      {r.completedAt ? formatDay(r.completedAt, locale) : '—'}
+                      {r.completedByName && <div className="text-xs text-slate-500">{t('completedBy', 'hr', { name: r.completedByName })}</div>}
+                    </Td>
+                  ) : (
+                    <Td>{r.overdue ? <Badge tone="red">{r.overdue}</Badge> : '—'}</Td>
+                  )}
                 </tr>
               );
             })}
@@ -142,7 +158,7 @@ function TemplateDialog({ companyId, tpl, onClose }: { companyId: string; tpl: O
   const { t, locale } = useLocale();
   const save = useSaveOnbTemplate(companyId);
   const { data: departments = [] } = useDepartments(companyId);
-  const { data: positions = [] } = usePositions(companyId);
+  const { data: positions = [], isLoading: positionsLoading } = usePositions(companyId);
   const [name, setName] = useState(locale === 'ar' ? tpl?.name.ar || tpl?.name.en || '' : tpl?.name.en || tpl?.name.ar || '');
   const [departmentId, setDepartmentId] = useState(tpl?.departmentId || '');
   const [positionId, setPositionId] = useState(tpl?.positionId || '');
@@ -188,8 +204,9 @@ function TemplateDialog({ companyId, tpl, onClose }: { companyId: string; tpl: O
           <Field label={t('position', 'hr')} htmlFor="tp-pos" optional>
             <select id="tp-pos" className={selectClass} value={positionId} onChange={(e) => setPositionId(e.target.value)}>
               <option value="">—</option>
-              {positions.filter((p) => !departmentId || p.departmentId === departmentId).map((p) => <option key={p._id} value={p._id}>{positionLabel(p, locale)}</option>)}
+              {positions.filter((p) => !departmentId || !p.departmentId || p.departmentId === departmentId).map((p) => <option key={p._id} value={p._id}>{positionLabel(p, locale)}</option>)}
             </select>
+            {!positionsLoading && positions.length === 0 && <NoPositionsHint companyId={companyId} />}
           </Field>
         </div>
         <div className="flex items-center justify-between gap-3 text-sm"><span>{t('typeActive', 'hr')}</span><Switch label={t('typeActive', 'hr')} checked={active} onChange={setActive} /></div>

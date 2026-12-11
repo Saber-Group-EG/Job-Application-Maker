@@ -420,7 +420,7 @@ export interface OnbTask {
   note: string;
   canComplete?: boolean;
 }
-export interface OnbBoardRow { employeeId: string; fullName: string; fullNameAr: string; hireDate: string; jobTitle: string; departmentId: string | null; status: string; total: number; done: number; overdue: number }
+export interface OnbBoardRow { employeeId: string; fullName: string; fullNameAr: string; hireDate: string; jobTitle: string; departmentId: string | null; status: string; total: number; done: number; overdue: number; completedAt?: string | null; completedByName?: string }
 
 // ---------- employee documents ----------
 export type DocumentType = 'national_id' | 'passport' | 'contract' | 'certificate' | 'military' | 'criminal_record' | 'medical' | 'photo' | 'other';

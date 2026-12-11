@@ -751,5 +751,9 @@
   "an_payrollTotal": "إجمالي تكلفة صاحب العمل: {amount}",
   "endedStatusLeft": "الحالة: ترك العمل",
   "endedHistoryClosed": "السجل الوظيفي اتقفل بعد {date}",
-  "endedLoginClosed": "دخول الخدمة الذاتية اتقفل"
+  "endedLoginClosed": "دخول الخدمة الذاتية اتقفل",
+  "noPositionsYet": "الشركة دي لسه مفيهاش مناصب.",
+  "addPositions": "ضيف المناصب من الهيكل التنظيمي",
+  "completedOn": "اكتمل في",
+  "completedBy": "بواسطة {name}"
 }
