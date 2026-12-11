@@ -21,6 +21,11 @@ const titlesOf = (job: Job): string[] => {
     for (const v of Object.values(t as Record<string, unknown>)) if (typeof v === 'string' && v.trim()) list.push(v);
   }
   if (job.jobCode) list.push(job.jobCode);
+  // "Backend Engineer (Node.js)" also answers to "Backend Engineer".
+  for (const v of [...list]) {
+    const short = v.replace(/\s*[([（][^)\]）]*[)\]）]\s*/g, ' ').trim();
+    if (short && short !== v.trim()) list.push(short);
+  }
   return list;
 };
 
@@ -55,4 +60,11 @@ export function matchJobTitle<J extends Job>(input: string, jobs: J[]): { job: J
   const [best, second] = scored;
   if (best && best.s > 0 && (!second || second.s < best.s)) return { job: best.j, close: true };
   return { job: null, close: false };
+}
+
+/** The job's title when it differs from what the sheet says (case, spelling or words), to show which job a row went to. */
+export function matchedJobLabel(typed: string, job: Job | null): string | undefined {
+  if (!job) return undefined;
+  const title = titlesOf(job)[0] || '';
+  return title && title.trim() !== String(typed || '').trim() ? title : undefined;
 }

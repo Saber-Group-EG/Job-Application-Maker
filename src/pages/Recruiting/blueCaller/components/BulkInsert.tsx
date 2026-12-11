@@ -21,7 +21,7 @@ import { toPlainString } from '../../../../utils/strings';
 import type { Applicant } from '../../../../types/applicants';
 import type { JobPosition } from '../../../../types/jobPositions';
 import { useLocale } from '../../../../context/LocaleContext';
-import { matchJobTitle } from './jobTitleMatch';
+import { matchJobTitle, matchedJobLabel } from './jobTitleMatch';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCompanies } from '../../../../hooks/queries';
 import { companiesService } from '../../../../services/companiesService';
@@ -560,7 +560,7 @@ function normalizeApplicantRow(
     rawRow.jobPosition || rawRow.jobTitle || rawRow.position || ''
   ).trim();
 
-  const { job: jobPosition, close } = matchJobTitle(jobTitle, jobPositions);
+  const { job: jobPosition } = matchJobTitle(jobTitle, jobPositions);
 
   const customFields = jobPosition
     ? parseCustomFields(rawRow, jobPosition)
@@ -584,7 +584,7 @@ function normalizeApplicantRow(
         : Number(westernDigits(String(rawRow.expectedSalary)).replace(/[,\s]/g, '')),
     jobPositionId: jobPosition?._id || '',
     jobPositionTitle: jobTitle,
-    jobMatchedTo: close && jobPosition ? toStringValue(jobPosition.title) : undefined,
+    jobMatchedTo: matchedJobLabel(jobTitle, jobPosition),
     customFields: { ...customFields, ...jobSpecValues },
     // The table shows the cleaned phone, the one that is saved.
     allData: rawRow.phone !== undefined ? { ...rawRow, phone: normalizeEgyptPhone(rawRow.phone) } : rawRow,
@@ -1751,7 +1751,7 @@ export default function BulkInsert({
             newRow.jobPositionTitle = value;
             const match = matchJobTitle(value, jobPositions);
             newRow.jobPositionId = match.job?._id || '';
-            newRow.jobMatchedTo = match.close && match.job ? toStringValue(match.job.title) : undefined;
+            newRow.jobMatchedTo = matchedJobLabel(value, match.job);
             break;
           }
         }
@@ -2322,11 +2322,26 @@ export default function BulkInsert({
                       </td>
                       <td className="px-2 py-2">
                         {hasErrors ? (
-                          <ul className="max-w-[240px] list-disc space-y-0.5 ps-3 text-[10px] text-red-600 dark:text-rose-400">
-                            {row.errors.map((e) => (
-                              <li key={e} className="whitespace-normal break-words">{e}</li>
-                            ))}
-                          </ul>
+                          <>
+                            <ul className="max-w-[240px] list-disc space-y-0.5 ps-3 text-[10px] text-red-600 dark:text-rose-400">
+                              {row.errors.map((e) => (
+                                <li key={e} className="whitespace-normal break-words">{e}</li>
+                              ))}
+                            </ul>
+                            {row.jobPositionTitle && !row.jobPositionId && (
+                              <select
+                                aria-label={t('pickJob', 'blueCaller')}
+                                value=""
+                                onChange={(e) => e.target.value && mapJobTitle(row.jobPositionTitle, e.target.value)}
+                                className="mt-1 w-full max-w-[240px] rounded-md border border-amber-300 bg-white px-1.5 py-1 text-[11px] dark:border-amber-700 dark:bg-slate-900"
+                              >
+                                <option value="">{t('pickJob', 'blueCaller')}</option>
+                                {jobPositions.map((j) => (
+                                  <option key={j._id} value={j._id}>{toStringValue(j.title)}</option>
+                                ))}
+                              </select>
+                            )}
+                          </>
                         ) : isDuplicate ? (
                           <div
                             className="text-[10px] text-amber-600 truncate max-w-[160px]"
@@ -2340,11 +2355,11 @@ export default function BulkInsert({
                         ) : (
                           <span className="text-emerald-600 text-[10px] whitespace-nowrap">
                             ✓ {t('ready', 'blueCaller')}
-                            {row.jobMatchedTo && (
-                              <span className="block whitespace-normal text-slate-500">
-                                {t('jobMatchedTo', 'blueCaller', { job: row.jobMatchedTo })}
-                              </span>
-                            )}
+                          </span>
+                        )}
+                        {row.jobPositionId && row.jobMatchedTo && (
+                          <span className="mt-0.5 block max-w-[240px] whitespace-normal text-[10px] font-medium text-slate-600 dark:text-slate-300" dir="auto">
+                            {t('jobMatchedTo', 'blueCaller', { job: row.jobMatchedTo })}
                           </span>
                         )}
                       </td>

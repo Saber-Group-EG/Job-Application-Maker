@@ -84,7 +84,7 @@
   "phoneMustMatch": "Phone must match 01[0125]XXXXXXXX.",
   "genderMustBeMaleOrFemale": "Gender must be Male or Female.",
   "jobPositionRequired": "Job position is required.",
-  "jobPositionNotFound": "Job position \"{jobTitle}\" was not found. Available positions: {availablePositions}",
+  "jobPositionNotFound": "Job \"{jobTitle}\" matches none of your jobs: pick one below or in the list above.",
   "expectedSalaryNumeric": "Expected salary must be numeric.",
   "duplicateEmailWarning": "Duplicate email appears in row {rowNumber} (will still be submitted).",
   "duplicateEmailInfo": "Email duplicate with row {rowNumber}",
@@ -165,7 +165,7 @@
   "matchColumnsBeforeUpload": "Upload a sheet and each of its columns appears here, already matched where the name is known. You can change any match.",
   "fileUnreadable": "The browser couldn't read this file, so nothing was imported. Save it on this computer (not only in a cloud folder) and pick it again. Browser message: {reason}",
   "requiredColumnsList": "Required in every row: {fields}. The job must be one of your jobs; close titles are matched for you and any other title can be picked after upload.",
-  "jobMatchedTo": "Job: {job}",
+  "jobMatchedTo": "→ Job: {job}",
   "unmatchedJobTitles": "Job titles that match none of your jobs",
   "unmatchedJobTitlesHint": "Pick the job for each title; every row with that title moves to it.",
   "pickJob": "Pick a job…"

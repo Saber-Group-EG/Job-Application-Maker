@@ -83,7 +83,7 @@
   "phoneMustMatch": "يجب أن يتطابق الهاتف مع 01[0125]XXXXXXXX.",
   "genderMustBeMaleOrFemale": "يجب أن يكون الجنس ذكراً أو أنثى.",
   "jobPositionRequired": "المنصب الوظيفي مطلوب.",
-  "jobPositionNotFound": "المنصب الوظيفي \"{jobTitle}\" غير موجود. المناصب المتاحة: {availablePositions}",
+  "jobPositionNotFound": "الوظيفة \"{jobTitle}\" مش مطابقة لأي وظيفة عندك: اختار واحدة تحت أو من القايمة اللي فوق.",
   "expectedSalaryNumeric": "يجب أن يكون الراتب المتوقع رقماً.",
   "duplicateEmailWarning": "بريد إلكتروني مكرر في الصف {rowNumber} (سيتم إرساله مع ذلك).",
   "duplicateEmailInfo": "بريد إلكتروني مكرر مع الصف {rowNumber}",
@@ -165,7 +165,7 @@
   "matchColumnsBeforeUpload": "ارفع الملف وستظهر أعمدته هنا، مطابَقة مسبقًا حيث يكون الاسم معروفًا. يمكنك تغيير أي مطابقة.",
   "fileUnreadable": "تعذّر على المتصفح قراءة هذا الملف، لذلك لم يتم استيراد أي شيء. احفظه على هذا الجهاز (وليس في مجلد سحابي فقط) ثم اختره مرة أخرى. رسالة المتصفح: {reason}",
   "requiredColumnsList": "مطلوب في كل صف: {fields}. الوظيفة لازم تكون من وظايفك؛ العناوين القريبة بتتطابق لوحدها، وأي عنوان تاني تقدر تختار وظيفته بعد الرفع.",
-  "jobMatchedTo": "الوظيفة: {job}",
+  "jobMatchedTo": "← الوظيفة: {job}",
   "unmatchedJobTitles": "عناوين وظايف مش مطابقة لأي وظيفة عندك",
   "unmatchedJobTitlesHint": "اختار الوظيفة لكل عنوان، وكل الصفوف اللي بالعنوان ده هتتنقل ليها.",
   "pickJob": "اختار وظيفة…"
