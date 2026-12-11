@@ -10,7 +10,8 @@ export const orgKeys = {
 };
 
 export function usePositions(companyId: string | null, enabled = true) {
-  return useQuery({ queryKey: orgKeys.positions(companyId), queryFn: () => hrService.listPositions(companyId!), enabled: enabled && !!companyId });
+  // Refetched on focus: positions are often added in another tab (Org chart).
+  return useQuery({ queryKey: orgKeys.positions(companyId), queryFn: () => hrService.listPositions(companyId!), enabled: enabled && !!companyId, refetchOnWindowFocus: true });
 }
 
 export function useOrgChart(companyId: string | null, rootId?: string) {

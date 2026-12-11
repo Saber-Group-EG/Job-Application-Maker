@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useDepartments } from '../../hooks/queries/useDepartments';
 import { useEmployees } from '../../hooks/queries/useEmployees';
 import { usePositions } from '../../hooks/queries/useOrgStructure';
+import { NoPositionsHint } from './NoPositionsHint';
 import { positionLabel } from '../../utils/hrFormat';
 import { Button, Dialog, Field, inputClass, selectClass } from '../../pages/promos/components/PromoUI';
 import { EMPLOYMENT_TYPES, type EmployeeInput, type EmploymentType, type JobInput } from '../../types/hr';
@@ -101,7 +102,7 @@ export default function EmployeeFormDialog({
   const [f, setF] = useState<FormState>(() => toState(initial));
   const [touched, setTouched] = useState(false);
   const { data: departments = [] } = useDepartments(companyId, { enabled: open && mode !== 'edit' });
-  const { data: positions = [] } = usePositions(companyId, open && mode !== 'edit');
+  const { data: positions = [], isLoading: positionsLoading } = usePositions(companyId, open && mode !== 'edit');
   const { data: managers } = useEmployees(open && mode !== 'edit' ? companyId : null, { limit: 200, status: 'active,on_leave' });
 
   const set = (k: keyof FormState) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
@@ -249,6 +250,7 @@ export default function EmployeeFormDialog({
                     </option>
                   ))}
               </select>
+              {!positionsLoading && positions.length === 0 && <NoPositionsHint companyId={companyId} />}
             </Field>
             <Field label={t('manager', 'hr')} htmlFor="emp-mgr" optional>
               <select id="emp-mgr" className={selectClass} value={f.managerId} onChange={set('managerId')}>

@@ -2,7 +2,7 @@
 // people grouped by department and position with vacancy markers, and the
 // positions list (title, department, grade, headcount budget).
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { Building2, ChevronDown, ChevronRight, ChevronLeft, Network, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
@@ -21,7 +21,8 @@ type View = 'lines' | 'departments';
 export default function OrgChartPage() {
   const { t } = useLocale();
   const companyId = useCompanyFromUrl();
-  const [tab, setTab] = useState<Tab>('chart');
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<Tab>(params.get('tab') === 'positions' ? 'positions' : 'chart');
   const { data, isLoading, isError, error, refetch } = useOrgChart(companyId);
 
   if (!companyId) {
