@@ -211,8 +211,9 @@ export default function CreateUser() {
 
     // A user with no company can't see anything (and an invitation then has no
     // company sender): ask for one, except for a platform Super Admin.
-    const roleName = toPlainString(roles.find((r) => r._id === formData.roleId)?.name);
-    if (normalizedCompanies.length === 0 && roleName !== 'Super Admin') {
+    // A role missing from the list is left to the server, which decides.
+    const pickedRole = roles.find((r) => r._id === formData.roleId);
+    if (normalizedCompanies.length === 0 && pickedRole && toPlainString(pickedRole.name).trim() !== 'Super Admin') {
       throw new Error(t('createErrorNoCompany', 'users'));
     }
 

@@ -239,6 +239,9 @@ export default function App() {
 
           {/* Auth Routes */}
           <Route path={paths.auth.signIn} element={<SignIn />} />
+          {/* Common guesses for the sign-in address. */}
+          <Route path="/login" element={<Navigate to={paths.auth.signIn} replace />} />
+          <Route path="/admin/login" element={<Navigate to={paths.auth.signIn} replace />} />
           <Route path={paths.auth.signUp} element={<SignUp />} />
           <Route
             path={paths.auth.forgotPassword}

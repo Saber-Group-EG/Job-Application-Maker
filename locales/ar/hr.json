@@ -774,5 +774,6 @@
   "importNothingAdded": "متضافش أي بصمة. صلّح الصفوف اللي تحت وارفع الملف تاني.",
   "noReviewerNoManager": "مفيش مُقيِّم: مفيش مدير مباشر",
   "noReviewerNoLogin": "مفيش مُقيِّم: المدير ملوش حساب دخول",
-  "reviewerNoLoginShort": "لسه ملوش حساب"
+  "reviewerNoLoginShort": "لسه ملوش حساب",
+  "assetsRowHint": "بيتعلّم لوحده لما كل العهدة تترجع، أو بعد ما تسجّل سبب الاستثناء."
 }

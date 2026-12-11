@@ -148,10 +148,11 @@ function CaseView({ companyId, c, canWrite, canReopen }: { companyId: string; c:
             const done = isAssets ? !assetBlock : it.done;
             return (
               <li key={it.key} className="flex flex-wrap items-center gap-3 p-4 text-sm">
-                <button type="button" disabled={!editable || isAssets} aria-pressed={done} onClick={() => update.mutate({ id: c._id, body: { items: [{ key: it.key, done: !it.done }] } })} className="disabled:cursor-default">
-                  {done ? <CheckCircle2 className="size-5 text-emerald-600" /> : <Circle className="size-5 text-slate-400" />}
+                {/* The whole row ticks; the assets row follows the asset register (return or override below). */}
+                <button type="button" disabled={!editable || isAssets} aria-pressed={done} title={isAssets && editable ? t('assetsRowHint', 'hr') : undefined} onClick={() => update.mutate({ id: c._id, body: { items: [{ key: it.key, done: !it.done }] } })} className="flex flex-1 items-center gap-3 text-start disabled:cursor-default">
+                  {done ? <CheckCircle2 className="size-5 shrink-0 text-emerald-600" /> : <Circle className="size-5 shrink-0 text-slate-400" />}
+                  <span className="flex-1">{locale === 'ar' ? it.title.ar || it.title.en : it.title.en || it.title.ar}</span>
                 </button>
-                <span className="flex-1">{locale === 'ar' ? it.title.ar || it.title.en : it.title.en || it.title.ar}</span>
                 {isAssets && (c.openAssets || 0) > 0 && <Badge tone={c.assetOverride ? 'amber' : 'red'}>{t('assetsOut', 'hr', { n: c.openAssets || 0 })}</Badge>}
                 {it.doneBy && !isAssets && <span className="text-xs text-slate-500">{it.doneBy}</span>}
               </li>
