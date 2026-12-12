@@ -45,7 +45,7 @@ export default function PayrollSettingsPanel({ companyId }: { companyId: string 
           <thead><tr><Th>{t('effectiveFrom', 'hr')}</Th><Th>{t('insuranceRates', 'hr')}</Th><Th>{t('insurableWage', 'hr')}</Th><Th>{t('personalExemption', 'hr')}</Th><Th>{t('taxBrackets', 'hr')}</Th><Th>{t('minimumWage', 'hr')}</Th><Th align="end"><span className="sr-only">{t('actions', 'hr')}</span></Th></tr></thead>
           <tbody>
             {!setup.data.settings.length && (
-              <tr><Td colSpan={7} className="text-sm text-slate-500">{t('noPayrollSettings', 'hr')}</Td></tr>
+              <tr><td colSpan={7} className="px-4 py-3 text-sm text-slate-500">{t('noPayrollSettings', 'hr')}</td></tr>
             )}
             {setup.data.settings.map((s) => (
               <tr key={s._id} className={rowClass}>
