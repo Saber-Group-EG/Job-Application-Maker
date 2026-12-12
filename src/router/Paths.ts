@@ -139,6 +139,7 @@ export const paths = {
     profile: '/profile',
     profileEdit: '/profile/edit',
     accountSettings: '/account-settings',
+    accountSettingsTab: (tab: string) => `/account-settings/${tab}`,
     support: '/support',
     calendar: '/calendar',
     blank: '/blank',

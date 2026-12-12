@@ -92,9 +92,6 @@ const Applicants = lazy(
 const ApplicantDynamicPage = lazy(
   () => import('../pages/Recruiting/applicants/Table/ApplicantDynamicPage')
 );
-const MyApplicantPages = lazy(
-  () => import('../pages/Recruiting/Settings/ApplicantsPagesTab')
-);
 const BlueCallerApplicants = lazy(
   () => import('../pages/Recruiting/blueCaller/BlueCallerApplicants')
 );
@@ -408,7 +405,8 @@ export default function App() {
                 path={paths.applicants.blueCaller}
                 element={<BlueCallerApplicants />}
               />
-              <Route path={paths.applicants.myPages} element={<MyApplicantPages />} />
+              {/* Moved to Account settings; old links still land there. */}
+              <Route path={paths.applicants.myPages} element={<Navigate to={paths.misc.accountSettingsTab('my-pages')} replace />} />
               <Route
                 path={patterns.applicants.page}
                 element={<ApplicantDynamicPage />}
@@ -555,6 +553,7 @@ export default function App() {
                 path={paths.misc.accountSettings}
                 element={<AccountSettings />}
               />
+              <Route path={`${paths.misc.accountSettings}/:tab`} element={<AccountSettings />} />
               <Route path={paths.misc.support} element={<Support />} />
               <Route path={paths.misc.calendar} element={<Calendar />} />
               <Route path={paths.misc.blank} element={<Blank />} />

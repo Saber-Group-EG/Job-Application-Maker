@@ -380,7 +380,7 @@
   "interviewQuestionsDraftFailed": "Failed to generate interview questions",
   "selectAll": "Select all",
   "edit": "Edit",
-  "acctSubtitleFor": "Saved fields and interview questions for {name}",
+  "acctSubtitleFor": "{name}: profile, notifications, pages and saved templates",
   "acctEditField": "Edit {name}",
   "acctDeleteField": "Delete {name}",
   "acctNoGroupsHint": "Group interview questions so you can reuse them when scoring applicants.",
@@ -482,5 +482,8 @@
   "deepSearch.unknownName": "Unknown",
   "setPasswordTitle": "Set your password",
   "setPasswordSubtitle": "Choose the password you will sign in with.",
-  "setPasswordSuccess": "Your password is set"
+  "setPasswordSuccess": "Your password is set",
+  "acctTabProfile": "Profile & security",
+  "acctTabNotifications": "Notifications",
+  "acctTabMyPages": "My pages"
 }

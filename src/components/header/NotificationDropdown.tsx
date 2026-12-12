@@ -117,7 +117,7 @@ export default function NotificationDropdown() {
               type="button"
               onClick={() => {
                 close();
-                navigate(`${paths.notifications}#settings`);
+                navigate(paths.misc.accountSettingsTab('notifications'));
               }}
               aria-label={t('settings', 'notifications')}
               title={t('settings', 'notifications')}
