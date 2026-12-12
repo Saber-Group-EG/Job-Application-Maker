@@ -380,7 +380,7 @@
   "emailDraftFailed": "فشل إنشاء مسودة البريد الإلكتروني",
   "selectAll": "تحديد الكل",
   "edit": "تعديل",
-  "acctSubtitleFor": "الحقول المحفوظة وأسئلة المقابلة الخاصة بـ {name}",
+  "acctSubtitleFor": "إعدادات {name}: الملف الشخصي والإشعارات والصفحات والقوالب المحفوظة",
   "acctEditField": "تعديل {name}",
   "acctDeleteField": "حذف {name}",
   "acctNoGroupsHint": "اجمع أسئلة المقابلة في مجموعات لإعادة استخدامها عند تقييم المتقدمين.",
@@ -482,5 +482,8 @@
   "deepSearch.unknownName": "غير معروف",
   "setPasswordTitle": "عيّن كلمة المرور",
   "setPasswordSubtitle": "اختر كلمة المرور التي ستسجل بها الدخول.",
-  "setPasswordSuccess": "تم تعيين كلمة المرور"
+  "setPasswordSuccess": "تم تعيين كلمة المرور",
+  "acctTabProfile": "الملف الشخصي والأمان",
+  "acctTabNotifications": "الإشعارات",
+  "acctTabMyPages": "صفحاتي"
 }

@@ -164,7 +164,7 @@ const AppSidebar: React.FC = () => {
         {
           name: 'Manage my pages',
           tKey: 'manageShort',
-          path: '/applicants/my-pages',
+          path: '/account-settings/my-pages',
           show: can('Applicant Management', 'read'),
           group: 'groupMyPages',
           heading: true,

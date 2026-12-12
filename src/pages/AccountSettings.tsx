@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
 import PageMeta from "../components/common/PageMeta";
 import {
   useSavedFields,
@@ -10,7 +10,7 @@ import {
 } from "../hooks/queries";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
-import { Check, ClipboardList, Inbox, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Bell, Check, ClipboardList, Inbox, Layout, Loader2, Pencil, Plus, Trash2, UserRound, X } from "lucide-react";
 import {
   Badge,
   Button,
@@ -20,13 +20,18 @@ import {
   Field,
   IconButton,
   PageShell,
-  Segmented,
+  TabBar,
   SectionTitle,
   focusRing,
   inputClass,
   selectClass,
 } from "../components/ui/kit";
 import Swal from "../utils/swal";
+import ProfileEdit from "./ProfileEdit";
+import ApplicantPagesSettings from "./Recruiting/Settings/ApplicantsPagesTab";
+import DesktopNotificationsToggle from "../components/notifications/DesktopNotificationsToggle";
+import NotificationPreferences from "../components/notifications/NotificationPreferences";
+import { paths } from "../router/Paths";
 
 type SavedQuestionAnswerType = "text" | "number" | "radio" | "checkbox" | "dropdown" | "tags";
 
@@ -529,10 +534,28 @@ function SavedQuestionsSection() {
   );
 }
 
+// Everything that belongs to the signed-in user, each tab with its own
+// address (/account-settings/<tab>) so other places link straight to it:
+// the gear in the notifications pop-up, "Manage" next to My pages in the
+// sidebar. The notifications page keeps its own settings section too.
+type AccountTab = "profile" | "notifications" | "my-pages" | "fields" | "questions";
+
 export default function AccountSettings() {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const { t } = useLocale();
-  const [activeTab, setActiveTab] = useState<"fields" | "questions">("fields");
+  const navigate = useNavigate();
+  const { tab } = useParams<{ tab?: string }>();
+  const canPages = hasPermission("Applicant Management", "read");
+  const tabs = [
+    { value: "profile" as const, label: t("acctTabProfile", "common"), icon: <UserRound className="size-4" /> },
+    { value: "notifications" as const, label: t("acctTabNotifications", "common"), icon: <Bell className="size-4" /> },
+    ...(canPages ? [{ value: "my-pages" as const, label: t("acctTabMyPages", "common"), icon: <Layout className="size-4" /> }] : []),
+    { value: "fields" as const, label: t("savedFields", "common"), icon: <Inbox className="size-4" /> },
+    { value: "questions" as const, label: t("savedQuestions", "common"), icon: <ClipboardList className="size-4" /> },
+  ];
+  const active = tabs.find((x) => x.value === tab)?.value;
+  // No tab, an unknown one, or one this user can't see: open the profile.
+  if (!active) return <Navigate to={paths.misc.accountSettingsTab("profile")} replace />;
 
   return (
     <>
@@ -542,21 +565,26 @@ export default function AccountSettings() {
       />
       <PageShell
         title={t('accountSettings', 'common')}
-        subtitle={user?.fullName ? t('acctSubtitleFor', 'common', { name: user.fullName }) : t('manageTemplates', 'common')}
-        actions={
-          <Segmented
-            role="tablist"
-            ariaLabel={t('accountSettings', 'common')}
-            value={activeTab}
-            onChange={setActiveTab}
-            options={[
-              { value: "fields", label: t('savedFields', 'common'), icon: <Inbox className="size-4" /> },
-              { value: "questions", label: t('savedQuestions', 'common'), icon: <ClipboardList className="size-4" /> },
-            ]}
-          />
-        }
+        subtitle={user?.fullName ? t('acctSubtitleFor', 'common', { name: user.fullName }) : t("acctTabProfile", "common")}
       >
-        {activeTab === "fields" ? <SavedFieldsSection /> : <SavedQuestionsSection />}
+        <TabBar<AccountTab>
+          ariaLabel={t('accountSettings', 'common')}
+          tabs={tabs}
+          value={active}
+          onChange={(v) => navigate(paths.misc.accountSettingsTab(v), { replace: true })}
+        />
+        <div className="mt-6">
+          {active === "profile" && <ProfileEdit embedded />}
+          {active === "notifications" && (
+            <div className="mx-auto max-w-3xl space-y-3">
+              <DesktopNotificationsToggle />
+              <NotificationPreferences />
+            </div>
+          )}
+          {active === "my-pages" && <ApplicantPagesSettings embedded />}
+          {active === "fields" && <SavedFieldsSection />}
+          {active === "questions" && <SavedQuestionsSection />}
+        </div>
       </PageShell>
     </>
   );
