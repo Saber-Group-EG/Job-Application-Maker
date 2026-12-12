@@ -131,7 +131,7 @@ function SortableReasonItem({
 		<div
 			ref={setNodeRef}
 			style={style}
-			className={`group grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 transition-all duration-200 dark:border-slate-700 dark:bg-slate-800/60 md:grid-cols-[auto_1fr_auto] ${
+			className={`group flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2 transition-all duration-200 dark:border-slate-700 dark:bg-slate-900 ${
 				isSortableDragging || isDragging
 					? "shadow-lg ring-2 ring-brand-500 ring-opacity-50 scale-[1.02] z-50"
 					: "hover:shadow-md hover:border-brand-200 dark:hover:border-brand-700"
@@ -155,7 +155,7 @@ function SortableReasonItem({
 				disabled={!canEdit}
 				aria-label={t('rejectionTab.reasonLabel', 'settings', { number: index + 1 })}
 				placeholder={t('rejectionTab.reasonPlaceholder', 'settings')}
-				className={inputClass}
+				className={`${inputClass} min-w-0 flex-1`}
 			/>
 			<IconButton
 				tone="danger"
