@@ -14,7 +14,9 @@ export default function ScoreHeader({
   primaryLabel: string;
 }) {
   return (
-    <span className="inline-flex items-center gap-1" title={primary ? `${primaryLabel}. ${hint}` : hint}>
+    // The table's header styles override a class here (to display: inline),
+    // which put the star on a line of its own: set it inline.
+    <span className="items-center gap-1 whitespace-nowrap" style={{ display: 'inline-flex' }} title={primary ? `${primaryLabel}. ${hint}` : hint}>
       {primary && <Star className="size-3.5 shrink-0 fill-amber-400 text-amber-500" aria-label={primaryLabel} />}
       {label}
     </span>

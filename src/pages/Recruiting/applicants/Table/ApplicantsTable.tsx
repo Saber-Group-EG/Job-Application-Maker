@@ -58,7 +58,7 @@ import {
 } from 'material-react-table';
 import { ThemeProvider, createTheme } from '@mui/material';
 import { Skeleton } from '@mui/material';
-import { Copy, Flag, FileSignature, FileText, Mail, CalendarClock, RefreshCw, RotateCcw, Search, SlidersHorizontal, Star, Trash2, X, ArrowRightLeft, UserPlus, Upload } from 'lucide-react';
+import { Columns3, Copy, Flag, FileSignature, FileText, Mail, CalendarClock, RefreshCw, RotateCcw, Search, SlidersHorizontal, Star, Trash2, X, ArrowRightLeft, UserPlus, Upload } from 'lucide-react';
 import { useShortlistBasis, type ShortlistBasis } from '../../../../hooks/useShortlistScore';
 import ScoreHeader from './ScoreHeader';
 import { Button, Card, Dialog, IconButton, PageShell, filterSelectClass, focusRing, inputClass } from '../../../../components/ui/kit';
@@ -1397,7 +1397,7 @@ export default function Applicants({
       profilePhoto: isLaptopViewport ? 52 : 72,
       fullName: isLaptopViewport ? 160 : 220,
       email: isLaptopViewport ? 200 : 280,
-      phone: isLaptopViewport ? 128 : 150,
+      phone: isLaptopViewport ? 144 : 156,
       address: isLaptopViewport ? 160 : 220,
       gender: isLaptopViewport ? 70 : 90,
       source: isLaptopViewport ? 96 : 120,
@@ -1405,8 +1405,10 @@ export default function Applicants({
       jobPositionId: isLaptopViewport ? 180 : 240,
       departmentId: isLaptopViewport ? 130 : 170,
       expectedSalary: isLaptopViewport ? 104 : 140,
-      sscore: isLaptopViewport ? 100 : 116,
-      aiMatchScore: isLaptopViewport ? 100 : 116,
+      // The header ("Requirements score", star, sort arrow) on one line.
+      sscore: isLaptopViewport ? 170 : 180,
+      aiMatchScore: isLaptopViewport ? 150 : 160,
+      rejectionReasons: isLaptopViewport ? 170 : 200,
       status: isLaptopViewport ? 190 : 240,
       submittedAt: isLaptopViewport ? 88 : 110,
       lastComment: isLaptopViewport ? 200 : 280,
@@ -1430,6 +1432,8 @@ export default function Applicants({
       departmentId: columnSizeConfig.departmentId,
       expectedSalary: columnSizeConfig.expectedSalary,
       sscore: columnSizeConfig.sscore,
+      aiMatchScore: columnSizeConfig.aiMatchScore,
+      rejectionReasons: columnSizeConfig.rejectionReasons,
       status: columnSizeConfig.status,
       submittedAt: columnSizeConfig.submittedAt,
       lastComment: columnSizeConfig.lastComment,
@@ -1439,6 +1443,8 @@ export default function Applicants({
     // A width saved before the ID column was widened (or dragged too narrow)
     // would cut five-digit numbers to "10…": never below what they need.
     merged.applicantNo = Math.max(merged.applicantNo || 0, APPLICANT_NO_MIN_WIDTH);
+    // Same for a whole mobile number and the score headers.
+    for (const k of ['phone', 'sscore', 'aiMatchScore'] as const) merged[k] = Math.max(merged[k] || 0, columnSizeConfig[k]);
     return merged;
   }, [columnSizeConfig, layout.columnSizing, selectColumnWidth]);
 
@@ -2436,7 +2442,7 @@ export default function Applicants({
               onClick={(e) => handleApplicantLinkClick(e, row)}
               onAuxClick={handleApplicantLinkAuxClick}
             >
-              {row.original.phone || '-'}
+              {row.original.phone ? <span dir="ltr">{row.original.phone}</span> : '-'}
             </a>
           );
         },
@@ -2891,7 +2897,7 @@ export default function Applicants({
         header: t('reasons', 'applicants'),
         enableSorting: true,
         enableColumnFilter: true,
-        size: 260,
+        size: columnSizeConfig.rejectionReasons,
         accessorFn: (row: any) => row.rejectionReasons ?? [],
         sortingFn: (rowA: any, rowB: any, columnId: string) => {
           const reasonsA = rowA.getValue(columnId) as string[];
@@ -3271,6 +3277,8 @@ export default function Applicants({
   const [tableScrollBox, endMask] = useMoreToScroll();
   const table = useMaterialReactTable({
     localization: mrtLocalization,
+    // The library's own columns icon is a solid block at this size.
+    icons: { ViewColumnIcon: () => <Columns3 className="size-5" aria-hidden="true" /> },
     mrtTheme: {
       baseBackgroundColor: isDarkMode ? '#0f172a' : '#ffffff',
       menuBackgroundColor: isDarkMode ? '#0f172a' : '#ffffff',
