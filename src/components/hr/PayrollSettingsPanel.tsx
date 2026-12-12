@@ -1,7 +1,7 @@
 // Payroll settings of one company: statutory rates by date (insurance, tax
-// brackets) and salary components. Each company sets its own; seeded values
-// are the Egyptian legal ones by date, marked "To confirm". A company that
-// already had settings is offered the dates it lacks (e.g. 1 January). Shown in Payroll > Settings and in
+// brackets) and salary components. Each company enters its own rates, each
+// from a date; none are built in. Rows seeded before that stay marked
+// "To confirm". Shown in Payroll > Settings and in
 // Company settings > Payroll. Saving reloads the other open tabs.
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
@@ -25,26 +25,28 @@ export default function PayrollSettingsPanel({ companyId }: { companyId: string 
   const [comp, setComp] = useState<SalaryComponent | 'new' | null>(null);
   if (setup.isError) return <Card><ErrorState error={setup.error} onRetry={() => setup.refetch()} /></Card>;
   if (!setup.data) return <Card><table className="w-full"><tbody><SkeletonRows rows={4} cols={3} /></tbody></table></Card>;
+  // Nothing is built in: with no rows yet, the first one starts empty.
+  const blank: PayrollSettingsRow = {
+    _id: '', effectiveFrom: `${new Date().getFullYear()}-01-01`, insurance: { employeeRateBp: 0, employerRateBp: 0, minInsurable: 0, maxInsurable: 0 },
+    tax: { personalExemption: 0, brackets: [{ upTo: null, rateBp: 0 }], highIncomeTiers: [] }, minimumWage: null, dailyRateDivisor: 30, confirmed: false, note: '',
+  };
   const current = setup.data.settings[0];
   return (
     <div className="space-y-6">
       {setup.data.settings.some((s) => !s.confirmed) && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">{t('payrollPlaceholderNote', 'hr')}</p>
       )}
-      {(setup.data.suggested || []).map((s) => (
-        <div key={s.effectiveFrom} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
-          <span>{t('suggestedRates', 'hr', { date: formatDay(s.effectiveFrom, locale) })}</span>
-          <Button size="sm" variant="primary" onClick={() => setEditing(s)}>{t('reviewAndAdd', 'hr')}</Button>
-        </div>
-      ))}
       <Card>
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-800">
           <h2 className="text-sm font-semibold">{t('statutorySettings', 'hr')}</h2>
-          <Button size="sm" variant="primary" icon={<Plus className="size-4" />} onClick={() => setEditing({ ...current, _id: '', effectiveFrom: `${new Date().getFullYear() + 1}-01-01` })}>{t('newRates', 'hr')}</Button>
+          <Button size="sm" variant="primary" icon={<Plus className="size-4" />} onClick={() => setEditing(current ? { ...current, _id: '', effectiveFrom: `${new Date().getFullYear() + 1}-01-01` } : blank)}>{t('newRates', 'hr')}</Button>
         </div>
         <Table minWidth={820}>
           <thead><tr><Th>{t('effectiveFrom', 'hr')}</Th><Th>{t('insuranceRates', 'hr')}</Th><Th>{t('insurableWage', 'hr')}</Th><Th>{t('personalExemption', 'hr')}</Th><Th>{t('taxBrackets', 'hr')}</Th><Th>{t('minimumWage', 'hr')}</Th><Th align="end"><span className="sr-only">{t('actions', 'hr')}</span></Th></tr></thead>
           <tbody>
+            {!setup.data.settings.length && (
+              <tr><Td colSpan={7} className="text-sm text-slate-500">{t('noPayrollSettings', 'hr')}</Td></tr>
+            )}
             {setup.data.settings.map((s) => (
               <tr key={s._id} className={rowClass}>
                 <Td>{formatDay(s.effectiveFrom, locale)}{!s.confirmed && <span className="ms-2"><Badge tone="amber">{t('toConfirm', 'hr')}</Badge></span>}</Td>

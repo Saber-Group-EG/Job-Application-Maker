@@ -357,7 +357,7 @@
   "amountEgp": "Amount (EGP)",
   "taxable": "Taxable",
   "insurable": "Counts for social insurance",
-  "payrollPlaceholderNote": "The insurance rates, insurable wage limits, tax brackets and minimum wage are filled with the Egyptian legal values for each date. Your accountant should check and save them before the first real payroll.",
+  "payrollPlaceholderNote": "Some rows were filled in automatically before and are marked \"To confirm\". Your accountant should check and save them before the first real payroll.",
   "statutorySettings": "Insurance and tax",
   "newRates": "New rates from a date",
   "insuranceRates": "Insurance (employee / employer)",
@@ -777,8 +777,6 @@
   "reviewerNoLoginShort": "no login yet",
   "assetsRowHint": "Ticks itself when every asset is returned, or after you record an override.",
   "punchCancelled": "Cancelled",
-  "suggestedRates": "The legal rates from {date} aren't in your settings yet. Without them, payroll from that date uses the older rates.",
-  "reviewAndAdd": "Review and add",
   "minimumWage": "Minimum wage (monthly)",
   "minimumWageHint": "Payslips below it are flagged. Leave empty to skip.",
   "belowMinimumWage": "Below the minimum wage",
@@ -787,5 +785,6 @@
   "tierAbove": "Taxable income above",
   "tierStartsAt": "starts at the bracket",
   "addTier": "Add a level",
-  "bracketsMoveAbove": "Brackets move above {amount}"
+  "bracketsMoveAbove": "Brackets move above {amount}",
+  "noPayrollSettings": "No rates yet. Add the insurance and tax rates in force, with the date they start, before running payroll."
 }

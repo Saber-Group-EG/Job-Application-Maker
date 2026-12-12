@@ -106,7 +106,7 @@ export const hrService = {
     call<{ data: { read: number; added: number; duplicates: number; errors: Array<{ row: number; message: string }> } }>(c, 'post', '/attendance/import', { csv }).then((r) => r.data),
   recompute: (c: string, from: string, to: string) => call<{ data: { days: number } }>(c, 'post', '/attendance/recompute', { from, to }).then((r) => r.data),
 
-  payrollSetup: (c: string) => call<{ data: { settings: PayrollSettingsRow[]; suggested?: PayrollSettingsRow[]; components: SalaryComponent[] } }>(c, 'get', '/payroll/setup').then((r) => r.data),
+  payrollSetup: (c: string) => call<{ data: { settings: PayrollSettingsRow[]; components: SalaryComponent[] } }>(c, 'get', '/payroll/setup').then((r) => r.data),
   savePayrollSettings: (c: string, body: unknown) => call(c, 'post', '/payroll/settings', body),
   saveComponent: (c: string, id: string | undefined, body: Partial<SalaryComponent>) => call(c, id ? 'patch' : 'post', id ? `/payroll/components/${id}` : '/payroll/components', body),
   compensation: (c: string, employeeId: string) => call<{ data: CompensationRow[] }>(c, 'get', `/payroll/compensation/${employeeId}`).then((r) => r.data),
