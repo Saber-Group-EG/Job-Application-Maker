@@ -58,7 +58,7 @@ import {
 } from 'material-react-table';
 import { ThemeProvider, createTheme } from '@mui/material';
 import { Skeleton } from '@mui/material';
-import { Columns3, Copy, Flag, FileSignature, FileText, Mail, CalendarClock, RefreshCw, RotateCcw, Search, SlidersHorizontal, Star, Trash2, X, ArrowRightLeft, UserPlus, Upload } from 'lucide-react';
+import { Columns3, Copy, Flag, FileSignature, Pin, PinOff, FileText, Mail, CalendarClock, RefreshCw, RotateCcw, Search, SlidersHorizontal, Star, Trash2, X, ArrowRightLeft, UserPlus, Upload } from 'lucide-react';
 import { useShortlistBasis, type ShortlistBasis } from '../../../../hooks/useShortlistScore';
 import ScoreHeader from './ScoreHeader';
 import { RangeFilterHeaderCell } from './components/RangeFilterHeaderCell';
@@ -105,6 +105,15 @@ const withNewColumns = (order: string[]): string[] => {
   const afterJob = order.indexOf('jobPositionId');
   if (afterJob === -1) return [...order, 'source'];
   return [...order.slice(0, afterJob + 1), 'source', ...order.slice(afterJob + 1)];
+};
+
+// Pinned columns come first (after the select box), in the order the user
+// pinned them; the rest keep their saved order.
+const withPinnedFirst = (order: string[], pinned: string[]): string[] => {
+  if (!pinned.length) return order;
+  const pinnedHere = pinned.filter((id) => order.includes(id));
+  const rest = order.filter((id) => id !== 'mrt-row-select' && !pinnedHere.includes(id));
+  return [...(order.includes('mrt-row-select') ? ['mrt-row-select'] : []), ...pinnedHere, ...rest];
 };
 
 const APPLICANTS_DEFAULT_LAYOUT = {
@@ -527,15 +536,38 @@ export default function Applicants({
     [isLayoutLoaded, saveLayout]
   );
 
+  // Columns the user pinned with the pin button in their header. Nothing is
+  // pinned until they choose.
+  const pinnedColumns = useMemo(
+    () => (Array.isArray(layout.columnPinning) ? layout.columnPinning : []).filter((id) => id !== 'mrt-row-select'),
+    [layout.columnPinning]
+  );
+  const togglePinnedColumn = useCallback(
+    (columnId: string) => {
+      const next = pinnedColumns.includes(columnId)
+        ? pinnedColumns.filter((id) => id !== columnId)
+        : [...pinnedColumns, columnId];
+      handleSaveLayout({ columnPinning: next });
+    },
+    [pinnedColumns, handleSaveLayout]
+  );
+  const effectiveColumnOrder = useMemo(
+    () =>
+      withPinnedFirst(
+        Array.isArray(layout.columnOrder) && layout.columnOrder.length
+          ? withNewColumns(layout.columnOrder)
+          : APPLICANTS_DEFAULT_COLUMN_ORDER,
+        pinnedColumns
+      ),
+    [layout.columnOrder, pinnedColumns]
+  );
+
   const {
     containerRef: tableContainerRef,
     handleColumnOrderChange,
     onHeaderMouseDown,
   } = useAnimatedColumnDrag({
-    columnOrder:
-      Array.isArray(layout.columnOrder) && layout.columnOrder.length
-        ? withNewColumns(layout.columnOrder)
-        : APPLICANTS_DEFAULT_COLUMN_ORDER,
+    columnOrder: effectiveColumnOrder,
     onReorder: (nextOrder) => handleSaveLayout({ columnOrder: nextOrder }),
   });
 
@@ -1380,17 +1412,18 @@ export default function Applicants({
     [dir]
   );
 
-  // The first columns (select, ID, photo, name) stay in place while the
-  // table scrolls sideways, on the page's start side (right in Arabic).
-  // CSS sticky with inset-inline-start, so it follows the page direction.
+  // Columns the user pinned (and the select box before them) stay in place
+  // while the table scrolls sideways, on the page's start side (right in
+  // Arabic). CSS sticky with inset-inline-start, so it follows the page direction.
   const stickySx = (table: any, columnId: string, isHead: boolean): Record<string, string | number> => {
+    if (!pinnedColumns.length) return {};
+    const isSticky = (id: string) => id === 'mrt-row-select' || pinnedColumns.includes(id);
+    if (!isSticky(columnId)) return {};
     const cols = table.getVisibleLeafColumns() as Array<{ id: string; getSize: () => number }>;
-    const nameAt = cols.findIndex((c) => c.id === 'fullName');
-    const last = nameAt >= 0 && nameAt <= 4 ? nameAt : cols[0]?.id === 'mrt-row-select' ? 0 : -1;
     const at = cols.findIndex((c) => c.id === columnId);
-    if (at < 0 || at > last) return {};
+    if (at < 0) return {};
     const width = (c: { id: string; getSize: () => number }) => (c.id === 'mrt-row-select' ? selectColumnWidth : c.getSize());
-    const offset = cols.slice(0, at).reduce((sum, c) => sum + width(c), 0);
+    const offset = cols.slice(0, at).filter((c) => isSticky(c.id)).reduce((sum, c) => sum + width(c), 0);
     return {
       position: 'sticky',
       insetInlineStart: `${offset}px`,
@@ -2200,7 +2233,7 @@ export default function Applicants({
   });
 
   // Build columns
-  const columns = useMemo<MRT_ColumnDef<any>[]>(
+  const baseColumns = useMemo<MRT_ColumnDef<any>[]>(
     () => [
       {
         accessorKey: 'applicantNo',
@@ -3241,6 +3274,45 @@ export default function Applicants({
     ]
   );
 
+  // Every column but the select box and the actions gets a pin button in its
+  // header (shown on hover, and always while the column is pinned).
+  const columns = useMemo<MRT_ColumnDef<any>[]>(
+    () =>
+      baseColumns.map((col) => {
+        const id = col.id ?? '';
+        if (!id || id === 'mrt-row-select' || id === 'actions') return col;
+        const pinned = pinnedColumns.includes(id);
+        const label = pinned ? t('unpinColumn', 'applicants') : t('pinColumn', 'applicants');
+        const original = col.Header;
+        return {
+          ...col,
+          Header: (props: any) => (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%', minWidth: 0 }}>
+              <div style={{ minWidth: 0 }}>
+                {typeof original === 'function' ? original(props) : original ?? col.header}
+              </div>
+              <button
+                type="button"
+                className="applicant-pin-btn inline-flex size-5 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+                data-pinned={pinned ? 'true' : 'false'}
+                aria-pressed={pinned}
+                aria-label={label}
+                title={label}
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  togglePinnedColumn(id);
+                }}
+              >
+                {pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+              </button>
+            </div>
+          ),
+        };
+      }),
+    [baseColumns, pinnedColumns, togglePinnedColumn, t]
+  );
+
   const muiTheme = useMemo(
     () =>
       createTheme({
@@ -3441,10 +3513,7 @@ export default function Applicants({
       rowSelection,
       columnVisibility: mergedVisibility,
       columnSizing: mergedColumnSizing,
-      columnOrder:
-        Array.isArray(layout.columnOrder) && layout.columnOrder.length
-          ? withNewColumns(layout.columnOrder)
-          : APPLICANTS_DEFAULT_COLUMN_ORDER,
+      columnOrder: effectiveColumnOrder,
     },
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
@@ -3690,6 +3759,9 @@ export default function Applicants({
         '& .Mui-TableHeadCell-Content-Labels button': {
           pointerEvents: 'all',
         },
+        '& .applicant-pin-btn': { opacity: 0, transition: 'opacity 0.15s ease' },
+        '&:hover .applicant-pin-btn, & .applicant-pin-btn:focus-visible, & .applicant-pin-btn[data-pinned="true"]': { opacity: 1 },
+        '& .applicant-pin-btn[data-pinned="true"]': { color: isDarkMode ? '#cbd5e1' : '#475569' },
         '& .Mui-TableHeadCell-Content-Labels .MuiTableSortLabel-root': {
           pointerEvents: 'all',
         },

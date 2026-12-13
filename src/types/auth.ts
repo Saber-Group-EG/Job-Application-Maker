@@ -19,6 +19,7 @@ export interface TableLayout {
   columnSizing: Record<string, number>;
   columnOrder: string[];
   excludeColumns?: string[];
+  columnPinning?: string[];
 }
 
 export interface User {

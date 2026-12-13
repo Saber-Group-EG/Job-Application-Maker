@@ -256,5 +256,7 @@
   "rangeBetween": "Between",
   "rangeMin": "Min",
   "rangeMax": "Max",
-  "rangeApply": "Apply"
+  "rangeApply": "Apply",
+  "pinColumn": "Pin column",
+  "unpinColumn": "Unpin column"
 }
