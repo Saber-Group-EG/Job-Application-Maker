@@ -256,5 +256,7 @@
   "rangeBetween": "بين",
   "rangeMin": "من",
   "rangeMax": "إلى",
-  "rangeApply": "تطبيق"
+  "rangeApply": "تطبيق",
+  "pinColumn": "تثبيت العمود",
+  "unpinColumn": "إلغاء تثبيت العمود"
 }
