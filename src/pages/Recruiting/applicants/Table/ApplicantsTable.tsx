@@ -58,7 +58,7 @@ import {
 } from 'material-react-table';
 import { ThemeProvider, createTheme } from '@mui/material';
 import { Skeleton } from '@mui/material';
-import { Columns3, Copy, Flag, FileSignature, Pin, PinOff, FileText, Mail, CalendarClock, RefreshCw, RotateCcw, Search, SlidersHorizontal, Star, Trash2, X, ArrowRightLeft, UserPlus, Upload } from 'lucide-react';
+import { Columns3, Copy, Flag, FileSignature, Pin, FileText, Mail, CalendarClock, RefreshCw, RotateCcw, Search, SlidersHorizontal, Star, Trash2, X, ArrowRightLeft, UserPlus, Upload } from 'lucide-react';
 import { useShortlistBasis, type ShortlistBasis } from '../../../../hooks/useShortlistScore';
 import ScoreHeader from './ScoreHeader';
 import { RangeFilterHeaderCell } from './components/RangeFilterHeaderCell';
@@ -1436,20 +1436,21 @@ export default function Applicants({
     () => ({
       // Room for five-digit numbers and the whole header.
       applicantNo: isLaptopViewport ? 76 : 88,
-      profilePhoto: isLaptopViewport ? 52 : 72,
+      // Room for the header and its pin button.
+      profilePhoto: isLaptopViewport ? 76 : 88,
       fullName: isLaptopViewport ? 160 : 220,
       email: isLaptopViewport ? 200 : 280,
       phone: isLaptopViewport ? 144 : 156,
       address: isLaptopViewport ? 160 : 220,
-      gender: isLaptopViewport ? 70 : 90,
+      gender: isLaptopViewport ? 96 : 116,
       source: isLaptopViewport ? 96 : 120,
       companyId: isLaptopViewport ? 150 : 200,
       jobPositionId: isLaptopViewport ? 180 : 240,
       departmentId: isLaptopViewport ? 130 : 170,
-      expectedSalary: isLaptopViewport ? 130 : 160,
-      // The header ("Requirements score", star, sort arrow) on one line.
-      sscore: isLaptopViewport ? 170 : 180,
-      aiMatchScore: isLaptopViewport ? 150 : 160,
+      expectedSalary: isLaptopViewport ? 150 : 180,
+      // The header ("Requirements score", star, pin, filter) on one line.
+      sscore: isLaptopViewport ? 190 : 200,
+      aiMatchScore: isLaptopViewport ? 170 : 180,
       rejectionReasons: isLaptopViewport ? 170 : 200,
       status: isLaptopViewport ? 190 : 240,
       submittedAt: isLaptopViewport ? 88 : 110,
@@ -3275,36 +3276,57 @@ export default function Applicants({
   );
 
   // Every column but the select box and the actions gets a pin button in its
-  // header (shown on hover, and always while the column is pinned).
+  // header (shown on hover, and always while the column is pinned). It sits
+  // where the filter button sits, just before it when the column has one, and
+  // looks like it: same size, colour, and green while on.
   const columns = useMemo<MRT_ColumnDef<any>[]>(
     () =>
       baseColumns.map((col) => {
-        const id = col.id ?? '';
+        const id = col.id ?? (col as { accessorKey?: string }).accessorKey ?? '';
         if (!id || id === 'mrt-row-select' || id === 'actions') return col;
         const pinned = pinnedColumns.includes(id);
         const label = pinned ? t('unpinColumn', 'applicants') : t('pinColumn', 'applicants');
+        // A filter button (or the sort arrow on Submitted) at the header's end.
+        const hasEndControl =
+          Boolean(col.filterSelectOptions) || ['expectedSalary', 'sscore', 'aiMatchScore', 'submittedAt'].includes(id);
         const original = col.Header;
         return {
           ...col,
           Header: (props: any) => (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%', minWidth: 0 }}>
-              <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', width: '100%', minWidth: 0, paddingInlineEnd: hasEndControl ? 22 : 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', flex: '1 1 auto', minWidth: 0 }}>
                 {typeof original === 'function' ? original(props) : original ?? col.header}
               </div>
               <button
                 type="button"
-                className="applicant-pin-btn inline-flex size-5 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+                className="applicant-pin-btn"
                 data-pinned={pinned ? 'true' : 'false'}
                 aria-pressed={pinned}
                 aria-label={label}
                 title={label}
+                onPointerDown={(e) => e.stopPropagation()}
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
+                  e.preventDefault();
                   togglePinnedColumn(id);
                 }}
+                style={{
+                  position: 'absolute',
+                  insetInlineEnd: hasEndControl ? 15 : -3,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: pinned ? 'rgba(16,185,129,0.08)' : 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  padding: 1,
+                  borderRadius: 1,
+                  color: pinned ? '#10b981' : '#667085',
+                }}
               >
-                {pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+                <Pin size={14} strokeWidth={2} fill="currentColor" aria-hidden="true" />
               </button>
             </div>
           ),
@@ -3761,7 +3783,6 @@ export default function Applicants({
         },
         '& .applicant-pin-btn': { opacity: 0, transition: 'opacity 0.15s ease' },
         '&:hover .applicant-pin-btn, & .applicant-pin-btn:focus-visible, & .applicant-pin-btn[data-pinned="true"]': { opacity: 1 },
-        '& .applicant-pin-btn[data-pinned="true"]': { color: isDarkMode ? '#cbd5e1' : '#475569' },
         '& .Mui-TableHeadCell-Content-Labels .MuiTableSortLabel-root': {
           pointerEvents: 'all',
         },
