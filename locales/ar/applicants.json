@@ -249,5 +249,12 @@
   "shortlistScore": "المعتمدة في الترشيح",
   "shortlistFallback": "لا توجد درجة ذكاء اصطناعي لهذا المتقدم، لذلك تُستخدم درجة المتطلبات.",
   "lastComment": "آخر تعليق",
-  "shortlistScoreLegend": "تشير إلى الدرجة المعتمدة في الترشيح."
+  "shortlistScoreLegend": "تشير إلى الدرجة المعتمدة في الترشيح.",
+  "filter": "تصفية",
+  "rangeAtLeast": "على الأقل",
+  "rangeAtMost": "على الأكثر",
+  "rangeBetween": "بين",
+  "rangeMin": "من",
+  "rangeMax": "إلى",
+  "rangeApply": "تطبيق"
 }

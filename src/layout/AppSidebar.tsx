@@ -376,34 +376,39 @@ const AppSidebar: React.FC = () => {
     else sections.push({ key, items: [item] });
   });
 
+  // Open the group that holds the current page, once per navigation. It runs
+  // again only when the page changes (or when "My pages" arrive after a
+  // refresh), so a group the user closed stays closed while they stay on
+  // the page. The "Manage my pages" heading links to account settings
+  // and must not open the Applicants group.
+  const autoOpenedFor = useRef<string | null>(null);
   useEffect(() => {
+    if (autoOpenedFor.current === location.pathname) return;
     let matched: OpenSubmenu = null;
     sections.forEach((section) => {
       section.items.forEach((nav, index) => {
         nav.subItems?.forEach((subItem) => {
-          if (isActive(subItem.path)) {
+          if (subItem.heading) return;
+          if (isActive(subItem.path.split('?')[0])) {
             matched = { section: section.key, index };
           }
         });
       });
     });
-
-    // Keep the previous object when nothing changed so this doesn't trigger
-    // a re-render on every run.
-    setOpenSubmenu((prev) => {
-      const next = matched as OpenSubmenu;
-      if (prev === next) return prev;
-      if (
-        prev &&
-        next &&
-        prev.section === next.section &&
-        prev.index === next.index
-      )
-        return prev;
-      return next;
-    });
+    if (!matched) {
+      // A page outside every group closes the open one. Not remembered, so a
+      // "My pages" link still opens its group once the pages load.
+      autoOpenedFor.current = null;
+      setOpenSubmenu(null);
+      return;
+    }
+    autoOpenedFor.current = location.pathname;
+    const next = matched as { section: string; index: number };
+    setOpenSubmenu((prev) =>
+      prev && prev.section === next.section && prev.index === next.index ? prev : next
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname, location.search, isActive, applicantPageSubItems]);
+  }, [location.pathname, applicantPageSubItems.length]);
 
   // Measure the open submenu, and measure again whenever its contents change
   // size: after a refresh the menu opens before "My pages" have loaded, and a

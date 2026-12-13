@@ -249,5 +249,12 @@
   "shortlistScore": "Used for shortlisting",
   "shortlistFallback": "No AI score for this applicant, so the requirements score is used.",
   "lastComment": "Last Comment",
-  "shortlistScoreLegend": "marks the score used for shortlisting."
+  "shortlistScoreLegend": "marks the score used for shortlisting.",
+  "filter": "Filter",
+  "rangeAtLeast": "At least",
+  "rangeAtMost": "At most",
+  "rangeBetween": "Between",
+  "rangeMin": "Min",
+  "rangeMax": "Max",
+  "rangeApply": "Apply"
 }

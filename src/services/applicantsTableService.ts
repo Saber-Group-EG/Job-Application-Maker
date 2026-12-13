@@ -72,6 +72,8 @@ export interface ApplicantTableResponse {
   jobCounts: Record<string, number>;
   rejectionReasonOptions: string[];
   statusValues: string[];
+  /** Departments of the applicants in scope, for the department column filter. */
+  departmentOptions?: Array<{ id: string; name?: { en?: string; ar?: string } }>;
   duplicateCount?: number;
   salaryRange: { min: number; max: number };
   // Set by queryAll when the result set was too large to load in full.
