@@ -23,6 +23,13 @@ const resolveActorName = (actor: unknown, t?: (key: string, ns?: string, params?
   return systemLabel;
 };
 
+// The picture of whoever did it (populated user refs carry profilePhoto).
+const resolveActorPhoto = (actor: unknown): string | undefined => {
+  if (!actor || typeof actor !== 'object') return undefined;
+  const photo = (actor as { profilePhoto?: unknown }).profilePhoto;
+  return typeof photo === 'string' && photo ? photo : undefined;
+};
+
 const toActivity = (entry: ActivityLike | null | undefined, t?: (key: string, ns?: string, params?: Record<string, string | number>) => string): ActivityItem | null => {
   if (!entry) return null;
   const id = String(
@@ -38,17 +45,16 @@ const toActivity = (entry: ActivityLike | null | undefined, t?: (key: string, ns
       entry.scheduledAt ||
       new Date().toISOString()
   );
-  const userName = resolveActorName(
+  const actor =
     entry.changedBy ??
-      entry.commentedBy ??
-      entry.sentBy ??
-      entry.issuedBy ??
-      entry.author ??
-      (entry as any).conductedBy ??
-      (entry as any).scheduledBy,
-    t
-  );
-  return { id, timestamp, user: { name: userName } } as ActivityItem;
+    entry.commentedBy ??
+    entry.sentBy ??
+    entry.issuedBy ??
+    entry.author ??
+    (entry as any).conductedBy ??
+    (entry as any).scheduledBy;
+  const userName = resolveActorName(actor, t);
+  return { id, timestamp, user: { name: userName, avatar: resolveActorPhoto(actor), system: actor === null || actor === undefined } } as ActivityItem;
 };
 
 const translateInterviewStatus = (
@@ -150,11 +156,14 @@ const buildActivities = (
     type: 'application',
     title: t ? t('applicationSubmitted', 'activity') : 'Application submitted',
     timestamp: applicant.submittedAt || applicant.createdAt || new Date().toISOString(),
-    user: { name: applicant.fullName || (t ? t('applicant', 'activity') : 'Applicant') },
+    user: {
+      name: applicant.fullName || (t ? t('applicant', 'activity') : 'Applicant'),
+      avatar: applicant.profilePhoto || undefined,
+    },
   });
 
   items.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
   return items;
 };
 
-export { resolveActorName, toActivity, buildActivities };
+export { resolveActorName, resolveActorPhoto, toActivity, buildActivities };

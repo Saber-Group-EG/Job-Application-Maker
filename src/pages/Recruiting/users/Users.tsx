@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { useAuth } from "../../../context/AuthContext";
 import { useLocale } from "../../../context/LocaleContext";
 import PageMeta from "../../../components/common/PageMeta";
+import UserAvatar from "../../../components/common/UserAvatar";
 import LoadingSpinner from "../../../components/common/LoadingSpinner";
 import { 
   useUsers, 
@@ -385,9 +386,7 @@ export default function Users() {
                   <tr key={user._id} onClick={() => navigate(`/user/${user._id}`)} className={`${rowClass} cursor-pointer`}>
                     <Td>
                       <div className="flex items-center gap-3">
-                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                          {name.charAt(0).toUpperCase() || "U"}
-                        </div>
+                        <UserAvatar name={name} src={user.profilePhoto} className="size-8 text-xs" />
                         <div className="min-w-0">
                           <p className="truncate font-medium text-slate-900 dark:text-white" dir="auto" style={startAlign}>{name}</p>
                           <p className="truncate text-xs text-slate-500 dark:text-slate-400" dir="ltr" style={startAlign}>{user.email}</p>
@@ -436,9 +435,7 @@ export default function Users() {
                   className={`group relative flex cursor-pointer flex-col rounded-xl border border-slate-200 bg-white p-4 transition hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 ${focusRing}`}
                 >
                   <div className="flex items-start gap-3">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                      {name.charAt(0).toUpperCase() || "U"}
-                    </div>
+                    <UserAvatar name={name} src={user.profilePhoto} className="size-10 text-sm" />
                     <div className="min-w-0 flex-1">
                       <h3 className="truncate text-sm font-semibold text-slate-900 dark:text-white" dir="auto" style={startAlign}>{name}</h3>
                       <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500 dark:text-slate-400">

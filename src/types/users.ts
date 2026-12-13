@@ -19,6 +19,7 @@ export interface User {
   email: string;
   roleId?: UserRoleRef;
   phone?: string;
+  profilePhoto?: string | null;
   department?: string;
   isActive?: boolean;
   twoFactorEnabled?: boolean;
@@ -69,6 +70,8 @@ export interface UpdateProfileRequest {
   fullName?: string;
   email?: string;
   phone?: string;
+  /** null removes the picture. */
+  profilePhoto?: string | null;
 }
 
 // Company Access Types

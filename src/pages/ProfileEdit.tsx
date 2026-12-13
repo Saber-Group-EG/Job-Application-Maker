@@ -1,5 +1,4 @@
 import { useState } from "react";
-import PageMeta from "../components/common/PageMeta";
 import { Modal } from "../components/ui/modal";
 import { useAuth } from "../context/AuthContext";
 import { useChangePasswordMutation, useSetup2FAMutation, useVerify2FASetupMutation, useDisable2FAMutation } from "../hooks/queries/useAuth";
@@ -7,6 +6,7 @@ import { useUpdateProfile } from "../hooks/queries/useUsers";
 import { useLocale } from "../context/LocaleContext";
 import Swal from "../utils/swal";
 import WhatsAppPhoneCard from "../components/profile/WhatsAppPhoneCard";
+import ProfilePhotoCard from "../components/profile/ProfilePhotoCard";
 import { KeyRound, Loader2, ShieldCheck, UserRound } from "lucide-react";
 import {
   Badge,
@@ -14,14 +14,13 @@ import {
   Card,
   CardToolbar,
   Field,
-  PageShell,
   SectionTitle,
   Switch,
   inputClass,
 } from "../components/ui/kit";
 
-// Also shown as the Profile tab of Account settings (embedded: no page frame).
-export default function ProfileEdit({ embedded = false }: { embedded?: boolean } = {}) {
+// The Profile tab of Account settings (/profile/edit redirects there).
+export default function ProfileEdit() {
   const { user } = useAuth();
   const [formData, setFormData] = useState({
     fullName: user?.fullName || "",
@@ -181,11 +180,11 @@ export default function ProfileEdit({ embedded = false }: { embedded?: boolean }
     );
   }
 
-  const initial = (user?.fullName || user?.email || "?").charAt(0).toUpperCase();
-
   const body = (
     <>
       <div className="mx-auto max-w-3xl space-y-6">
+        <ProfilePhotoCard />
+
         <Card>
           <form onSubmit={handleSubmit}>
             <CardToolbar>
@@ -313,30 +312,7 @@ export default function ProfileEdit({ embedded = false }: { embedded?: boolean }
 
   return (
     <>
-      {!embedded && (
-        <>
-          <PageMeta
-            title={t('editProfilePageTitle', 'common', { site: 'Saber Group - Hiring Management System' })}
-            description={t('editProfilePageDesc', 'common')}
-          />
-          <PageShell
-            title={
-              <span className="flex items-center gap-3">
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-50 text-lg font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">
-                  {initial}
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate">{user?.fullName || t('user', 'common')}</span>
-                  <span className="block truncate text-sm font-normal text-slate-500 dark:text-slate-400">{user?.email || ""}</span>
-                </span>
-              </span>
-            }
-          >
-            {body}
-          </PageShell>
-        </>
-      )}
-      {embedded && body}
+      {body}
 
       {/* 2FA setup */}
       <Modal

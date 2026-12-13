@@ -485,5 +485,15 @@
   "setPasswordSuccess": "تم تعيين كلمة المرور",
   "acctTabProfile": "الملف الشخصي والأمان",
   "acctTabNotifications": "الإشعارات",
-  "acctTabMyPages": "صفحاتي"
+  "acctTabMyPages": "صفحاتي",
+  "disconnect": "فصل",
+  "disconnectWhatsAppTitle": "فصل رقم واتساب؟",
+  "disconnectWhatsAppText": "لن تتمكن من تسجيل الدخول أو إعادة تعيين كلمة المرور أو استلام رموز التحقق الثنائي بهذا الرقم حتى توثّقه من جديد. ستصلك رموز التحقق الثنائي على بريدك الإلكتروني.",
+  "profilePhoto": "الصورة الشخصية",
+  "profilePhotoDesc": "تظهر لفريقك بدلاً من الأحرف الأولى من اسمك. PNG أو JPG أو WebP، حتى 10 ميجابايت.",
+  "uploadPhoto": "رفع صورة",
+  "changePhoto": "تغيير الصورة",
+  "removePhoto": "إزالة",
+  "profilePhotoNotImage": "اختر صورة PNG أو JPG أو WebP.",
+  "profilePhotoTooBig": "حجم الصورة أكبر من 10 ميجابايت."
 }
