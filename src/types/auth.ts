@@ -55,7 +55,7 @@ export interface User {
       name: string;
     }>;
   }>;
-  profilePhoto?: string;
+  profilePhoto?: string | null;
   avatar?: string;
   location?: string;
   address?: string;

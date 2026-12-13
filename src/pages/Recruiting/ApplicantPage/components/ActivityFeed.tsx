@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 
 import { Modal } from '../../../../components/ui/modal';
+import UserAvatar from '../../../../components/common/UserAvatar';
 import MailAttachments from '../../../../components/mail/MailAttachments';
 import { useLocale } from '../../../../context/LocaleContext';
 import type { Activity, ActivityFeedProps, Interview } from '../../../../types/applicants';
@@ -317,11 +318,13 @@ const ActivityFeed: React.FC<ActivityFeedProps> = ({
           {activity.type === 'task' && t('taskAt', 'activity', { time: new Date(activity.timestamp).toLocaleTimeString(locale === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' }) })}
           {!['comment', 'status_change', 'interview', 'email', 'message', 'application', 'task'].includes(activity.type) && t('updatedAt', 'activity', { time: new Date(activity.timestamp).toLocaleTimeString(locale === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' }) })}
         </span>
-        {!activity.inbound && (
+        {!activity.inbound && (activity.user?.system || !activity.user?.name ? (
           <div className="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center">
             <User className="h-3.5 w-3.5 text-gray-500" />
           </div>
-        )}
+        ) : (
+          <UserAvatar name={activity.user.name} src={activity.user.avatar} className="size-6 text-[10px]" />
+        ))}
         {activity.user?.name && (
           <span className="text-xs font-medium text-gray-600">
             {activity.user.name.split(' ')[0]}

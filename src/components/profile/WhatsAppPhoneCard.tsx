@@ -7,6 +7,7 @@ import { authService } from "../../services/authService";
 import { authKeys } from "../../hooks/queries/useAuth";
 import { Badge, Button, Card, Field, Segmented, inputClass } from "../ui/kit";
 import CountryPhoneInput, { toInternational } from "../form/CountryPhoneInput";
+import Swal from "../../utils/swal";
 
 // Stored numbers may be local ("0115…"); the picker starts on Egypt for those.
 const toInternationalSafe = (raw: string) =>
@@ -76,6 +77,34 @@ export default function WhatsAppPhoneCard({ twoFAEnabled }: { twoFAEnabled: bool
     }
   }
 
+  async function disconnect() {
+    const ok = await Swal.fire({
+      title: t("disconnectWhatsAppTitle", "common"),
+      text: t("disconnectWhatsAppText", "common"),
+      icon: "warning",
+      showCancelButton: true,
+      cancelButtonText: t("cancel", "common"),
+      confirmButtonColor: "#ef4444",
+      confirmButtonText: t("disconnect", "common"),
+    });
+    if (!ok.isConfirmed) return;
+    setError(null);
+    setBusy(true);
+    try {
+      await authService.disconnectPhone();
+      await refreshUser();
+      setPhone("");
+      setMethod("email");
+      setSentTo(null);
+      setCode("");
+      setEditing(false);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const showForm = !verified || editing;
 
   return (
@@ -98,8 +127,11 @@ export default function WhatsAppPhoneCard({ twoFAEnabled }: { twoFAEnabled: bool
               <span dir="ltr" className="text-sm font-medium text-slate-800 dark:text-slate-200">
                 {user?.phone}
               </span>
-              <Button size="sm" onClick={() => setEditing(true)}>
+              <Button size="sm" onClick={() => setEditing(true)} disabled={busy}>
                 {t("change", "common")}
+              </Button>
+              <Button size="sm" variant="danger" onClick={disconnect} loading={busy}>
+                {t("disconnect", "common")}
               </Button>
             </div>
           )}

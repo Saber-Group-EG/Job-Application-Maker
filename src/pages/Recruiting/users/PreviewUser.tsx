@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Link, useParams, useNavigate } from "react-router";
 import { useLocale } from "../../../context/LocaleContext";
 import PageMeta from "../../../components/common/PageMeta";
+import UserAvatar from "../../../components/common/UserAvatar";
 import type { UserDepartmentRef } from "../../../types/users";
 import LoadingSpinner from "../../../components/common/LoadingSpinner";
 import { 
@@ -166,9 +167,7 @@ export default function PreviewUser() {
       back={back}
       title={
         <span className="flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-base font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-            {userName.charAt(0).toUpperCase()}
-          </span>
+          <UserAvatar name={userName} src={user.profilePhoto} className="size-10 text-base" />
           <span className="min-w-0 truncate">{userName}</span>
           <Badge tone={isActive ? 'green' : 'red'}>{isActive ? t('previewStatusActive', 'users') : t('previewStatusRevoked', 'users')}</Badge>
         </span>

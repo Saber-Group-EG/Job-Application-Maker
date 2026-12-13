@@ -251,7 +251,7 @@ export interface Activity {
   title: string;
   description?: string;
   timestamp: string;
-  user?: { name: string; avatar?: string };
+  user?: { name: string; avatar?: string; system?: boolean };
   comment?: string;
   status?: string;
   subject?: string;
@@ -275,7 +275,7 @@ export interface ActivityItem {
   title: string;
   description?: string;
   timestamp: string;
-  user?: { name: string; avatar?: string };
+  user?: { name: string; avatar?: string; system?: boolean };
   comment?: string;
   status?: string;
   messageChannel?: string;

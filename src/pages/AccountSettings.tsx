@@ -574,7 +574,7 @@ export default function AccountSettings() {
           onChange={(v) => navigate(paths.misc.accountSettingsTab(v), { replace: true })}
         />
         <div className="mt-6">
-          {active === "profile" && <ProfileEdit embedded />}
+          {active === "profile" && <ProfileEdit />}
           {active === "notifications" && (
             <div className="mx-auto max-w-3xl space-y-3">
               <DesktopNotificationsToggle />

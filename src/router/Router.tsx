@@ -188,7 +188,6 @@ const MyPromoRedemptions = lazy(
 
 // Misc
 const UserProfiles = lazy(() => import('../pages/UserProfiles'));
-const ProfileEdit = lazy(() => import('../pages/ProfileEdit'));
 const AccountSettings = lazy(() => import('../pages/AccountSettings'));
 const Support = lazy(() => import('../pages/Support'));
 const Calendar = lazy(() => import('../pages/Calendar'));
@@ -548,7 +547,7 @@ export default function App() {
               </Route>
               {/* Misc */}
               <Route path={paths.misc.profile} element={<UserProfiles />} />
-              <Route path={paths.misc.profileEdit} element={<ProfileEdit />} />
+              <Route path={paths.misc.profileEdit} element={<Navigate to={paths.misc.accountSettingsTab('profile')} replace />} />
               <Route
                 path={paths.misc.accountSettings}
                 element={<AccountSettings />}

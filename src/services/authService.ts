@@ -260,6 +260,12 @@ class AuthService {
     return res.data;
   }
 
+  // Unlinks the WhatsApp number: no more sign-in, reset or 2FA codes there.
+  async disconnectPhone(): Promise<User> {
+    const res = await this.api.delete<any>("/auth/phone", true);
+    return res.data;
+  }
+
   async setTwoFactorMethod(method: 'email' | 'whatsapp'): Promise<void> {
     await this.api.put("/auth/2fa/method", { method }, true);
   }

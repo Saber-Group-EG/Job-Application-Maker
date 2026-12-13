@@ -485,5 +485,15 @@
   "setPasswordSuccess": "Your password is set",
   "acctTabProfile": "Profile & security",
   "acctTabNotifications": "Notifications",
-  "acctTabMyPages": "My pages"
+  "acctTabMyPages": "My pages",
+  "disconnect": "Disconnect",
+  "disconnectWhatsAppTitle": "Disconnect WhatsApp number?",
+  "disconnectWhatsAppText": "You won't be able to sign in, reset your password or get 2FA codes with this number until you verify it again. 2FA codes will go to your email.",
+  "profilePhoto": "Profile picture",
+  "profilePhotoDesc": "Shown to your team instead of your initials. PNG, JPG or WebP, up to 10 MB.",
+  "uploadPhoto": "Upload picture",
+  "changePhoto": "Change picture",
+  "removePhoto": "Remove",
+  "profilePhotoNotImage": "Choose a PNG, JPG or WebP picture.",
+  "profilePhotoTooBig": "The picture is larger than 10 MB."
 }
