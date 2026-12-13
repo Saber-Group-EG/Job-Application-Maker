@@ -61,6 +61,7 @@ import { Skeleton } from '@mui/material';
 import { Columns3, Copy, Flag, FileSignature, FileText, Mail, CalendarClock, RefreshCw, RotateCcw, Search, SlidersHorizontal, Star, Trash2, X, ArrowRightLeft, UserPlus, Upload } from 'lucide-react';
 import { useShortlistBasis, type ShortlistBasis } from '../../../../hooks/useShortlistScore';
 import ScoreHeader from './ScoreHeader';
+import { RangeFilterHeaderCell } from './components/RangeFilterHeaderCell';
 import { Button, Card, Dialog, IconButton, PageShell, filterSelectClass, focusRing, inputClass } from '../../../../components/ui/kit';
 
 // Table surface colours, matching the kit's slate palette.
@@ -973,6 +974,15 @@ export default function Applicants({
     [tableData?.sourceOptions, t]
   );
 
+  const departmentOptions = useMemo(
+    () =>
+      (tableData?.departmentOptions ?? []).map((d) => ({
+        label: (locale === 'ar' ? d.name?.ar || d.name?.en : d.name?.en || d.name?.ar) || d.id,
+        value: d.id,
+      })),
+    [tableData?.departmentOptions, locale]
+  );
+
   const jobOptions = useMemo(() => {
     const getIdValue = (v: any) =>
       typeof v === 'string' ? v : (v?._id ?? v?.id);
@@ -1373,7 +1383,7 @@ export default function Applicants({
   // The first columns (select, ID, photo, name) stay in place while the
   // table scrolls sideways, on the page's start side (right in Arabic).
   // CSS sticky with inset-inline-start, so it follows the page direction.
-  const stickySx = (table: any, columnId: string, isHead: boolean) => {
+  const stickySx = (table: any, columnId: string, isHead: boolean): Record<string, string | number> => {
     const cols = table.getVisibleLeafColumns() as Array<{ id: string; getSize: () => number }>;
     const nameAt = cols.findIndex((c) => c.id === 'fullName');
     const last = nameAt >= 0 && nameAt <= 4 ? nameAt : cols[0]?.id === 'mrt-row-select' ? 0 : -1;
@@ -1386,7 +1396,6 @@ export default function Applicants({
       insetInlineStart: `${offset}px`,
       zIndex: isHead ? 4 : 2,
       backgroundColor: isHead ? (isDarkMode ? SURFACE.headDark : SURFACE.head) : isDarkMode ? '#0f172a' : '#ffffff',
-      ...(at === last ? { boxShadow: dir === 'rtl' ? '-6px 0 6px -6px rgba(15,23,42,0.25)' : '6px 0 6px -6px rgba(15,23,42,0.25)' } : {}),
     };
   };
 
@@ -1404,7 +1413,7 @@ export default function Applicants({
       companyId: isLaptopViewport ? 150 : 200,
       jobPositionId: isLaptopViewport ? 180 : 240,
       departmentId: isLaptopViewport ? 130 : 170,
-      expectedSalary: isLaptopViewport ? 104 : 140,
+      expectedSalary: isLaptopViewport ? 130 : 160,
       // The header ("Requirements score", star, sort arrow) on one line.
       sscore: isLaptopViewport ? 170 : 180,
       aiMatchScore: isLaptopViewport ? 150 : 160,
@@ -2692,9 +2701,9 @@ export default function Applicants({
         id: 'departmentId',
         header: t('department', 'applicants'),
         size: columnSizeConfig.departmentId,
-        enableColumnFilter: false,
         enableSorting: true,
         accessorFn: (row: any) => row.departmentId,
+        ...makeExcludableColumnProps('departmentId', departmentOptions, false, t('department', 'applicants')),
         Cell: ({ row }: { row: { original: any } }) => {
           if (isTableLoading) return renderCellSkeleton('text');
           const name = row.original.departmentName;
@@ -2717,6 +2726,16 @@ export default function Applicants({
       {
         id: 'expectedSalary',
         header: t('expectedSalary', 'applicants'),
+        Header: ({ header }: { header: any }) => (
+          <RangeFilterHeaderCell
+            header={header}
+            label={t('expectedSalary', 'applicants')}
+            title={t('expectedSalary', 'applicants')}
+            unit=""
+            isDarkMode={isDarkMode}
+            filterValue={header.column.getFilterValue()}
+          />
+        ),
         size: columnSizeConfig.expectedSalary,
         enableColumnFilter: false,
         enableSorting: true,
@@ -2741,12 +2760,21 @@ export default function Applicants({
       {
         id: 'sscore',
         header: t('requirementsScore', 'applicants'),
-        Header: () => (
-          <ScoreHeader
-            label={t('requirementsScore', 'applicants')}
-            hint={t('requirementsScoreHint', 'applicants')}
-            primary={shortlistBasis === 'requirements'}
-            primaryLabel={t('shortlistScore', 'applicants')}
+        Header: ({ header }: { header: any }) => (
+          <RangeFilterHeaderCell
+            header={header}
+            label={
+              <ScoreHeader
+                label={t('requirementsScore', 'applicants')}
+                hint={t('requirementsScoreHint', 'applicants')}
+                primary={shortlistBasis === 'requirements'}
+                primaryLabel={t('shortlistScore', 'applicants')}
+              />
+            }
+            title={t('requirementsScore', 'applicants')}
+            unit="%"
+            isDarkMode={isDarkMode}
+            filterValue={header.column.getFilterValue()}
           />
         ),
         size: columnSizeConfig.sscore,
@@ -2773,12 +2801,21 @@ export default function Applicants({
       {
         id: 'aiMatchScore',
         header: t('aiMatchScore', 'applicants'),
-        Header: () => (
-          <ScoreHeader
-            label={t('aiMatchScore', 'applicants')}
-            hint={t('aiMatchScoreHint', 'applicants')}
-            primary={shortlistBasis === 'ai'}
-            primaryLabel={t('shortlistScore', 'applicants')}
+        Header: ({ header }: { header: any }) => (
+          <RangeFilterHeaderCell
+            header={header}
+            label={
+              <ScoreHeader
+                label={t('aiMatchScore', 'applicants')}
+                hint={t('aiMatchScoreHint', 'applicants')}
+                primary={shortlistBasis === 'ai'}
+                primaryLabel={t('shortlistScore', 'applicants')}
+              />
+            }
+            title={t('aiMatchScore', 'applicants')}
+            unit="%"
+            isDarkMode={isDarkMode}
+            filterValue={header.column.getFilterValue()}
           />
         ),
         size: columnSizeConfig.aiMatchScore,
@@ -3198,6 +3235,9 @@ export default function Applicants({
       unfilteredCounts,
       isDarkMode,
       shortlistBasis,
+      departmentOptions,
+      sourceOptions,
+      locale,
     ]
   );
 

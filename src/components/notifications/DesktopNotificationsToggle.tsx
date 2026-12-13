@@ -6,7 +6,9 @@ import { Button } from '../ui/kit';
 import Swal from '../../utils/swal';
 
 // Turns desktop notifications (Web Push) on or off for this browser.
-export default function DesktopNotificationsToggle({ compact = false }: { compact?: boolean }) {
+// hideWhenOn: render nothing once notifications are on (the header dropdown only
+// prompts to turn them on; turning off lives in settings).
+export default function DesktopNotificationsToggle({ compact = false, hideWhenOn = false }: { compact?: boolean; hideWhenOn?: boolean }) {
   const { t } = useLocale();
   const [state, setState] = useState<WebPushState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -20,6 +22,7 @@ export default function DesktopNotificationsToggle({ compact = false }: { compac
   }, []);
 
   if (!state) return null;
+  if (hideWhenOn && state === 'on') return null;
 
   const toggle = async () => {
     setBusy(true);

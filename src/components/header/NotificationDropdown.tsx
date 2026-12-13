@@ -101,7 +101,7 @@ export default function NotificationDropdown() {
         </div>
 
         <div className="space-y-2 border-t border-gray-100 px-2 pt-2 dark:border-gray-800">
-          <DesktopNotificationsToggle compact />
+          <DesktopNotificationsToggle compact hideWhenOn />
           <div className="flex items-center gap-1">
             <button
               type="button"
