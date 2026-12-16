@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Sparkles,
   Users,
+  Building2,
 } from 'lucide-react';
 import {
   CommissionType,
@@ -22,6 +23,7 @@ import {
 } from '../../../hooks/queries/useJobOffers';
 import { useApplicant } from '../../../hooks/queries/useApplicants';
 import { useCompanies } from '../../../hooks/queries';
+import { useCompanyFilter } from '../../../context/CompanyFilterContext';
 import { companyCurrency } from '../../../utils/money';
 import Swal from '../../../utils/swal';
 import { useWhatsAppStatus } from '../../../hooks/queries/useCompanies';
@@ -306,14 +308,36 @@ export default function JobOfferEditor({
   applicantObjects,
 }: JobOfferEditorProps) {
   const { t, locale } = useLocale();
+
+  // ── Which company the offer is for ─────────────────────────────────────────
+  // From the Job Offers page companyId is every company the user can write
+  // offers for, in no meaningful order, so its first entry is not a choice the
+  // user made. Until an applicant decides it, use the company picked in the
+  // top bar (or in the editor's own Company picker), and only then the first.
+  const companyChoices = useMemo(
+    () => (Array.isArray(companyId) ? companyId : [companyId]).filter(Boolean),
+    [companyId]
+  );
+  const { selectedCompanyId: headerCompanyId } = useCompanyFilter();
+  const [pickedCompanyId, setPickedCompanyId] = useState<string | null>(null);
+  const offerCompanyId = (o?: JobOffer | null): string | undefined => {
+    const c = o?.companyId as unknown;
+    if (!c) return undefined;
+    return typeof c === 'object' ? (c as { _id?: string })._id : String(c);
+  };
+  const chosenCompanyId: string | undefined =
+    (pickedCompanyId && companyChoices.includes(pickedCompanyId) ? pickedCompanyId : undefined) ||
+    offerCompanyId(cloneFrom) ||
+    (headerCompanyId && companyChoices.includes(headerCompanyId) ? headerCompanyId : undefined) ||
+    companyChoices[0];
+
   // New offers start in the company's default currency (Company settings).
   const { data: currencyCompanies = [] } = useCompanies();
   const newOfferCurrency = companyCurrency(
     currencyCompanies.find(
       (c) =>
         c._id ===
-        (applicantObjects?.[0]?.jobPositionId?.companyId?._id ??
-          (Array.isArray(companyId) ? companyId[0] : companyId))
+        (applicantObjects?.[0]?.jobPositionId?.companyId?._id ?? chosenCompanyId)
     )
   );
 
@@ -352,7 +376,8 @@ export default function JobOfferEditor({
   const waCompanyId: string =
     Object.keys(groupedByCompany)[0] ||
     form.selectedApplicantObject?.jobPositionId?.companyId?._id ||
-    (Array.isArray(companyId) ? companyId[0] : companyId) ||
+    offerCompanyId(editing) ||
+    chosenCompanyId ||
     (typeof propCompany === 'string' ? propCompany : (propCompany as { _id?: string } | undefined)?._id) ||
     '';
   const { data: waStatus } = useWhatsAppStatus(waCompanyId, mode === 'offer' && Boolean(waCompanyId));
@@ -381,21 +406,13 @@ export default function JobOfferEditor({
 
   const draftOfferMutation = useDraftOfferWithAi();
 
-  // From the Job Offers page companyId is every company the user belongs to,
-  // so its first entry is just whichever company comes first, not the one
-  // the offer is for. Prefer the applicant's company, then the offer being
-  // edited or cloned, and only then fall back to the prop.
-  const offerCompanyId = (o?: JobOffer | null): string | undefined => {
-    const c = o?.companyId as unknown;
-    if (!c) return undefined;
-    return typeof c === 'object' ? (c as { _id?: string })._id : String(c);
-  };
+  // The applicant's company wins, then the offer being edited, then the
+  // company chosen above (picker, cloned offer, top bar).
   const resolvedCompanyIdForAi =
     form.selectedApplicantObject?.jobPositionId?.companyId?._id ||
     Object.keys(groupedByCompany)[0] ||
     offerCompanyId(editing) ||
-    offerCompanyId(cloneFrom) ||
-    (Array.isArray(companyId) ? companyId[0] : companyId);
+    chosenCompanyId;
 
   const applyAiDraft = (draft: DraftOfferResult) => {
     setForm((prev) => ({
@@ -540,9 +557,7 @@ export default function JobOfferEditor({
 
   // ── Company + fixed applicant shown on the sheet ───────────────────────────
   const { data: companies = [] } = useCompanies();
-  const sheetCompanyId =
-    form.selectedApplicantObject?.jobPositionId?.companyId?._id ??
-    (Array.isArray(companyId) ? companyId[0] : companyId);
+  const sheetCompanyId = resolvedCompanyIdForAi;
 
   const sheetCompanyLogo = letterLogoUrl(
     companies.find((c) => c._id === sheetCompanyId)?.logoPath
@@ -902,9 +917,7 @@ export default function JobOfferEditor({
         if (willSendEmail) await sendBulkOfferEmail();
       } else {
         const singleApplicantId = applicantId ?? form.applicantId;
-        const resolvedCompanyId =
-          form.selectedApplicantObject?.jobPositionId?.companyId._id ??
-          (Array.isArray(companyId) ? companyId[0] : companyId); // ← fallback to prop
+        const resolvedCompanyId = resolvedCompanyIdForAi;
         await createMutation.mutateAsync({
           ...base,
           companyId: resolvedCompanyId!,
@@ -1003,6 +1016,36 @@ export default function JobOfferEditor({
       </div>
     ) : null;
 
+  // A new offer with no applicant yet and more than one company to write for:
+  // let the user see and change which company it is for. Picking an
+  // applicant decides it, so the picker goes away then.
+  const companyPicker =
+    mode === 'offer' &&
+    !editing &&
+    !applicantId &&
+    !applicantObjects?.length &&
+    !form.selectedApplicantObject &&
+    companyChoices.length > 1 ? (
+      <select
+        value={chosenCompanyId ?? ''}
+        onChange={(e) => setPickedCompanyId(e.target.value)}
+        className={inputCls}
+        dir={locale === 'ar' ? 'rtl' : 'ltr'}
+      >
+        {companyChoices.map((id) => (
+          <option key={id} value={id}>
+            {bilingualName(
+              companies.find((c) => c._id === id)?.name as
+                | string
+                | { en?: string; ar?: string }
+                | undefined,
+              locale === 'ar' ? 'ar' : 'en'
+            ) || id}
+          </option>
+        ))}
+      </select>
+    ) : null;
+
   const validUntil = editing?.expiresAt ? formatLetterDate(editing.expiresAt, docLang) : '';
   const vars = letterVars(
     {
@@ -1026,6 +1069,15 @@ export default function JobOfferEditor({
           </span>
         )}
       </p>
+
+      {companyPicker && (
+        <SideCard
+          icon={<Building2 className="size-4 text-brand-500" />}
+          title={locale === 'ar' ? 'الشركة' : 'Company'}
+        >
+          {companyPicker}
+        </SideCard>
+      )}
 
       {applicantPicker && (
         <SideCard
