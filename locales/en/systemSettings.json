@@ -109,5 +109,6 @@
   "featureJobPostWriter": "AI job post writer",
   "statusExempt": "Exempt",
   "noPlan": "No plan",
-  "notLimited": "Not limited"
+  "notLimited": "Not limited",
+  "featureJdWriter": "AI job description writer"
 }

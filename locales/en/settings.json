@@ -496,5 +496,7 @@
   "subscription.creditsNotEmails": "Credits measure platform usage, not emails. Email through the shared sending service is capped at 100 a day; ask us for a paid higher allowance, or connect your own Gmail.",
   "companySettings.title": "Company settings",
   "companySettings.description": "What this company sets up once: what new jobs start with, its statuses, rejection reasons and interview questions.",
-  "companySettings.tabGeneral": "General"
+  "companySettings.tabGeneral": "General",
+  "aiFeatures.jdWriter.title": "AI Job Description Writer",
+  "aiFeatures.jdWriter.desc": "Draft a position's job description (summary, duties with time share, qualifications, competencies, KPIs) in English and Arabic, for HR to review before publishing."
 }

@@ -48,6 +48,14 @@ export function useJdPublish(companyId: string | null) {
   return useMutation({ mutationFn: (id: string) => hrService.jdPublish(companyId!, id), onSuccess: invalidate });
 }
 
+// AI draft for a JD version: content only, nothing saved or invalidated.
+export function useJdAiDraft(companyId: string | null) {
+  return useMutation({
+    mutationFn: ({ id, notes, current }: { id: string; notes?: string; current?: JdContent | null }) =>
+      hrService.jdAiDraft(companyId!, id, { notes, current }),
+  });
+}
+
 // For the offer form (Offer Management permission, no HR permission needed).
 export function useOfferPositions(companyId: string | null | undefined, enabled = true) {
   return useQuery({

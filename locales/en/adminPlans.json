@@ -77,5 +77,6 @@
   "applicantVerificationWhatsapp": "Verify applicants by WhatsApp code",
   "jobsTelegramPosting": "Post jobs to Telegram channels",
   "featureJobPostWriter": "AI job post writer",
-  "jobsSocialPosting": "Post jobs to Facebook Pages and Instagram"
+  "jobsSocialPosting": "Post jobs to Facebook Pages and Instagram",
+  "featureJdWriter": "AI job description writer"
 }

@@ -45,6 +45,7 @@ export type AiFeature =
   | 'interviewReview'
   | 'reportBuilder'
   | 'jobPostWriter'
+  | 'jdWriter'
   | 'cvParse';
 
 export interface AiFeatureToggle {
@@ -402,6 +403,7 @@ export interface PlanFeatures {
     interviewReview: PlanBooleanFeature;
     reportBuilder: PlanBooleanFeature;
     jobPostWriter: PlanBooleanFeature;
+    jdWriter: PlanBooleanFeature;
   };
 }
 

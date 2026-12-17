@@ -70,6 +70,10 @@ export const hrService = {
   jdPublish: (companyId: string, jdId: string) =>
     call<{ data: JobDescription }>(companyId, 'post', `/job-descriptions/${jdId}/publish`).then((r) => r.data),
 
+  // AI writes the draft's content (not saved: the editor shows it for review).
+  jdAiDraft: (companyId: string, jdId: string, body: { notes?: string; current?: JdContent | null }) =>
+    call<{ data: JdContent }>(companyId, 'post', `/job-descriptions/${jdId}/ai-draft`, body).then((r) => r.data),
+
   listPositions: (companyId: string) => call<{ data: Position[] }>(companyId, 'get', '/positions').then((r) => r.data),
   createPosition: (companyId: string, body: PositionInput) => call<{ data: Position }>(companyId, 'post', '/positions', body).then((r) => r.data),
   updatePosition: (companyId: string, id: string, body: PositionInput) => call<{ data: Position }>(companyId, 'patch', `/positions/${id}`, body).then((r) => r.data),

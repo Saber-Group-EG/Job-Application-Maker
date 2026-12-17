@@ -15,6 +15,7 @@ import {
 import type { Bi, JdContent, JdDuty, JobDescription } from '../../types/hr';
 import JdView from './JdView';
 import PositionFacts from './PositionFacts';
+import JdAiPanel from './JdAiPanel';
 
 type Lang = 'en' | 'ar';
 const emptyBi = (): Bi => ({ en: '', ar: '' });
@@ -178,6 +179,7 @@ function DraftEditor({ companyId, jd, facts, onDone }: {
   const err = save.error || publish.error || discard.error;
 
   const patch = (fn: (prev: JdContent) => JdContent) => { setC(fn); setDirty(true); };
+  const hasContent = Boolean(c.summary.en.trim() || c.summary.ar.trim() || c.duties.length);
   const timeTotal = c.duties.reduce((n, d) => n + (Number(d.timeShare) || 0), 0);
 
   const doSave = () => save.mutateAsync({ id: jd._id, body: c }).then(() => setDirty(false));
@@ -205,6 +207,9 @@ function DraftEditor({ companyId, jd, facts, onDone }: {
       {err && <p role="alert" className="text-sm text-rose-600">{err.message}</p>}
 
       <PositionFacts companyId={companyId} positionId={jd.positionId} facts={facts} canEdit />
+
+      <JdAiPanel companyId={companyId} jdId={jd._id} current={c} hasContent={hasContent}
+        onFill={(content) => patch(() => content)} />
 
       <BiText id="jd-summary" label={t('summary', 'jd')} hint={t('summaryHint', 'jd')} value={c.summary} rows={3}
         onChange={(v) => patch((p) => ({ ...p, summary: v }))} />

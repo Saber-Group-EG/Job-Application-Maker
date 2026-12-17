@@ -101,5 +101,13 @@
   "jobAdLinkedTo": "Recruits for the position {title}",
   "editPositionFacts": "Edit",
   "positionFactsEditHint": "Saving updates the position everywhere. This draft uses the new details when you publish it; versions already published keep theirs.",
-  "factsOnNewVersion": "To change the title, department, reports-to or grade, choose Edit as new version: they can be edited at the top of the draft."
+  "factsOnNewVersion": "To change the title, department, reports-to or grade, choose Edit as new version: they can be edited at the top of the draft.",
+  "aiFill": "Fill with AI",
+  "aiFillTitle": "Write this draft with AI",
+  "aiFillHint": "The AI writes the draft from the position's title, department, reporting line and direct reports. Nothing is saved until you review it and click Save draft. It never adds pay figures.",
+  "aiNotes": "Anything the AI should know (optional)",
+  "aiNotesPlaceholder": "For example: sells training courses to companies, mostly by phone; needs a driving licence",
+  "aiGenerate": "Write draft",
+  "aiReplaceConfirm": "Replace what is in this draft with the AI's version? Your current text is sent to the AI so it can keep what is good.",
+  "aiDone": "The AI's draft is in the editor. Review it, then save."
 }
