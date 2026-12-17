@@ -247,7 +247,7 @@ export type SendMessageRequest = {
 
 export interface Activity {
   id: string;
-  type: 'comment' | 'task' | 'status_change' | 'document' | 'application' | 'email' | 'notification' | 'message' | 'interview';
+  type: 'comment' | 'task' | 'status_change' | 'document' | 'application' | 'email' | 'notification' | 'message' | 'interview' | 'edit';
   title: string;
   description?: string;
   timestamp: string;

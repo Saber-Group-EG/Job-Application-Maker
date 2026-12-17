@@ -269,9 +269,12 @@ function PositionsTab({ companyId, data }: { companyId: string; data: OrgChart }
                 <Td><span className="font-medium">{positionLabel(p, locale)}</span></Td>
                 <Td>{depName(p.departmentId)}</Td>
                 <Td>{p.grade || '—'}</Td>
-                <Td><span dir="ltr">{p.filled}/{p.headcountBudget}</span></Td>
+                <Td><span dir="ltr">{p.filled} / {p.headcountMin ? `${p.headcountMin}–${p.headcountBudget}` : p.headcountBudget}</span></Td>
                 <Td>
-                  {p.vacancies > 0 ? <Badge tone="amber">{p.vacancies}</Badge> : p.overBudget > 0 ? <Badge tone="red">{t('overBudget', 'hr', { count: p.overBudget })}</Badge> : <Badge tone="green">{t('full', 'hr')}</Badge>}
+                  <div className="flex flex-wrap gap-1">
+                    {p.vacancies > 0 ? <Badge tone="amber">{p.vacancies}</Badge> : p.overBudget > 0 ? <Badge tone="red">{t('overBudget', 'hr', { count: p.overBudget })}</Badge> : <Badge tone="green">{t('full', 'hr')}</Badge>}
+                    {p.understaffed > 0 && <Badge tone="red">{t('understaffed', 'hr', { count: p.understaffed })}</Badge>}
+                  </div>
                 </Td>
                 <Td align="end">
                   <div className="flex justify-end gap-1">
@@ -303,6 +306,10 @@ function PositionsTab({ companyId, data }: { companyId: string; data: OrgChart }
   );
 }
 
+// Overtime rates: the form speaks percent (135), the API basis points (13500).
+const bpToPct = (bp?: number | null) => (bp == null ? '' : String(bp / 100));
+const pctToBp = (pct: string) => (pct.trim() === '' || !Number.isFinite(Number(pct)) ? null : Math.round(Number(pct) * 100));
+
 function PositionDialog({ companyId, data, position, onClose }: { companyId: string; data: OrgChart; position: Position | null; onClose: () => void }) {
   const { t, locale } = useLocale();
   const save = useSavePosition(companyId);
@@ -311,16 +318,33 @@ function PositionDialog({ companyId, data, position, onClose }: { companyId: str
     ar: position?.title.ar || '',
     departmentId: position?.departmentId || '',
     grade: position?.grade || '',
+    headcountMin: String(position?.headcountMin ?? 0),
     headcountBudget: String(position?.headcountBudget ?? 1),
     reportsToPositionId: position?.reportsToPositionId || '',
+    payMin: position?.payRange?.min == null ? '' : String(position.payRange.min),
+    payMax: position?.payRange?.max == null ? '' : String(position.payRange.max),
+    payCurrency: position?.payRange?.currency || 'EGP',
+    otWeekday: bpToPct(position?.overtime?.weekdayBp),
+    otRestDay: bpToPct(position?.overtime?.restDayBp),
+    otHoliday: bpToPct(position?.overtime?.holidayBp),
   });
+  const { hasPermission } = useAuth();
+  // Pay ranges are salary data: shown and edited only with that permission.
+  const canPay = hasPermission('Employee Sensitive Data', 'write') && (!position || position.payRange !== null);
   const [touched, setTouched] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
   const missingTitle = touched && !f.en.trim() && !f.ar.trim();
+  const min = Math.max(0, parseInt(f.headcountMin, 10) || 0);
+  const max = Math.max(0, parseInt(f.headcountBudget, 10) || 0);
+  const badHeadcount = min > max;
+  const payMin = f.payMin === '' ? null : Number(f.payMin);
+  const payMax = f.payMax === '' ? null : Number(f.payMax);
+  const badPay = payMin != null && payMax != null && payMin > payMax;
 
   const submit = () => {
     setTouched(true);
     if (!f.en.trim() && !f.ar.trim()) return;
+    if (badHeadcount || badPay) return;
     save.mutate(
       {
         id: position?._id,
@@ -328,8 +352,11 @@ function PositionDialog({ companyId, data, position, onClose }: { companyId: str
           title: { en: f.en.trim(), ar: f.ar.trim() },
           departmentId: f.departmentId || null,
           grade: f.grade.trim(),
-          headcountBudget: Math.max(0, parseInt(f.headcountBudget, 10) || 0),
+          headcountMin: min,
+          headcountBudget: max,
           reportsToPositionId: f.reportsToPositionId || null,
+          overtime: { weekdayBp: pctToBp(f.otWeekday), restDayBp: pctToBp(f.otRestDay), holidayBp: pctToBp(f.otHoliday) },
+          ...(canPay ? { payRange: { min: payMin, max: payMax, currency: f.payCurrency.trim().toUpperCase() || 'EGP' } } : {}),
         },
       },
       { onSuccess: onClose }
@@ -372,9 +399,47 @@ function PositionDialog({ companyId, data, position, onClose }: { companyId: str
         <Field label={t('grade', 'hr')} htmlFor="pos-grade" optional>
           <input id="pos-grade" className={inputClass} value={f.grade} onChange={set('grade')} />
         </Field>
+        <div className="hidden sm:block" />
+        <Field label={t('headcountMin', 'hr')} htmlFor="pos-min" hint={t('headcountMinHint', 'hr')}>
+          <input id="pos-min" type="number" min={0} dir="ltr" className={inputClass} value={f.headcountMin} onChange={set('headcountMin')} />
+        </Field>
         <Field label={t('headcountBudget', 'hr')} htmlFor="pos-budget" hint={t('headcountBudgetHint', 'hr')}>
           <input id="pos-budget" type="number" min={0} dir="ltr" className={inputClass} value={f.headcountBudget} onChange={set('headcountBudget')} />
         </Field>
+        {badHeadcount && <p role="alert" className="text-xs text-rose-600 sm:col-span-2">{t('headcountMinAboveMax', 'hr')}</p>}
+
+        {canPay && (
+          <fieldset className="grid gap-4 border-t border-slate-200 pt-4 sm:col-span-2 sm:grid-cols-3 dark:border-slate-700">
+            <legend className="sr-only">{t('payRange', 'hr')}</legend>
+            <p className="text-sm font-medium text-slate-800 sm:col-span-3 dark:text-slate-100">{t('payRange', 'hr')}</p>
+            <p className="-mt-3 text-xs text-slate-500 sm:col-span-3">{t('payRangeHint', 'hr')}</p>
+            <Field label={t('payMin', 'hr')} htmlFor="pos-pay-min" optional>
+              <input id="pos-pay-min" type="number" min={0} dir="ltr" className={inputClass} value={f.payMin} onChange={set('payMin')} />
+            </Field>
+            <Field label={t('payMax', 'hr')} htmlFor="pos-pay-max" optional>
+              <input id="pos-pay-max" type="number" min={0} dir="ltr" className={inputClass} value={f.payMax} onChange={set('payMax')} />
+            </Field>
+            <Field label={t('currency', 'hr')} htmlFor="pos-pay-cur">
+              <input id="pos-pay-cur" dir="ltr" maxLength={3} className={inputClass} value={f.payCurrency} onChange={set('payCurrency')} />
+            </Field>
+            {badPay && <p role="alert" className="text-xs text-rose-600 sm:col-span-3">{t('payMinAboveMax', 'hr')}</p>}
+          </fieldset>
+        )}
+
+        <fieldset className="grid gap-4 border-t border-slate-200 pt-4 sm:col-span-2 sm:grid-cols-3 dark:border-slate-700">
+          <legend className="sr-only">{t('overtimeRates', 'hr')}</legend>
+          <p className="text-sm font-medium text-slate-800 sm:col-span-3 dark:text-slate-100">{t('overtimeRates', 'hr')}</p>
+          <p className="-mt-3 text-xs text-slate-500 sm:col-span-3">{t('overtimeRatesHint', 'hr')}</p>
+          <Field label={t('otWeekday', 'hr')} htmlFor="pos-ot-wd" optional>
+            <input id="pos-ot-wd" type="number" min={0} step="any" dir="ltr" placeholder="135" className={inputClass} value={f.otWeekday} onChange={set('otWeekday')} />
+          </Field>
+          <Field label={t('otRestDay', 'hr')} htmlFor="pos-ot-rd" optional>
+            <input id="pos-ot-rd" type="number" min={0} step="any" dir="ltr" placeholder="200" className={inputClass} value={f.otRestDay} onChange={set('otRestDay')} />
+          </Field>
+          <Field label={t('otHoliday', 'hr')} htmlFor="pos-ot-hd" optional>
+            <input id="pos-ot-hd" type="number" min={0} step="any" dir="ltr" placeholder="300" className={inputClass} value={f.otHoliday} onChange={set('otHoliday')} />
+          </Field>
+        </fieldset>
       </div>
     </Dialog>
   );

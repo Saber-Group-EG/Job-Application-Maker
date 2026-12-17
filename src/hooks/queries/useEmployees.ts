@@ -82,6 +82,14 @@ export function useAddHistoryChange(companyId: string | null, id: string) {
   });
 }
 
+export function useDecideProbation(companyId: string | null, id: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (body: { action: 'confirm' | 'extend' | 'clear'; endDate?: string; note?: string }) => hrService.decideProbation(companyId!, id, body),
+    onSuccess: invalidate,
+  });
+}
+
 export function useConvertApplicant(companyId: string | null) {
   const invalidate = useInvalidate();
   return useMutation({

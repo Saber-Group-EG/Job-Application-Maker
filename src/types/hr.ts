@@ -43,6 +43,7 @@ export interface Employee {
   status: EmployeeStatus;
   hireDate: string;
   terminatedAt: string | null;
+  probation?: EmployeeProbation;
   emergencyContact: { name: string; relation: string; phone: string };
   nationalId: string | null;
   nationalIdMasked: boolean;
@@ -50,6 +51,8 @@ export interface Employee {
   current: HistoryRow | null;
   history?: HistoryRow[];
 }
+
+export interface EmployeeProbation { endDate: string | null; status: 'none' | 'pending' | 'confirmed'; decidedAt: string | null; note: string }
 
 export interface JobInput {
   jobTitle?: string;
@@ -76,6 +79,7 @@ export interface EmployeeInput {
   bank?: { bankName?: string; accountName?: string; account?: string | null };
   status?: 'active' | 'on_leave';
   hireDate?: string;
+  probationEndDate?: string | null;
   job?: JobInput;
 }
 
@@ -90,6 +94,7 @@ export interface ConversionPrefill {
   birthDate: string | null;
   address: string;
   hireDate: string;
+  probationEndDate?: string | null;
   hired: boolean;
   existingEmployeeId: string | null;
   job: JobInput & { salaryHidden?: boolean };
@@ -110,19 +115,31 @@ export interface Position {
   departmentId: string | null;
   title: { en: string; ar: string };
   grade: string;
+  headcountMin: number;
   headcountBudget: number;
   reportsToPositionId: string | null;
   filled: number;
   vacancies: number;
   overBudget: number;
+  understaffed: number;
+  /** null when the user can't see salaries. Monthly, major units. */
+  payRange: PayRange | null;
+  /** Basis points of the hourly rate (13500 = 135%); null = not paid. */
+  overtime: OvertimeRates;
 }
+
+export interface PayRange { min: number | null; max: number | null; currency: string }
+export interface OvertimeRates { weekdayBp: number | null; restDayBp: number | null; holidayBp: number | null }
 
 export interface PositionInput {
   title?: { en: string; ar: string };
   departmentId?: string | null;
   grade?: string;
+  headcountMin?: number;
   headcountBudget?: number;
   reportsToPositionId?: string | null;
+  payRange?: PayRange;
+  overtime?: OvertimeRates;
 }
 
 export interface OrgNode {
@@ -319,6 +336,7 @@ export interface PayrollSettingsRow {
   tax: { personalExemption: number; brackets: Array<{ upTo: number | null; rateBp: number }>; highIncomeTiers?: Array<{ above: number; startAt: number }> };
   minimumWage?: number | null;
   dailyRateDivisor: number;
+  hoursPerDay?: number;
   confirmed: boolean;
   note: string;
 }
@@ -538,6 +556,10 @@ export interface OffboardingCase {
   employee?: { fullName: string; fullNameAr: string } | null;
   kind: 'resignation' | 'termination';
   reason: string;
+  /** One of the company's leaving reasons ('' = not picked). */
+  leavingReason?: string;
+  /** Would the company hire them again? null = not decided. */
+  rehireEligible?: boolean | null;
   noticeDays: number;
   noticeDate: string;
   lastWorkingDay: string;

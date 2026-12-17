@@ -40,5 +40,9 @@
   "whatsappStatus_failed": "فشل",
   "addReason": "إضافة سبب",
   "addNoShowReason": "إضافة سبب عدم الحضور",
-  "editReasons": "تعديل الأسباب"
+  "editReasons": "تعديل الأسباب",
+  "detailsEdited": "البيانات اتعدّلت",
+  "fieldsChanged": "اتغيّر: {fields}",
+  "interviewRemoved": "مقابلة اتشالت",
+  "applicantDeleted": "المتقدم اتحذف"
 }

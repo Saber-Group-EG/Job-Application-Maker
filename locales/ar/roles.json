@@ -94,5 +94,16 @@
   "previewActionWrite": "كتابة",
   "previewActionCreate": "إنشاء",
   "previewActionUpdate": "تحديث",
-  "previewActionDelete": "حذف"
+  "previewActionDelete": "حذف",
+  "rolesFormCompanyLabel": "الشركة",
+  "rolesFormCompanyHintSuper": "سيبها \"مشتركة\" لو الدور ده لكل الشركات.",
+  "rolesFormCompanyShared": "مشترك (كل الشركات)",
+  "rolesFormCompanyPick": "اختار شركة",
+  "rolesFormCompanyRequired": "اختار الشركة اللي الدور ده ليها.",
+  "rolesAssignedOnlyLabel": "المتقدمين اللي بيقابلهم بس",
+  "rolesAssignedOnlyHint": "اللي معاه الدور ده يشوف بس المتقدمين اللي هو بيعمل معاهم المقابلة، ويشتغل على مقابلاته هو بس.",
+  "rolesAssignedOnlyBadge": "مقابلاته بس",
+  "rolesSharedRole": "دور مشترك",
+  "rolesCompanyRole": "دور خاص بالشركة",
+  "rolesSharedReadOnly": "الدور المشترك ده بيظبطه فريق المنصة. لو عايز تغيّره، اعمل دور خاص بشركتك."
 }

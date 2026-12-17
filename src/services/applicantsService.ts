@@ -138,6 +138,15 @@ function reportWhatsAppFailures(result: unknown) {
   warnWhatsAppNotSent('interview', failed.map((f) => f.message));
 }
 
+export interface ApplicantAuditEntry {
+  _id: string;
+  action: string; // update | delete | interview_delete
+  actorName: string;
+  at: string;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+}
+
 class ApplicantsService {
   public async request<T>(
     method: 'get' | 'post' | 'put' | 'delete' | 'patch',
@@ -398,6 +407,12 @@ class ApplicantsService {
     data: UpdateStatusRequest
   ): Promise<Applicant> {
     return this.request<Applicant>('put', `/applicants/${id}/status`, data);
+  }
+
+  // Who changed this applicant's details, deleted it or removed an interview
+  // (status changes are in statusHistory). Newest first.
+  async getApplicantAudit(id: string): Promise<ApplicantAuditEntry[]> {
+    return this.request<ApplicantAuditEntry[]>('get', `/applicants/${id}/audit`);
   }
 
   // How often this person didn't show up (this application + their others).
