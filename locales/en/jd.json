@@ -112,5 +112,10 @@
   "aiDone": "The AI's draft is in the editor. Review it, then save.",
   "offerPositionOptional": "Optional. Offers made for an applicant pick their job's position automatically; without a position, type the title, department and reports-to in the letter yourself.",
   "aiOfferWithJd": "This offer has a job description attached, so the AI won't write duties or requirements again. It writes only the candidate's terms: working hours, benefits and policies. Commissions are suggested only where the role usually has them.",
-  "aiOfferWithoutJd": "No job description attached: the AI writes the full offer, including responsibilities. Pick a position in the Job description card first if you want the position's JD to go with the offer instead."
+  "aiOfferWithoutJd": "No job description attached: the AI writes the full offer, including responsibilities. Pick a position in the Job description card first if you want the position's JD to go with the offer instead.",
+  "jobNewPosition": "New position",
+  "jobNewPositionHint": "Adds the position to Org structure, in this job's department, and links it to this job. You write its job description next.",
+  "jobCreatePosition": "Create and write job description",
+  "jobNewPositionNoDept": "Pick the job's department on the Job ad tab first, or the position is created without a department.",
+  "jobNoPositionsCreate": "This company has no positions yet. Create one here."
 }

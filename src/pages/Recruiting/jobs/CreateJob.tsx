@@ -646,6 +646,8 @@ export default function CreateJob() {
               departmentId={jobForm.departmentId}
               positionId={jobForm.positionId}
               onPositionChange={handlePositionChange}
+              jobTitle={{ en: jobForm.title, ar: jobForm.titleAr }}
+              openPositions={Number(jobForm.openPositions) || 1}
             />
           )}
 
