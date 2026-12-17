@@ -521,7 +521,7 @@ export default function App() {
               </Route>
 
               {/* Promos (HR self-service) */}
-              <Route element={<RoleProtectedRoute roles={['hr manager']} />}>
+              <Route element={<RoleProtectedRoute roles={['hr manager', 'hr & payroll manager']} />}>
                 <Route path={paths.myPromos.root} element={<MyPromoCodes />} />
                 <Route
                   path={paths.myPromos.commissions}
