@@ -12,7 +12,7 @@ import type {
   LeaveSetup, LeaveType, Shift, WorkLocation, BoardRow, AttendanceDay, Punch, Correction, Assignment, LeaveRequest, LeaveRequestInput, LeaveBalance, LedgerRow, TeamCalendar, Holiday,
 } from '../types/hr';
 import type { JdContent, JdDraftSource, JdStarter, JdVersionList, JobDescription } from '../types/hr';
-import type { AuditEntry, ConversionPrefill, Employee, EmployeeInput, HistoryRow, JobInput, OrgChart, Position, PositionInput } from '../types/hr';
+import type { AuditEntry, ConversionPrefill, Employee, EmployeeProbation, EmployeeInput, HistoryRow, JobInput, OrgChart, Position, PositionInput } from '../types/hr';
 
 const BASE = '/v1/hr';
 
@@ -50,6 +50,8 @@ export const hrService = {
   deleteEmployee: (companyId: string, id: string) => call<{ success: boolean }>(companyId, 'delete', `/employees/${id}`),
   addHistoryChange: (companyId: string, id: string, body: JobInput & { effectiveFrom: string; reason?: string }) =>
     call<{ data: HistoryRow }>(companyId, 'post', `/employees/${id}/history`, body).then((r) => r.data),
+  decideProbation: (companyId: string, id: string, body: { action: 'confirm' | 'extend' | 'clear'; endDate?: string; note?: string }) =>
+    call<{ data: EmployeeProbation }>(companyId, 'post', `/employees/${id}/probation`, body).then((r) => r.data),
   employeeAudit: (companyId: string, id: string) => call<{ data: AuditEntry[] }>(companyId, 'get', `/employees/${id}/audit`).then((r) => r.data),
   conversionPrefill: (companyId: string, applicantId: string) =>
     call<{ data: ConversionPrefill }>(companyId, 'get', `/employees/convert/${applicantId}`).then((r) => r.data),
@@ -217,8 +219,10 @@ export const hrService = {
   // ---- offboarding ----
   offboardings: (c: string, status?: string) => call<{ data: OffboardingCase[] }>(c, 'get', '/offboarding', undefined, status ? { status } : undefined).then((r) => r.data),
   employeeOffboarding: (c: string, employeeId: string) => call<{ data: OffboardingCase | null }>(c, 'get', `/employees/${employeeId}/offboarding`).then((r) => r.data),
-  startOffboarding: (c: string, body: { employeeId: string; kind: 'resignation' | 'termination'; reason?: string; noticeDays?: number; noticeDate?: string; lastWorkingDay: string }) =>
+  startOffboarding: (c: string, body: { employeeId: string; kind: 'resignation' | 'termination'; reason?: string; leavingReason?: string; rehireEligible?: boolean | null; noticeDays?: number; noticeDate?: string; lastWorkingDay: string }) =>
     call(c, 'post', '/offboarding', body),
+  leavingReasons: (c: string) => call<{ data: string[] }>(c, 'get', '/offboarding/reasons').then((r) => r.data),
+  saveLeavingReasons: (c: string, reasons: string[]) => call<{ data: string[] }>(c, 'put', '/offboarding/reasons', { reasons }).then((r) => r.data),
   updateOffboarding: (c: string, id: string, body: Record<string, unknown>) => call(c, 'patch', `/offboarding/${id}`, body),
   offboardingAction: (c: string, id: string, action: 'complete' | 'cancel' | 'reopen' | 'end-now', reason?: string) => call(c, 'post', `/offboarding/${id}/${action}`, reason ? { reason } : {}),
   bankFile: async (c: string, id: string): Promise<Blob> => {

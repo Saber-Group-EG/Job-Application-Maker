@@ -5,12 +5,43 @@ import { CheckCircle2, Circle, DoorOpen, Package, Plus } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
 import { AssignDialog, ReturnDialog } from './AssetBits';
-import { useEmployeeAssets, useEmployeeOffboarding, useOffboardingAction, useStartOffboarding, useUpdateOffboarding } from '../../hooks/queries/useAssetsOffboarding';
+import { useEmployeeAssets, useEmployeeOffboarding, useLeavingReasons, useOffboardingAction, useStartOffboarding, useUpdateOffboarding } from '../../hooks/queries/useAssetsOffboarding';
 import { formatDay, formatPiasters } from '../../utils/hrFormat';
 import { Badge, Button, Card, Dialog, EmptyState, ErrorState, Field, SkeletonRows, Table, Td, Th, inputClass, rowClass, selectClass, textareaClass } from '../../pages/promos/components/PromoUI';
 import type { AssetAssignment, OffboardingCase } from '../../types/hr';
 
 const todayKey = () => new Date().toISOString().slice(0, 10);
+
+// Rehire flag <-> select value.
+const rehireValue = (v?: boolean | null) => (v === true ? 'yes' : v === false ? 'no' : '');
+const rehireFrom = (v: string) => (v === 'yes' ? true : v === 'no' ? false : null);
+
+// The leaving reason and the "would rehire" flag, as two selects. A reason
+// no longer on the company's list stays selectable on the case that has it.
+function LeavingFields({ companyId, reason, rehire, onReason, onRehire, disabled, idPrefix }: {
+  companyId: string; reason: string; rehire: string; onReason: (v: string) => void; onRehire: (v: string) => void; disabled?: boolean; idPrefix: string;
+}) {
+  const { t } = useLocale();
+  const { data: reasons = [] } = useLeavingReasons(companyId);
+  const options = reason && !reasons.includes(reason) ? [reason, ...reasons] : reasons;
+  return (
+    <>
+      <Field label={t('leavingReason', 'hr')} htmlFor={`${idPrefix}-lr`} hint={t('leavingReasonHint', 'hr')} optional>
+        <select id={`${idPrefix}-lr`} className={selectClass} disabled={disabled} value={reason} onChange={(e) => onReason(e.target.value)}>
+          <option value="">—</option>
+          {options.map((r) => <option key={r} value={r}>{r}</option>)}
+        </select>
+      </Field>
+      <Field label={t('rehireEligible', 'hr')} htmlFor={`${idPrefix}-rh`} optional>
+        <select id={`${idPrefix}-rh`} className={selectClass} disabled={disabled} value={rehire} onChange={(e) => onRehire(e.target.value)}>
+          <option value="">{t('notDecided', 'hr')}</option>
+          <option value="yes">{t('yes', 'hr')}</option>
+          <option value="no">{t('no', 'hr')}</option>
+        </select>
+      </Field>
+    </>
+  );
+}
 
 export function EmployeeAssetsTab({ companyId, employeeId }: { companyId: string; employeeId: string }) {
   const { t, locale } = useLocale();
@@ -74,20 +105,21 @@ export function EmployeeOffboardingTab({ companyId, employeeId }: { companyId: s
 function StartDialog({ companyId, employeeId, onClose }: { companyId: string; employeeId: string; onClose: () => void }) {
   const { t } = useLocale();
   const start = useStartOffboarding(companyId);
-  const [f, setF] = useState({ kind: 'resignation' as 'resignation' | 'termination', reason: '', noticeDate: todayKey(), noticeDays: '30', lastWorkingDay: '' });
+  const [f, setF] = useState({ kind: 'resignation' as 'resignation' | 'termination', reason: '', leavingReason: '', rehire: '', noticeDate: todayKey(), noticeDays: '30', lastWorkingDay: '' });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
   const suggested = f.noticeDate && f.noticeDays ? new Date(new Date(f.noticeDate).getTime() + Number(f.noticeDays) * 86400000).toISOString().slice(0, 10) : '';
   const lwd = f.lastWorkingDay || suggested;
   return (
     <Dialog open onClose={onClose} title={t('startOffboarding', 'hr')} description={t('startOffboardingHint', 'hr')}
-      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={!lwd} loading={start.isPending} onClick={() => start.mutate({ employeeId, kind: f.kind, reason: f.reason.trim(), noticeDate: f.noticeDate, noticeDays: Number(f.noticeDays) || 0, lastWorkingDay: lwd }, { onSuccess: onClose })}>{t('save', 'hr')}</Button></>}>
+      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={!lwd} loading={start.isPending} onClick={() => start.mutate({ employeeId, kind: f.kind, reason: f.reason.trim(), leavingReason: f.leavingReason, rehireEligible: rehireFrom(f.rehire), noticeDate: f.noticeDate, noticeDays: Number(f.noticeDays) || 0, lastWorkingDay: lwd }, { onSuccess: onClose })}>{t('save', 'hr')}</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         {start.error && <p role="alert" className="text-sm text-rose-600 sm:col-span-2">{start.error.message}</p>}
         <Field label={t('offboardingKind', 'hr')} htmlFor="of-kind"><select id="of-kind" className={selectClass} value={f.kind} onChange={set('kind')}><option value="resignation">{t('kind_resignation', 'hr')}</option><option value="termination">{t('kind_termination', 'hr')}</option></select></Field>
         <Field label={t('noticeDate', 'hr')} htmlFor="of-nd"><input id="of-nd" type="date" className={inputClass} value={f.noticeDate} onChange={set('noticeDate')} /></Field>
         <Field label={t('noticeDays', 'hr')} htmlFor="of-days"><input id="of-days" type="number" min={0} dir="ltr" className={inputClass} value={f.noticeDays} onChange={set('noticeDays')} /></Field>
         <Field label={t('lastWorkingDay', 'hr')} htmlFor="of-lwd" hint={t('lastDayHint', 'hr')}><input id="of-lwd" type="date" className={inputClass} value={lwd} onChange={set('lastWorkingDay')} /></Field>
-        <div className="sm:col-span-2"><Field label={t('reason', 'hr')} htmlFor="of-reason" optional><textarea id="of-reason" className={textareaClass} value={f.reason} onChange={set('reason')} /></Field></div>
+        <LeavingFields companyId={companyId} idPrefix="of" reason={f.leavingReason} rehire={f.rehire} onReason={(v) => setF((s) => ({ ...s, leavingReason: v }))} onRehire={(v) => setF((s) => ({ ...s, rehire: v }))} />
+        <div className="sm:col-span-2"><Field label={t('leavingNotes', 'hr')} htmlFor="of-reason" optional><textarea id="of-reason" className={textareaClass} value={f.reason} onChange={set('reason')} /></Field></div>
       </div>
     </Dialog>
   );
@@ -138,7 +170,7 @@ function CaseView({ companyId, c, canWrite, canReopen }: { companyId: string; c:
             {t(`kind_${c.kind}`, 'hr')}
             <Badge tone={c.executedAt ? 'slate' : c.status === 'completed' ? 'green' : 'amber'}>{c.executedAt ? t('employmentEnded', 'hr') : t(`off_${c.status}`, 'hr')}</Badge>
           </div>
-          <p className="mt-1 text-sm text-slate-500">{t('lastDayOn', 'hr', { date: formatDay(c.lastWorkingDay, locale) })}{c.reason ? ` · ${c.reason}` : ''}</p>
+          <p className="mt-1 text-sm text-slate-500">{t('lastDayOn', 'hr', { date: formatDay(c.lastWorkingDay, locale) })}{c.leavingReason ? ` · ${c.leavingReason}` : ''}{c.reason ? ` · ${c.reason}` : ''}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {editable && <Button variant="primary" disabled={!!c.blockers?.length} loading={action.isPending} onClick={() => action.mutate({ id: c._id, action: 'complete' })}>{t('completeOffboarding', 'hr')}</Button>}
@@ -187,6 +219,19 @@ function CaseView({ companyId, c, canWrite, canReopen }: { companyId: string; c:
           </div>
         )}
         {c.assetOverride && <p className="border-t border-slate-200 p-4 text-xs text-amber-700 dark:border-slate-800">{t('overrideNote', 'hr', { reason: c.assetOverride.reason })}</p>}
+      </Card>
+
+      <Card className="grid gap-4 p-5 sm:grid-cols-2">
+        <h3 className="text-sm font-semibold sm:col-span-2">{t('whyLeaving', 'hr')}</h3>
+        <LeavingFields
+          companyId={companyId}
+          idPrefix="of-case"
+          disabled={!canWrite || c.status === 'cancelled' || update.isPending}
+          reason={c.leavingReason || ''}
+          rehire={rehireValue(c.rehireEligible)}
+          onReason={(v) => update.mutate({ id: c._id, body: { leavingReason: v } })}
+          onRehire={(v) => update.mutate({ id: c._id, body: { rehireEligible: rehireFrom(v) } })}
+        />
       </Card>
 
       <Card className="space-y-3 p-5">

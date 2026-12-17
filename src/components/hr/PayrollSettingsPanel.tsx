@@ -28,7 +28,7 @@ export default function PayrollSettingsPanel({ companyId }: { companyId: string 
   // Nothing is built in: with no rows yet, the first one starts empty.
   const blank: PayrollSettingsRow = {
     _id: '', effectiveFrom: `${new Date().getFullYear()}-01-01`, insurance: { employeeRateBp: 0, employerRateBp: 0, minInsurable: 0, maxInsurable: 0 },
-    tax: { personalExemption: 0, brackets: [{ upTo: null, rateBp: 0 }], highIncomeTiers: [] }, minimumWage: null, dailyRateDivisor: 30, confirmed: false, note: '',
+    tax: { personalExemption: 0, brackets: [{ upTo: null, rateBp: 0 }], highIncomeTiers: [] }, minimumWage: null, dailyRateDivisor: 30, hoursPerDay: 8, confirmed: false, note: '',
   };
   const current = setup.data.settings[0];
   return (
@@ -95,6 +95,7 @@ function SettingsDialog({ companyId, row, onClose }: { companyId: string; row: P
   const [f, setF] = useState({
     effectiveFrom: row.effectiveFrom.slice(0, 10), emp: pct(row.insurance.employeeRateBp), er: pct(row.insurance.employerRateBp),
     min: egp(row.insurance.minInsurable), max: egp(row.insurance.maxInsurable), exemption: egp(row.tax.personalExemption), divisor: String(row.dailyRateDivisor || 30),
+    hours: String(row.hoursPerDay || 8),
     minWage: egp(row.minimumWage ?? null),
   });
   const [tiers, setTiers] = useState((row.tax.highIncomeTiers || []).map((x) => ({ above: egp(x.above), startAt: String(x.startAt) })));
@@ -112,6 +113,7 @@ function SettingsDialog({ companyId, row, onClose }: { companyId: string; row: P
         },
         minimumWage: f.minWage.trim() === '' ? null : Number(f.minWage),
         dailyRateDivisor: Number(f.divisor) || 30,
+        hoursPerDay: Number(f.hours) || 8,
       },
       { onSuccess: onClose }
     );
@@ -127,6 +129,7 @@ function SettingsDialog({ companyId, row, onClose }: { companyId: string; row: P
         <Field label={t('maxInsurable', 'hr')} htmlFor="ps-max"><input id="ps-max" type="number" dir="ltr" className={inputClass} value={f.max} onChange={set('max')} /></Field>
         <Field label={t('personalExemption', 'hr')} htmlFor="ps-ex"><input id="ps-ex" type="number" dir="ltr" className={inputClass} value={f.exemption} onChange={set('exemption')} /></Field>
         <Field label={t('dailyDivisor', 'hr')} htmlFor="ps-div" hint={t('dailyDivisorHint', 'hr')}><input id="ps-div" type="number" min={1} max={31} dir="ltr" className={inputClass} value={f.divisor} onChange={set('divisor')} /></Field>
+        <Field label={t('hoursPerDay', 'hr')} htmlFor="ps-hours" hint={t('hoursPerDayHint', 'hr')}><input id="ps-hours" type="number" min={1} max={24} step="0.5" dir="ltr" className={inputClass} value={f.hours} onChange={set('hours')} /></Field>
         <Field label={t('minimumWage', 'hr')} htmlFor="ps-mw" hint={t('minimumWageHint', 'hr')}><input id="ps-mw" type="number" dir="ltr" className={inputClass} value={f.minWage} onChange={set('minWage')} /></Field>
         <fieldset className="sm:col-span-3">
           <legend className="mb-2 text-sm text-slate-600 dark:text-slate-300">{t('taxBracketsAnnual', 'hr')}</legend>

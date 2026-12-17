@@ -31,6 +31,7 @@ type FormState = {
   bankAccountName: string;
   bankAccount: string;
   hireDate: string;
+  probationEndDate: string;
   jobTitle: string;
   departmentId: string;
   positionId: string;
@@ -41,7 +42,7 @@ type FormState = {
   workLocation: string;
 };
 
-export type EmployeeFormInitial = Partial<EmployeeInput> & { hireDate?: string; job?: JobInput };
+export type EmployeeFormInitial = Partial<EmployeeInput> & { hireDate?: string; probationEndDate?: string | null; job?: JobInput };
 
 const dayOnly = (v?: string | null) => (v ? String(v).slice(0, 10) : '');
 
@@ -62,6 +63,7 @@ const toState = (i: EmployeeFormInitial = {}): FormState => ({
   bankAccountName: i.bank?.accountName || '',
   bankAccount: '',
   hireDate: dayOnly(i.hireDate) || new Date().toISOString().slice(0, 10),
+  probationEndDate: dayOnly(i.probationEndDate),
   jobTitle: i.job?.jobTitle || '',
   departmentId: i.job?.departmentId || '',
   positionId: i.job?.positionId || '',
@@ -127,6 +129,7 @@ export default function EmployeeFormDialog({
     if (canSensitive && f.bankAccount.trim()) body.bank = { ...body.bank, account: f.bankAccount.trim() };
     if (mode !== 'edit') {
       body.hireDate = f.hireDate;
+      body.probationEndDate = f.probationEndDate || null;
       const job: JobInput = {
         jobTitle: f.jobTitle.trim(),
         departmentId: f.departmentId || null,
@@ -214,6 +217,9 @@ export default function EmployeeFormDialog({
             <legend className="mb-2 text-sm font-semibold text-slate-900 dark:text-white">{t('job', 'hr')}</legend>
             <Field label={t('hireDate', 'hr')} htmlFor="emp-hire">
               <input id="emp-hire" type="date" className={inputClass} value={f.hireDate} onChange={set('hireDate')} />
+            </Field>
+            <Field label={t('probationEndDate', 'hr')} htmlFor="emp-prob" hint={t('probationEndDateHint', 'hr')} optional>
+              <input id="emp-prob" type="date" min={f.hireDate} className={inputClass} value={f.probationEndDate} onChange={set('probationEndDate')} />
             </Field>
             <Field label={t('jobTitle', 'hr')} htmlFor="emp-title" optional>
               <input id="emp-title" className={inputClass} value={f.jobTitle} onChange={set('jobTitle')} />

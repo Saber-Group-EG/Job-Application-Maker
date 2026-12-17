@@ -6,7 +6,7 @@ import { Banknote, Briefcase, DoorOpen, Link2, Gauge, ListChecks, Package, Send,
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
 import { CompanyPickerState, useCompanyFromUrl } from '../../components/common/CompanyPicker';
-import { useAddHistoryChange, useEmployee, useEmployeeAudit, useEmployees, useUpdateEmployee } from '../../hooks/queries/useEmployees';
+import { useAddHistoryChange, useDecideProbation, useEmployee, useEmployeeAudit, useEmployees, useUpdateEmployee } from '../../hooks/queries/useEmployees';
 import { useDepartments } from '../../hooks/queries/useDepartments';
 import { useInviteEmployee } from '../../hooks/queries/useSelfService';
 import { copyInviteLink } from '../../utils/copyInviteLink';
@@ -26,7 +26,7 @@ import {
   BackLink, Badge, Button, Card, Dialog, EmptyState, ErrorState, Field, PageShell, SectionTitle, SkeletonRows, TabBar,
   Table, Td, Th, inputClass, rowClass, selectClass,
 } from '../promos/components/PromoUI';
-import { EMPLOYMENT_TYPES, type Employee, type HistoryRow } from '../../types/hr';
+import { EMPLOYMENT_TYPES, type Employee, type HistoryRow, type Position } from '../../types/hr';
 
 type Tab = 'overview' | 'history' | 'pay' | 'leave' | 'attendance' | 'performance' | 'onboarding' | 'documents' | 'assets' | 'offboarding' | 'activity';
 
@@ -133,6 +133,8 @@ export default function EmployeeProfile() {
 
       {tab === 'overview' && (
         <Overview
+          companyId={companyId}
+          canWrite={canWrite}
           emp={emp}
           depName={(d) => departmentLabel(depById[d], locale)}
           posName={(p) => positionLabel(allPositions.find((x) => x._id === p), locale)}
@@ -187,11 +189,13 @@ export default function EmployeeProfile() {
   );
 }
 
-function Overview({ emp, depName, posName, managerName }: { emp: Employee; depName: (id: string) => string; posName: (id: string) => string; managerName: (id: string) => string | undefined }) {
+function Overview({ companyId, canWrite, emp, depName, posName, managerName }: { companyId: string; canWrite: boolean; emp: Employee; depName: (id: string) => string; posName: (id: string) => string; managerName: (id: string) => string | undefined }) {
   const { t, locale } = useLocale();
   const cur = emp.current;
+  const showProbation = emp.status !== 'terminated' && ((emp.probation && emp.probation.status !== 'none') || canWrite);
   return (
     <div className="grid gap-6 lg:grid-cols-2">
+      {showProbation && <ProbationCard companyId={companyId} emp={emp} canWrite={canWrite} />}
       <Card className="p-5">
         <SectionTitle icon={<Briefcase className="size-4" />}>{t('currentJob', 'hr')}</SectionTitle>
         <dl className="mt-4 grid grid-cols-2 gap-4">
@@ -289,6 +293,60 @@ function HistoryTable({ rows, depName, managerName }: { rows: HistoryRow[]; depN
     </Table>
   );
 }
+
+// Probation: when it ends, and HR's decision (confirm, or move the end day).
+function ProbationCard({ companyId, emp, canWrite }: { companyId: string; emp: Employee; canWrite: boolean }) {
+  const { t, locale } = useLocale();
+  const decide = useDecideProbation(companyId, emp._id);
+  const p = emp.probation || { endDate: null, status: 'none' as const, decidedAt: null, note: '' };
+  const [extending, setExtending] = useState(false);
+  const [endDate, setEndDate] = useState(p.endDate ? p.endDate.slice(0, 10) : '');
+  const today = todayKey();
+  const ended = p.status === 'pending' && p.endDate && p.endDate.slice(0, 10) <= today;
+  const daysLeft = p.endDate ? Math.round((Date.parse(p.endDate.slice(0, 10)) - Date.parse(today)) / 86400000) : null;
+  return (
+    <Card className="p-5 lg:col-span-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SectionTitle icon={<CalendarDays className="size-4" />}>{t('probation', 'hr')}</SectionTitle>
+        {p.status === 'pending' && (ended ? <Badge tone="red">{t('probationDecisionDue', 'hr')}</Badge> : <Badge tone="amber">{t('probationDaysLeft', 'hr', { count: daysLeft ?? 0 })}</Badge>)}
+        {p.status === 'confirmed' && <Badge tone="green">{t('probationConfirmed', 'hr')}</Badge>}
+      </div>
+      {decide.error && <p role="alert" className="mt-3 text-sm text-rose-600">{decide.error.message}</p>}
+      <div className="mt-4 flex flex-wrap items-end gap-4">
+        <dl className="grid grow grid-cols-2 gap-4 sm:grid-cols-3">
+          <Info label={t('probationEnds', 'hr')}>{p.endDate ? formatDay(p.endDate, locale) : null}</Info>
+          {p.decidedAt && <Info label={t('probationDecided', 'hr')}>{formatDay(p.decidedAt, locale)}</Info>}
+          {p.note && <Info label={t('note', 'hr')}>{p.note}</Info>}
+        </dl>
+        {canWrite && !extending && (
+          <div className="flex flex-wrap gap-2">
+            {p.status === 'pending' && (
+              <Button size="sm" variant="primary" loading={decide.isPending} onClick={() => decide.mutate({ action: 'confirm' })}>{t('probationConfirm', 'hr')}</Button>
+            )}
+            <Button size="sm" onClick={() => setExtending(true)}>{p.status === 'pending' ? t('probationExtend', 'hr') : t('probationSet', 'hr')}</Button>
+          </div>
+        )}
+        {canWrite && extending && (
+          <div className="flex flex-wrap items-end gap-2">
+            <Field label={t('probationEnds', 'hr')} htmlFor="prob-end">
+              <input id="prob-end" type="date" className={inputClass} value={endDate} min={emp.hireDate.slice(0, 10)} onChange={(e) => setEndDate(e.target.value)} />
+            </Field>
+            <Button size="sm" onClick={() => setExtending(false)}>{t('cancel', 'hr')}</Button>
+            <Button size="sm" variant="primary" disabled={!endDate} loading={decide.isPending} onClick={() => decide.mutate({ action: 'extend', endDate }, { onSuccess: () => setExtending(false) })}>{t('save', 'hr')}</Button>
+          </div>
+        )}
+      </div>
+      {p.status === 'none' && !extending && <p className="mt-3 text-sm text-slate-500">{t('probationNone', 'hr')}</p>}
+    </Card>
+  );
+}
+
+// Monthly salary outside the position's pay range (same currency): a warning, not a block.
+const outsidePayRange = (salary: number | null, currency: string, position?: Position | null) => {
+  const r = position?.payRange;
+  if (salary == null || !r || (r.min == null && r.max == null) || (r.currency || 'EGP') !== (currency || 'EGP').toUpperCase()) return null;
+  return (r.min != null && salary < r.min) || (r.max != null && salary > r.max) ? r : null;
+};
 
 function ChangeDialog({
   companyId,
@@ -395,6 +453,14 @@ function ChangeDialog({
         <Field label={t('workLocation', 'hr')} htmlFor="chg-loc">
           <input id="chg-loc" className={inputClass} value={f.workLocation} onChange={set('workLocation')} />
         </Field>
+        {canSalary && (() => {
+          const range = outsidePayRange(f.salary === '' ? null : Number(f.salary), f.currency, positions.find((p) => p._id === f.positionId));
+          return range ? (
+            <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 sm:col-span-2 dark:bg-amber-500/10 dark:text-amber-300">
+              {t('salaryOutsideRange', 'hr', { min: range.min ?? '—', max: range.max ?? '—', currency: range.currency })}
+            </p>
+          ) : null;
+        })()}
         {canSalary && (
           <Field label={t('salaryMonthly', 'hr')} htmlFor="chg-salary">
             <div className="flex gap-2">

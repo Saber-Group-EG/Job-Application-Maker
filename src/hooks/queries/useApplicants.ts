@@ -780,6 +780,17 @@ export function useNoShowHistory(id?: string, version?: string, enabled = true) 
   });
 }
 
+// Edits to an applicant's details (for the activity feed). `version`
+// refetches it after the applicant changes.
+export function useApplicantAudit(id?: string, version?: string) {
+  return useQuery({
+    queryKey: [...applicantsKeys.all, 'audit', id ?? '', version ?? ''],
+    queryFn: () => applicantsService.getApplicantAudit(id!),
+    enabled: Boolean(id),
+    staleTime: 30 * 1000,
+  });
+}
+
 // Delete applicant
 export function useDeleteApplicant() {
   const queryClient = useQueryClient();

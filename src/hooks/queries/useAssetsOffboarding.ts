@@ -8,6 +8,8 @@ export const useMyAssets = (c: string | null) => useQuery({ queryKey: k('myAsset
 export const useOffboardings = (c: string | null, status?: string) => useQuery({ queryKey: k('offboardings', c, status ?? null), queryFn: () => hrService.offboardings(c!, status), enabled: !!c, refetchOnWindowFocus: true, refetchOnMount: true });
 export const useEmployeeOffboarding = (c: string | null, e: string) => useQuery({ queryKey: k('empOff', c, e), queryFn: () => hrService.employeeOffboarding(c!, e), enabled: !!c && !!e, refetchOnWindowFocus: true, refetchOnMount: true });
 
+export const useLeavingReasons = (c: string | null) => useQuery({ queryKey: k('leavingReasons', c), queryFn: () => hrService.leavingReasons(c!), enabled: !!c });
+
 const useM = <V, R>(fn: (v: V) => Promise<R>) => {
   const qc = useQueryClient();
   // Assets and offboarding show in several places (the register, the
@@ -22,3 +24,4 @@ export const useStartOffboarding = (c: string | null) => useM((b: Parameters<typ
 export const useUpdateOffboarding = (c: string | null) => useM(({ id, body }: { id: string; body: Record<string, unknown> }) => hrService.updateOffboarding(c!, id, body));
 export const useOffboardingAction = (c: string | null) =>
   useM(({ id, action, reason }: { id: string; action: 'complete' | 'cancel' | 'reopen' | 'end-now'; reason?: string }) => hrService.offboardingAction(c!, id, action, reason));
+export const useSaveLeavingReasons = (c: string | null) => useM((reasons: string[]) => hrService.saveLeavingReasons(c!, reasons));
