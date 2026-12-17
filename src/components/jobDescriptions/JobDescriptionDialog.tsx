@@ -14,6 +14,7 @@ import {
 } from '../../pages/promos/components/PromoUI';
 import type { Bi, JdContent, JdDuty, JobDescription } from '../../types/hr';
 import JdView from './JdView';
+import PositionFacts from './PositionFacts';
 
 type Lang = 'en' | 'ar';
 const emptyBi = (): Bi => ({ en: '', ar: '' });
@@ -115,6 +116,9 @@ export default function JobDescriptionDialog({
                     ) : null)}
                   </div>
                 </div>
+                {canWrite && selected.state === 'published' && (
+                  <p className="text-xs text-slate-500">{t('factsOnNewVersion', 'jd')}</p>
+                )}
                 <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
                   <JdView jd={selected.state === 'draft' ? { ...selected, positionSnapshot: data.position } : selected} lang={lang} />
                 </div>
@@ -183,11 +187,6 @@ function DraftEditor({ companyId, jd, facts, onDone }: {
     onDone();
   };
 
-  const factRow = (label: string, v: Bi | string) => {
-    const text = typeof v === 'string' ? v : [v.en, v.ar].filter(Boolean).join(' / ');
-    return <div><span className="text-slate-500">{label}:</span> <span className="font-medium">{text || '—'}</span></div>;
-  };
-
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -205,16 +204,7 @@ function DraftEditor({ companyId, jd, facts, onDone }: {
       <p className="text-xs text-slate-500">{t('publishHint', 'jd')}</p>
       {err && <p role="alert" className="text-sm text-rose-600">{err.message}</p>}
 
-      <section className="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/40">
-        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{t('positionFacts', 'jd')}</div>
-        <div className="grid gap-1 sm:grid-cols-2">
-          {factRow(t('title', 'jd'), facts.title)}
-          {factRow(t('department', 'jd'), facts.department)}
-          {factRow(t('reportsTo', 'jd'), facts.reportsTo)}
-          {factRow(t('grade', 'jd'), facts.grade)}
-        </div>
-        <p className="mt-1 text-xs text-slate-500">{t('positionFactsHint', 'jd')}</p>
-      </section>
+      <PositionFacts companyId={companyId} positionId={jd.positionId} facts={facts} canEdit />
 
       <BiText id="jd-summary" label={t('summary', 'jd')} hint={t('summaryHint', 'jd')} value={c.summary} rows={3}
         onChange={(v) => patch((p) => ({ ...p, summary: v }))} />

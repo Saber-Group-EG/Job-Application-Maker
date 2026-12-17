@@ -24,7 +24,7 @@
   "saved": "Saved",
   "unsavedChanges": "Unsaved changes",
   "positionFacts": "From the position",
-  "positionFactsHint": "Title, department, reports-to and grade come from the position. Change them on the position.",
+  "positionFactsHint": "These come from the position and are shared with the org chart and job ads.",
   "title": "Title",
   "department": "Department",
   "reportsTo": "Reports to",
@@ -98,5 +98,8 @@
   "jobJdEdit": "Edit job description",
   "jobJdWrite": "Write job description",
   "jobJdAskHr": "Ask HR to write it in Org structure → Positions.",
-  "jobAdLinkedTo": "Recruits for the position {title}"
+  "jobAdLinkedTo": "Recruits for the position {title}",
+  "editPositionFacts": "Edit",
+  "positionFactsEditHint": "Saving updates the position everywhere. This draft uses the new details when you publish it; versions already published keep theirs.",
+  "factsOnNewVersion": "To change the title, department, reports-to or grade, choose Edit as new version: they can be edited at the top of the draft."
 }
