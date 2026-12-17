@@ -237,7 +237,7 @@ class JobContractsService {
   async getStatusCounts(params?: {
     companyId?: string[];
     search?: string;
-  }): Promise<JobContractStatusCounts> {
+  } & Record<string, unknown>): Promise<JobContractStatusCounts> {
     try {
       const response = await axios.get('/job-contracts/status-counts', {
         params: { isTemplate: false, ...params },
@@ -256,7 +256,7 @@ class JobContractsService {
     deleted?: boolean;
     PageCount?: 'all' | number;
     page?: number;
-  }): Promise<PaginatedJobContracts> {
+  } & Record<string, unknown>): Promise<PaginatedJobContracts> {
     try {
       const response = await axios.get('/job-contracts', {
         params: { deleted: false, sort: '-createdAt', ...params },

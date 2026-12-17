@@ -29,6 +29,9 @@ import { useDebounce } from '../../../hooks/useDebounce';
 import { Badge, Button, Card, EmptyState, IconButton, PageShell, Pagination, SearchInput, StatStrip, TabBar, focusRing, ErrorState } from '../../../components/ui/kit';
 import ContractsTab from '../Settings/ContractsTab';
 import { CONTRACT_STATUS_TONE, CONTRACT_TYPE_TONE, contractStatusKey, contractTypeKey } from './contractMeta';
+import { DocumentFilters, activeDocumentFilters, type DocumentFilterValues } from '../../../components/documents/DocumentFilters';
+
+const CONTRACT_TYPES = ['permanent', 'fixed-term', 'freelance', 'probation'];
 import { useLocale } from '../../../context/LocaleContext';
 import PageMeta from '../../../components/common/PageMeta';
 import { ContractDetail } from './ContractDetails';
@@ -90,6 +93,11 @@ export default function JobContractsPage() {
   const navigateToContractEditor = useOpenContractEditor();
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 500);
+  const [filters, setFilters] = useState<DocumentFilterValues>({});
+  const debouncedFilters = useDebounce(filters, 400);
+  const activeFilters = useMemo(() => activeDocumentFilters(debouncedFilters), [debouncedFilters]);
+  const filterKey = JSON.stringify(activeFilters);
+  const hasFilters = filterKey !== '{}';
 
   // No company picked: send no companyId and let the API scope the list to
   // the user's companies, so the list doesn't wait for company details.
@@ -103,6 +111,7 @@ export default function JobContractsPage() {
     page,
     ...(statusFilter !== 'all' ? { status: statusFilter } : {}),
     ...(trimmedSearch ? { search: trimmedSearch } : {}),
+    ...activeFilters,
   };
 
   // ── Data ───────────────────────────────────────────────────────────────
@@ -124,6 +133,7 @@ export default function JobContractsPage() {
   const { data: statusCounts } = useJobContractStatusCounts({
     companyId: scopeCompanyIds,
     ...(trimmedSearch ? { search: trimmedSearch } : {}),
+    ...activeFilters,
   });
 
   // ── Prefetch next page ─────────────────────────────────────────────────
@@ -138,12 +148,12 @@ export default function JobContractsPage() {
         staleTime: 2 * 60 * 1000,
       });
     }
-  }, [page, totalPages, isPlaceholderData, selectedCompanyId, statusFilter, trimmedSearch]);
+  }, [page, totalPages, isPlaceholderData, selectedCompanyId, statusFilter, trimmedSearch, filterKey]);
 
   // Reset page on filter change
   useEffect(() => {
     setPage(1);
-  }, [statusFilter, debouncedSearch, selectedCompanyId]);
+  }, [statusFilter, debouncedSearch, selectedCompanyId, filterKey]);
 
   // ── Mutations ──────────────────────────────────────────────────────────
   const deleteMutation = useDeleteJobContract();
@@ -285,8 +295,15 @@ export default function JobContractsPage() {
               ),
             }))}
           />
-          <div className="border-b border-slate-200 p-4 dark:border-slate-800">
+          <div className="space-y-3 border-b border-slate-200 p-4 dark:border-slate-800">
             <SearchInput value={search} onChange={setSearch} placeholder={t('searchPlaceholder', 'jobContracts')} className="max-w-sm" />
+            <DocumentFilters
+              kind="contracts"
+              companyIds={scopeCompanyIds}
+              value={filters}
+              onChange={setFilters}
+              typeOptions={CONTRACT_TYPES.map((v) => ({ value: v, label: t(contractTypeKey(v), 'modals') }))}
+            />
           </div>
 
           {isLoading ? (
@@ -307,9 +324,9 @@ export default function JobContractsPage() {
             <EmptyState
               icon={<FileSignature className="size-6" />}
               title={t('emptyTitle', 'jobContracts')}
-              text={search || statusFilter !== 'all' ? t('emptyDescFilter', 'jobContracts') : t('emptyDescCreate', 'jobContracts')}
+              text={search || statusFilter !== 'all' || hasFilters ? t('emptyDescFilter', 'jobContracts') : t('emptyDescCreate', 'jobContracts')}
               action={
-                canWrite && !search && statusFilter === 'all' && (
+                canWrite && !search && statusFilter === 'all' && !hasFilters && (
                   <Button variant="primary" icon={<PlusCircle className="size-4" />} onClick={openNew}>
                     {t('newContract', 'jobContracts')}
                   </Button>

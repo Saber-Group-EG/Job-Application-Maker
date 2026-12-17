@@ -43,7 +43,7 @@ export function useJobOfferTemplates(
 
 // Per-status totals for the status tabs, in one request.
 export function useJobOfferStatusCounts(
-  params?: { companyId?: string[]; search?: string },
+  params?: { companyId?: string[]; search?: string } & Record<string, unknown>,
   options?: { enabled?: boolean }
 ) {
   return useQuery({
