@@ -1201,11 +1201,14 @@ export default function JobOfferEditor({
             </button>
           ) : (
             <div className="space-y-3">
+              <p className="rounded-lg bg-indigo-50 px-2.5 py-2 text-[11px] leading-relaxed text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
+                {form.jobDescriptionId ? t('aiOfferWithJd', 'jd') : t('aiOfferWithoutJd', 'jd')}
+              </p>
               {jobPositionId ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {t('aiOfferUsingJobPosition', 'modals')}
                 </p>
-              ) : (
+              ) : form.jobDescriptionId ? null : (
                 <>
                   <div>
                     <ModalLabel required>

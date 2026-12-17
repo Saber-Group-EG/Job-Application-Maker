@@ -50,6 +50,7 @@ export default function OfferJdPicker({
         ))}
       </select>
       <p className="text-[11px] text-slate-500">{t('offerPositionHint', 'jd')}</p>
+      <p className="text-[11px] text-slate-500">{t('offerPositionOptional', 'jd')}</p>
 
       {positionId && (
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs dark:border-slate-700 dark:bg-slate-800/60">

@@ -109,5 +109,8 @@
   "aiNotesPlaceholder": "For example: sells training courses to companies, mostly by phone; needs a driving licence",
   "aiGenerate": "Write draft",
   "aiReplaceConfirm": "Replace what is in this draft with the AI's version? Your current text is sent to the AI so it can keep what is good.",
-  "aiDone": "The AI's draft is in the editor. Review it, then save."
+  "aiDone": "The AI's draft is in the editor. Review it, then save.",
+  "offerPositionOptional": "Optional. Offers made for an applicant pick their job's position automatically; without a position, type the title, department and reports-to in the letter yourself.",
+  "aiOfferWithJd": "This offer has a job description attached, so the AI won't write duties or requirements again. It writes only the candidate's terms: working hours, benefits and policies. Commissions are suggested only where the role usually has them.",
+  "aiOfferWithoutJd": "No job description attached: the AI writes the full offer, including responsibilities. Pick a position in the Job description card first if you want the position's JD to go with the offer instead."
 }
