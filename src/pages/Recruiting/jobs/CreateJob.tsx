@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { companyPassMark } from '../../../utils/money';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, Loader2 } from 'lucide-react';
+import { ArrowLeft, BookOpenText, Check, Loader2, Megaphone } from 'lucide-react';
 import Swal from '../../../utils/swal';
 import PageMeta from '../../../components/common/PageMeta';
 import LoadingSpinner from '../../../components/common/LoadingSpinner';
@@ -15,7 +15,9 @@ import { useRecommendedFields } from '../../../hooks/queries/useSystemSettings';
 import { useCreateJobPosition, useJobPositions, useUpdateJobPosition } from '../../../hooks/queries/useJobPositions';
 import { toPlainString } from '../../../utils/strings';
 import { translateText } from '../../../utils/translate';
-import { Button, PageShell, focusRing } from '../../../components/ui/kit';
+import { Button, PageShell, Segmented, focusRing } from '../../../components/ui/kit';
+import JobDescriptionTab from './create/JobDescriptionTab';
+import type { OfferPosition } from '../../../services/jobOffersService';
 import type { JobPosition } from '../../../types/jobPositions';
 import { AiGenerateCard, CompanyDepartmentCard, DuplicateJobCard } from './create/SetupCards';
 import { ApplicantFieldsCard, ApplicationWindowCard, CompensationCard, JobDetailsCard } from './create/DetailsCards';
@@ -61,6 +63,7 @@ export default function CreateJob() {
   const jobFromState = (location.state as { job?: JobPosition } | null)?.job;
   const { user } = useAuth();
   const { t } = useLocale();
+  const [pageTab, setPageTab] = useState<'ad' | 'jd'>('ad');
 
   // ─── Who is editing ────────────────────────────────────────────────────────
   const roleName = String(user?.roleId?.name || user?.role || '').toLowerCase();
@@ -293,16 +296,30 @@ export default function CreateJob() {
     if (next.customFields.length > 0) collapseAll(next.customFields);
   };
 
+  // Linking the job to an HR position. A new job with no title yet takes the
+  // position's title; the department follows the position when none is set.
+  const handlePositionChange = (position: OfferPosition | null) => {
+    setJobForm((prev) => ({
+      ...prev,
+      positionId: position?._id || '',
+      ...(position && !prev.title && !prev.titleAr
+        ? { title: position.title?.en || '', titleAr: position.title?.ar || '' }
+        : {}),
+      ...(position?.departmentId && !prev.departmentId ? { departmentId: position.departmentId } : {}),
+    }));
+  };
+
   // Changing company clears the department and allows all its statuses.
   const handleCompanyChange = (companyId: string) => {
     const company = allCompanies.find((c) => c._id === companyId);
     const statusIds = (Array.isArray(company?.settings?.statuses) ? company.settings.statuses : [])
       .map((s: CompanyStatusOption) => String(s?._id || s?.id || '').trim())
       .filter(Boolean);
-    setJobForm((prev) => ({ ...prev, companyId, departmentId: '', allowedStatuses: statusIds }));
+    setJobForm((prev) => ({ ...prev, companyId, departmentId: '', positionId: '', allowedStatuses: statusIds }));
   };
 
   const failValidation = async (message: string, info = false) => {
+    setPageTab('ad');
     setFormError(message);
     setJobStatus(t('createErrorPrefix', 'jobs', { msg: message }));
     setIsSubmitting(false);
@@ -578,38 +595,59 @@ export default function CreateJob() {
             departmentDisabled={departmentSelectDisabled}
             departmentPlaceholder={departmentPlaceholder}
           />
-          <AiGenerateCard
-            prompt={aiPrompt}
-            onPromptChange={setAiPrompt}
-            onGenerate={handleGenerateWithAI}
-            pending={generateFieldsMutation.isPending}
+          <Segmented
+            role="tablist"
+            ariaLabel={t('jobTabsLabel', 'jd')}
+            value={pageTab}
+            onChange={setPageTab}
+            options={[
+              { value: 'ad', icon: <Megaphone className="size-4" />, label: t('jobTabAd', 'jd') },
+              { value: 'jd', icon: <BookOpenText className="size-4" />, label: t('jobTabJd', 'jd') },
+            ]}
           />
-          <JobDetailsCard
-            form={jobForm}
-            setForm={setJobForm}
-            isEditMode={isEditMode}
-            onTranslateAll={translateAll}
-            translatingAll={translatingAll}
-          />
-          <CompensationCard form={jobForm} setForm={setJobForm} />
-          <InterviewKitCard form={jobForm} setForm={setJobForm} />
-          <ApplicationWindowCard form={jobForm} setForm={setJobForm} statuses={companyStatuses} />
-          <ApplicantFieldsCard form={jobForm} setForm={setJobForm} />
-          <TermsCard form={jobForm} setForm={setJobForm} />
-          <JobSpecsCard form={jobForm} setForm={setJobForm} />
-          <CustomFieldsCard
-            form={jobForm}
-            setForm={setJobForm}
-            collapsed={collapsed}
-            onToggleCollapse={toggleCollapse}
-            onAddBlank={handleAddBlankField}
-            onRemove={handleRemoveField}
-            savedFields={savedFields as LibraryField[]}
-            savedLoading={savedFieldsLoading}
-            recommendedFields={recommendedFields as LibraryField[]}
-            recommendedLoading={recommendedLoading}
-            onAddLibrary={handleAddLibrary}
-          />
+          {/* Job ad cards stay mounted (hidden) so validation can scroll to them. */}
+          <div hidden={pageTab !== 'ad'} className="space-y-6">
+            <AiGenerateCard
+              prompt={aiPrompt}
+              onPromptChange={setAiPrompt}
+              onGenerate={handleGenerateWithAI}
+              pending={generateFieldsMutation.isPending}
+            />
+            <JobDetailsCard
+              form={jobForm}
+              setForm={setJobForm}
+              isEditMode={isEditMode}
+              onTranslateAll={translateAll}
+              translatingAll={translatingAll}
+            />
+            <CompensationCard form={jobForm} setForm={setJobForm} />
+            <InterviewKitCard form={jobForm} setForm={setJobForm} />
+            <ApplicationWindowCard form={jobForm} setForm={setJobForm} statuses={companyStatuses} />
+            <ApplicantFieldsCard form={jobForm} setForm={setJobForm} />
+            <TermsCard form={jobForm} setForm={setJobForm} />
+            <JobSpecsCard form={jobForm} setForm={setJobForm} />
+            <CustomFieldsCard
+              form={jobForm}
+              setForm={setJobForm}
+              collapsed={collapsed}
+              onToggleCollapse={toggleCollapse}
+              onAddBlank={handleAddBlankField}
+              onRemove={handleRemoveField}
+              savedFields={savedFields as LibraryField[]}
+              savedLoading={savedFieldsLoading}
+              recommendedFields={recommendedFields as LibraryField[]}
+              recommendedLoading={recommendedLoading}
+              onAddLibrary={handleAddLibrary}
+            />
+          </div>
+          {pageTab === 'jd' && (
+            <JobDescriptionTab
+              companyId={jobForm.companyId}
+              departmentId={jobForm.departmentId}
+              positionId={jobForm.positionId}
+              onPositionChange={handlePositionChange}
+            />
+          )}
 
           <div className="sticky bottom-0 z-20 -mx-4 border-t border-slate-200 bg-white/90 px-4 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 sm:mx-0 sm:rounded-2xl sm:border">
             <div className="flex flex-col-reverse items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">

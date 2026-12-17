@@ -33,7 +33,9 @@ import { ApplicantSelect } from '../../form/ApplicantSelection';
 import { TemplateSelector } from './TemplateSelector';
 import OfferJdPicker from './OfferJdPicker';
 import JdView from '../../jobDescriptions/JdView';
-import { useOfferJobDescription } from '../../../hooks/queries/useJobDescriptions';
+import { useOfferJobDescription, useOfferPositions } from '../../../hooks/queries/useJobDescriptions';
+import { useJobPosition } from '../../../hooks/queries/useJobPositions';
+import { refId } from '../../../pages/Recruiting/jobs/create/jobFormUtils';
 import { PAY_PERIODS, type PayPeriod, type OfferPosition, offerJdId } from '../../../services/jobOffersService';
 import {
   useJobOfferEmail,
@@ -684,6 +686,31 @@ export default function JobOfferEditor({
       department: p && filled(p.department) ? { ...p.department } : prev.department,
       reportingTo: p && filled(p.reportsTo) ? { ...p.reportsTo } : prev.reportingTo,
     }));
+
+  // A new offer for an applicant (or from a job page) takes the position and
+  // current JD of the job they applied to, when that job is linked to one.
+  // A position the user picked by hand is never replaced.
+  const sourceJobId =
+    editing || form.isBulk
+      ? ''
+      : refId(form.selectedApplicantObject?.jobPositionId) ||
+        refId((fixedApplicant as { jobPositionId?: unknown } | undefined)?.jobPositionId) ||
+        jobPositionId ||
+        '';
+  const { data: sourceJob } = useJobPosition(sourceJobId, { enabled: !!sourceJobId });
+  const sourcePositionId = sourceJobId ? refId(sourceJob?.positionId) : '';
+  const { data: offerPositions } = useOfferPositions(sheetCompanyId, !!sourcePositionId);
+  // Once per source job: clearing the position afterwards sticks.
+  const autoPicked = useRef<{ job: string; position: string } | null>(null);
+  useEffect(() => {
+    if (!sourcePositionId || !offerPositions || autoPicked.current?.job === sourceJobId) return;
+    const handPicked = form.positionId && form.positionId !== autoPicked.current?.position;
+    const p = offerPositions.find((x) => x._id === sourcePositionId);
+    autoPicked.current = { job: sourceJobId, position: p?._id ?? '' };
+    if (handPicked || !p || form.positionId === p._id) return;
+    pickPosition(p);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sourceJobId, sourcePositionId, offerPositions]);
 
   // ── Translate All ──────────────────────────────────────────────────────────
 

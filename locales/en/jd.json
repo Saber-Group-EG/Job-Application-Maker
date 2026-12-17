@@ -84,5 +84,19 @@
   "standardName": "Standard name",
   "yourName": "Your name",
   "statusLabelsSaved": "Status names saved",
-  "save": "Save"
+  "save": "Save",
+  "jobTabAd": "Job ad",
+  "jobTabJd": "Job description",
+  "jobTabsLabel": "Job page sections",
+  "jobJdPickCompany": "Pick the company first.",
+  "jobJdNoneShort": "no job description yet",
+  "jobPositionHint": "The HR position this job recruits for. The job description belongs to the position, so every ad for it shows the same current version.",
+  "jobPositionsThisDept": "This department",
+  "jobPositionsOther": "Other departments",
+  "jobNoPositions": "This company has no positions yet. Add them in Org structure → Positions.",
+  "jobJdCurrentHint": "Current version {n}. Editing it publishes a new version; offers already sent keep theirs.",
+  "jobJdEdit": "Edit job description",
+  "jobJdWrite": "Write job description",
+  "jobJdAskHr": "Ask HR to write it in Org structure → Positions.",
+  "jobAdLinkedTo": "Recruits for the position {title}"
 }
