@@ -131,6 +131,17 @@ export interface Position {
 export interface PayRange { min: number | null; max: number | null; currency: string }
 export interface OvertimeRates { weekdayBp: number | null; restDayBp: number | null; holidayBp: number | null }
 
+// A position that existing job ads would become (Org structure → Positions → From job ads).
+export interface PositionFromJobs {
+  key: string;
+  title: { en: string; ar: string };
+  departmentId: string | null;
+  existingPositionId: string | null;
+  headcount: number;
+  jobIds: string[];
+  jobs: Array<{ _id: string; jobCode: string; isActive: boolean }>;
+}
+
 export interface PositionInput {
   title?: { en: string; ar: string };
   departmentId?: string | null;

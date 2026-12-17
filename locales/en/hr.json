@@ -828,5 +828,14 @@
   "notDecided": "Not decided",
   "yes": "Yes",
   "no": "No",
-  "add": "Add"
+  "add": "Add",
+  "fromJobsButton": "From job ads",
+  "fromJobsTitle": "Create positions from job ads",
+  "fromJobsHelp": "Job ads that are not linked to a position yet. Ads with the same title in the same department become one position; if that position already exists, the ads are linked to it. Untick any you don't want.",
+  "fromJobsCreate": "Create and link ({n})",
+  "fromJobsNone": "Every job ad is already linked to a position.",
+  "fromJobsNew": "New position",
+  "fromJobsLinkExisting": "Links to existing position",
+  "fromJobsHeadcount": "headcount {n}",
+  "fromJobsDone": "Done: {created} position(s) created, {reused} existing position(s) reused, {linked} job ad(s) linked. You can now write each position's job description."
 }

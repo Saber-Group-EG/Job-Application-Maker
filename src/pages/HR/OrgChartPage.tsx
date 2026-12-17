@@ -3,8 +3,9 @@
 // positions list (title, department, grade, headcount budget).
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Building2, ChevronDown, ChevronRight, ChevronLeft, FileText, Network, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
+import { Briefcase, Building2, ChevronDown, ChevronRight, ChevronLeft, FileText, Network, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
 import JobDescriptionDialog from '../../components/jobDescriptions/JobDescriptionDialog';
+import PositionsFromJobsDialog from '../../components/hr/PositionsFromJobsDialog';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
 import { CompanyPickerState, useCompanyFromUrl } from '../../components/common/CompanyPicker';
@@ -239,6 +240,8 @@ function PositionsTab({ companyId, data }: { companyId: string; data: OrgChart }
   const canWrite = hasPermission('Employee Management', 'write');
   const [editing, setEditing] = useState<Position | 'new' | null>(null);
   const [jdFor, setJdFor] = useState<Position | null>(null);
+  const [fromJobs, setFromJobs] = useState(false);
+  const canCreate = hasPermission('Employee Management', 'create');
   const del = useDeletePosition(companyId);
   const depName = (id: string | null) => (id ? departmentLabel(data.departments.find((d) => d._id === id), locale) : '—');
 
@@ -246,7 +249,10 @@ function PositionsTab({ companyId, data }: { companyId: string; data: OrgChart }
     <Card>
       <div className="flex items-center justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-800">
         <p className="text-sm text-slate-500">{t('positionsHelp', 'hr')}</p>
-        {canWrite && <Button size="sm" variant="primary" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>{t('addPosition', 'hr')}</Button>}
+        <div className="flex shrink-0 gap-2">
+          {canCreate && <Button size="sm" icon={<Briefcase className="size-4" />} onClick={() => setFromJobs(true)}>{t('fromJobsButton', 'hr')}</Button>}
+          {canWrite && <Button size="sm" variant="primary" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>{t('addPosition', 'hr')}</Button>}
+        </div>
       </div>
       {del.error && <p role="alert" className="px-4 pt-3 text-sm text-rose-600">{del.error.message}</p>}
       {data.positions.length === 0 ? (
@@ -301,6 +307,7 @@ function PositionsTab({ companyId, data }: { companyId: string; data: OrgChart }
           onClose={() => setJdFor(null)}
         />
       )}
+      {fromJobs && <PositionsFromJobsDialog companyId={companyId} data={data} onClose={() => setFromJobs(false)} />}
       {editing && <PositionDialog companyId={companyId} data={data} position={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
     </Card>
   );

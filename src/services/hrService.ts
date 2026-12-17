@@ -12,7 +12,7 @@ import type {
   LeaveSetup, LeaveType, Shift, WorkLocation, BoardRow, AttendanceDay, Punch, Correction, Assignment, LeaveRequest, LeaveRequestInput, LeaveBalance, LedgerRow, TeamCalendar, Holiday,
 } from '../types/hr';
 import type { JdContent, JdDraftSource, JdStarter, JdVersionList, JobDescription } from '../types/hr';
-import type { AuditEntry, ConversionPrefill, Employee, EmployeeProbation, EmployeeInput, HistoryRow, JobInput, OrgChart, Position, PositionInput } from '../types/hr';
+import type { AuditEntry, ConversionPrefill, Employee, EmployeeProbation, EmployeeInput, HistoryRow, JobInput, OrgChart, Position, PositionFromJobs, PositionInput } from '../types/hr';
 
 const BASE = '/v1/hr';
 
@@ -76,6 +76,10 @@ export const hrService = {
   jdAiDraft: (companyId: string, jdId: string, body: { notes?: string; current?: JdContent | null }) =>
     call<{ data: JdContent }>(companyId, 'post', `/job-descriptions/${jdId}/ai-draft`, body).then((r) => r.data),
 
+  positionsFromJobsPreview: (companyId: string) =>
+    call<{ data: PositionFromJobs[] }>(companyId, 'get', '/positions/from-jobs').then((r) => r.data),
+  positionsFromJobsCreate: (companyId: string, jobIds: string[]) =>
+    call<{ data: { created: number; reused: number; linked: number } }>(companyId, 'post', '/positions/from-jobs', { jobIds }).then((r) => r.data),
   listPositions: (companyId: string) => call<{ data: Position[] }>(companyId, 'get', '/positions').then((r) => r.data),
   createPosition: (companyId: string, body: PositionInput) => call<{ data: Position }>(companyId, 'post', '/positions', body).then((r) => r.data),
   updatePosition: (companyId: string, id: string, body: PositionInput) => call<{ data: Position }>(companyId, 'patch', `/positions/${id}`, body).then((r) => r.data),

@@ -36,3 +36,21 @@ export function useDeletePosition(companyId: string | null) {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: (id: string) => hrService.deletePosition(companyId!, id), onSuccess: invalidate });
 }
+
+// Job ads with no HR position yet, grouped into the positions they would become.
+export function usePositionsFromJobs(companyId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: [...orgKeys.all, 'from-jobs', companyId] as const,
+    queryFn: () => hrService.positionsFromJobsPreview(companyId!),
+    enabled: enabled && !!companyId,
+  });
+}
+
+export function useCreatePositionsFromJobs(companyId: string | null) {
+  const qc = useQueryClient();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (jobIds: string[]) => hrService.positionsFromJobsCreate(companyId!, jobIds),
+    onSuccess: () => Promise.all([invalidate(), qc.invalidateQueries({ queryKey: ['jobPositions'] }), qc.invalidateQueries({ queryKey: ['hr', 'jd'] })]),
+  });
+}
