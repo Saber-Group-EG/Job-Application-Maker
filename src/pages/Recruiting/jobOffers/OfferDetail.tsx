@@ -8,6 +8,7 @@ import { DocCard, DocTimeline, Meta } from '../../../components/documents/Docume
 import { OfferActions } from './OffersActions';
 import { OFFER_STATUSES, OFFER_STATUS_TONE, WORK_TYPE_TONE, offerStatusKey, workTypeKey } from './offerMeta';
 import { formatAmount } from '../../../utils/money';
+import { offerRecipientName } from '../../../utils/offerRecipient';
 
 export function OfferDetail({
   offer,
@@ -36,7 +37,7 @@ export function OfferDetail({
 }) {
   const { t, locale } = useLocale();
   const pick = (v?: { en?: string | null; ar?: string | null } | null) => (locale === 'ar' ? v?.ar || v?.en : v?.en || v?.ar) || '';
-  const applicantName = offer.applicantId?.fullName;
+  const applicantName = offerRecipientName(offer) || undefined;
   const applicantEmail = offer.applicantId?.email;
   const applicantId = offer.applicantId?._id;
   const companyName = pick((offer.companyId as any)?.name);

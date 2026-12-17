@@ -98,6 +98,8 @@ export interface JobOffer {
   reportingTo?: BilingualField;
   labels?: Partial<Record<string, { en?: string; ar?: string }>>;
   greeting?: BilingualField;
+  /** Who the offer is for when they are not an applicant. */
+  candidateName?: string;
   intro?: BilingualField;
   acceptance?: BilingualField;
   compensationOrder?: number;
@@ -136,6 +138,8 @@ export type CreateJobOfferPayload = {
   reportingTo?: BilingualField;
   labels?: Partial<Record<string, { en?: string; ar?: string }>>;
   greeting?: BilingualField;
+  /** Who the offer is for when they are not an applicant. */
+  candidateName?: string;
   intro?: BilingualField;
   acceptance?: BilingualField;
   compensationOrder?: number;

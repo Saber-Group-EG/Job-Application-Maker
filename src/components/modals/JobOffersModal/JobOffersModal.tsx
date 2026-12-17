@@ -30,6 +30,7 @@ import { useWhatsAppStatus } from '../../../hooks/queries/useCompanies';
 import { applicantsService } from '../../../services/applicantsService';
 import { warnWhatsAppNotSent } from '../../../utils/whatsappWarnings';
 import { ApplicantSelect } from '../../form/ApplicantSelection';
+import { nameFromGreeting } from '../../../utils/offerRecipient';
 import { TemplateSelector } from './TemplateSelector';
 import {
   useJobOfferEmail,
@@ -140,6 +141,8 @@ export type FormCommission = {
 };
 export type FormState = {
   applicantId: string | null;
+  /** Who the offer is for when they are not an applicant (typed). */
+  candidateName?: string;
   selectedApplicantObject?: {
     _id: string;
     fullName: string;
@@ -227,6 +230,8 @@ const emptyForm = (): FormState => ({
 
 const offerToForm = (offer: JobOffer): FormState => ({
   applicantId: offer.applicantId?._id || null,
+  // Older offers kept the name only in a hand-typed greeting.
+  candidateName: offer.applicantId ? '' : offer.candidateName || nameFromGreeting(offer.greeting),
   position: {
     en: offer.position?.en ?? '',
     ar: offer.position?.ar ?? '',
@@ -471,6 +476,7 @@ export default function JobOfferEditor({
     setForm((prev) => ({
       ...offerToForm(template),
       applicantId: prev.applicantId,
+      candidateName: prev.candidateName,
       applicantIds: prev.applicantIds,
       selectedApplicantObject: prev.selectedApplicantObject,
       isBulk: prev.isBulk,
@@ -491,6 +497,7 @@ export default function JobOfferEditor({
       initial = {
         ...offerToForm(cloneFrom),
         applicantId: null,
+        candidateName: '',
         applicantIds: [],
         isBulk: bulk,
         sendAsEmail: false,
@@ -878,7 +885,10 @@ export default function JobOfferEditor({
 
     try {
       if (editing) {
-        await updateMutation.mutateAsync({ id: editing._id, payload: base });
+        await updateMutation.mutateAsync({
+          id: editing._id,
+          payload: editing.applicantId ? base : { ...base, candidateName: (form.candidateName || '').trim() },
+        });
         const editedApplicant = (editing as { applicantId?: string | { _id?: string } | null }).applicantId;
         savedApplicantIds = [typeof editedApplicant === 'string' ? editedApplicant : editedApplicant?._id || ''];
         if (willSendEmail) await sendSingleOfferEmail();
@@ -923,7 +933,9 @@ export default function JobOfferEditor({
           companyId: resolvedCompanyId!,
           ...(mode === 'offer' && singleApplicantId
             ? { applicantId: singleApplicantId }
-            : {}),
+            : mode === 'offer' && (form.candidateName || '').trim()
+              ? { candidateName: (form.candidateName || '').trim() }
+              : {}),
         });
         savedApplicantIds = singleApplicantId ? [singleApplicantId] : [];
         if (willSendEmail) await sendSingleOfferEmail();
@@ -997,22 +1009,44 @@ export default function JobOfferEditor({
         : applicantId
           ? fixedApplicant?.fullName
           : form.selectedApplicantObject?.fullName) ||
+    (form.isBulk ? '' : (form.candidateName || '').trim()) ||
     letterText('candidatePlaceholder', docLang);
 
   // Picking the applicant happens in the side panel; the letter itself only
   // names them in the greeting.
+  // Or, for someone who is not an applicant, their name is typed here.
+  const isAr = locale === 'ar';
   const applicantPicker =
-    mode === 'offer' && !editing && !form.isBulk && !applicantId ? (
-      <div dir={locale === 'ar' ? 'rtl' : 'ltr'} style={{ fontSize: '10pt' }}>
-        <ApplicantSelect
-          value={form.applicantId}
-          onChange={(id, applicant) => {
-            set('applicantId', id);
-            set('selectedApplicantObject', applicant ?? null);
-          }}
-          onPrefill={handlePrefillFromApplicant}
-          inputCls={inputCls}
-        />
+    mode === 'offer' && !form.isBulk && !applicantId && !(editing && editing.applicantId) ? (
+      <div dir={isAr ? 'rtl' : 'ltr'} style={{ fontSize: '10pt' }} className="space-y-3">
+        {!editing && (
+          <ApplicantSelect
+            value={form.applicantId}
+            onChange={(id, applicant) => {
+              set('applicantId', id);
+              set('selectedApplicantObject', applicant ?? null);
+            }}
+            onPrefill={handlePrefillFromApplicant}
+            inputCls={inputCls}
+          />
+        )}
+        {!form.applicantId && (
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+              {editing
+                ? isAr ? 'اسم المرشح' : 'Candidate name'
+                : isAr ? 'ليس متقدمًا؟ اكتب اسم المرشح' : 'Not an applicant? Type the candidate name'}
+            </span>
+            <input
+              type="text"
+              value={form.candidateName ?? ''}
+              maxLength={120}
+              onChange={(e) => set('candidateName', e.target.value)}
+              placeholder={letterText('candidatePlaceholder', isAr ? 'ar' : 'en')}
+              className={inputCls}
+            />
+          </label>
+        )}
       </div>
     ) : null;
 
