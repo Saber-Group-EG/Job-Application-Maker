@@ -6,7 +6,9 @@ import { useLocale } from '../../../context/LocaleContext';
 import { BackLink, Badge, Button, Card, CardToolbar, IconButton, PageShell, SectionTitle, focusRing, selectClass } from '../../../components/ui/kit';
 import { DocCard, DocTimeline, Meta } from '../../../components/documents/DocumentUi';
 import { OfferActions } from './OffersActions';
-import { OFFER_STATUSES, OFFER_STATUS_TONE, WORK_TYPE_TONE, offerStatusKey, workTypeKey } from './offerMeta';
+import { OFFER_STATUSES, OFFER_STATUS_TONE, WORK_TYPE_TONE, workTypeKey } from './offerMeta';
+import { useOfferStatusName } from '../../../hooks/useOfferStatusName';
+import { offerJdId, type OfferJdRef } from '../../../services/jobOffersService';
 import { formatAmount } from '../../../utils/money';
 
 export function OfferDetail({
@@ -35,6 +37,9 @@ export function OfferDetail({
   canCreateContract: boolean;
 }) {
   const { t, locale } = useLocale();
+  const statusName = useOfferStatusName();
+  const offerCompanyId = (offer.companyId as { _id?: string } | null)?._id ?? null;
+  const jdRef = typeof offer.jobDescriptionId === 'object' ? (offer.jobDescriptionId as OfferJdRef | null) : null;
   const pick = (v?: { en?: string | null; ar?: string | null } | null) => (locale === 'ar' ? v?.ar || v?.en : v?.en || v?.ar) || '';
   const applicantName = offer.applicantId?.fullName;
   const applicantEmail = offer.applicantId?.email;
@@ -93,7 +98,7 @@ export function OfferDetail({
               </SectionTitle>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={WORK_TYPE_TONE[offer.workType] ?? 'slate'}>{t(workTypeKey(offer.workType), 'modals')}</Badge>
-                <Badge tone={OFFER_STATUS_TONE[offer.status]}>{t(offerStatusKey(offer.status), 'jobOffers')}</Badge>
+                <Badge tone={OFFER_STATUS_TONE[offer.status]}>{statusName(offer.status, offerCompanyId)}</Badge>
               </div>
             </CardToolbar>
             <dl className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -105,6 +110,15 @@ export function OfferDetail({
               {offer.salary.basic != null && (
                 <Meta label={t('salary', 'jobOffers')}>
                   <span className="tabular-nums">{formatAmount(offer.salary.basic, offer.salary.currency, locale)}</span>
+                </Meta>
+              )}
+              {offer.startDate && (
+                <Meta label={t('startDate', 'jd')}>{new Date(offer.startDate).toLocaleDateString(locale, dateFmt)}</Meta>
+              )}
+              {offerJdId(offer) && (
+                <Meta label={t('jobDescription', 'jd')}>
+                  {jdRef ? t('versionN', 'jd', { n: jdRef.version }) : '—'}
+                  {offer.sentSnapshotHash && <span className="ms-1.5"><Badge tone="blue">{t('sentCopyBadge', 'jd')}</Badge></span>}
                 </Meta>
               )}
               {offer.department && pick(offer.department) && (
@@ -198,7 +212,7 @@ export function OfferDetail({
             >
               {OFFER_STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {t(offerStatusKey(s), 'jobOffers')}
+                  {statusName(s, offerCompanyId)}
                 </option>
               ))}
             </select>

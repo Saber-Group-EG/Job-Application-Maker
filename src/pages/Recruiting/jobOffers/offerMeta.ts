@@ -22,3 +22,16 @@ export const offerStatusKey = (status: string) => `status${status.charAt(0).toUp
 
 export const workTypeKey = (workType?: string) =>
   workType === 'full-time' ? 'fullTime' : workType === 'part-time' ? 'partTime' : workType || '';
+
+// The company's own name for an offer status (Company settings), else the
+// standard translation. Only the shown name changes: the status is the same.
+export const offerStatusName = (
+  status: OfferStatus,
+  locale: string,
+  t: (key: string, ns?: string) => string,
+  labels?: Partial<Record<string, { en?: string; ar?: string }>> | null
+) => {
+  const own = labels?.[status];
+  const name = (locale === 'ar' ? own?.ar || own?.en : own?.en || own?.ar)?.trim();
+  return name || t(offerStatusKey(status), 'jobOffers');
+};

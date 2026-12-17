@@ -3,7 +3,8 @@
 // positions list (title, department, grade, headcount budget).
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Building2, ChevronDown, ChevronRight, ChevronLeft, Network, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
+import { Building2, ChevronDown, ChevronRight, ChevronLeft, FileText, Network, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
+import JobDescriptionDialog from '../../components/jobDescriptions/JobDescriptionDialog';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
 import { CompanyPickerState, useCompanyFromUrl } from '../../components/common/CompanyPicker';
@@ -237,6 +238,7 @@ function PositionsTab({ companyId, data }: { companyId: string; data: OrgChart }
   const { hasPermission } = useAuth();
   const canWrite = hasPermission('Employee Management', 'write');
   const [editing, setEditing] = useState<Position | 'new' | null>(null);
+  const [jdFor, setJdFor] = useState<Position | null>(null);
   const del = useDeletePosition(companyId);
   const depName = (id: string | null) => (id ? departmentLabel(data.departments.find((d) => d._id === id), locale) : '—');
 
@@ -258,7 +260,7 @@ function PositionsTab({ companyId, data }: { companyId: string; data: OrgChart }
               <Th>{t('grade', 'hr')}</Th>
               <Th>{t('headcount', 'hr')}</Th>
               <Th>{t('vacancies', 'hr')}</Th>
-              {canWrite && <Th align="end"><span className="sr-only">{t('actions', 'hr')}</span></Th>}
+              <Th align="end"><span className="sr-only">{t('actions', 'hr')}</span></Th>
             </tr>
           </thead>
           <tbody>
@@ -271,18 +273,30 @@ function PositionsTab({ companyId, data }: { companyId: string; data: OrgChart }
                 <Td>
                   {p.vacancies > 0 ? <Badge tone="amber">{p.vacancies}</Badge> : p.overBudget > 0 ? <Badge tone="red">{t('overBudget', 'hr', { count: p.overBudget })}</Badge> : <Badge tone="green">{t('full', 'hr')}</Badge>}
                 </Td>
-                {canWrite && (
-                  <Td align="end">
-                    <div className="flex justify-end gap-1">
-                      <IconButton label={t('edit', 'hr')} onClick={() => setEditing(p)}><Pencil className="size-4" /></IconButton>
-                      <IconButton label={t('delete', 'hr')} tone="danger" onClick={() => del.mutate(p._id)}><Trash2 className="size-4" /></IconButton>
-                    </div>
-                  </Td>
-                )}
+                <Td align="end">
+                  <div className="flex justify-end gap-1">
+                    <Button size="sm" variant="ghost" icon={<FileText className="size-4" />} onClick={() => setJdFor(p)}>{t('jobDescription', 'jd')}</Button>
+                    {canWrite && (
+                      <>
+                        <IconButton label={t('edit', 'hr')} onClick={() => setEditing(p)}><Pencil className="size-4" /></IconButton>
+                        <IconButton label={t('delete', 'hr')} tone="danger" onClick={() => del.mutate(p._id)}><Trash2 className="size-4" /></IconButton>
+                      </>
+                    )}
+                  </div>
+                </Td>
               </tr>
             ))}
           </tbody>
         </Table>
+      )}
+      {jdFor && (
+        <JobDescriptionDialog
+          companyId={companyId}
+          positionId={jdFor._id}
+          positionTitle={positionLabel(jdFor, locale)}
+          canWrite={canWrite}
+          onClose={() => setJdFor(null)}
+        />
       )}
       {editing && <PositionDialog companyId={companyId} data={data} position={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
     </Card>

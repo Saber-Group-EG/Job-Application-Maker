@@ -1,5 +1,7 @@
 // jobOfferPdfGenerator.ts
-import { JobOffer } from '../services/jobOffersService';
+import { JobOffer, jobOffersService, offerJdId } from '../services/jobOffersService';
+import type { JobDescription } from '../types/hr';
+import { jdAnnexPdfHtml } from './jobDescriptionDoc';
 import { downloadLetterPdf } from './letterPdf';
 import { workTypeLabel } from './documentLabels';
 import {
@@ -21,6 +23,8 @@ interface JobOfferPDFOptions {
   offer: JobOffer;
   lang?: 'ar' | 'en';
   companyName?: string;
+  /** The JD version that goes with the offer, printed as an annex. */
+  jobDescription?: JobDescription | null;
 }
 
 const escapeHtml = (text: any) => {
@@ -41,7 +45,7 @@ const renderText = (text: string | { en?: string; ar?: string } | null | undefin
   return text.en || text.ar || '—';
 };
 
-export const generateJobOfferPDF = async ({ offer, lang = 'en', companyName = '' }: JobOfferPDFOptions): Promise<string> => {
+export const generateJobOfferPDF = async ({ offer, lang = 'en', companyName = '', jobDescription = null }: JobOfferPDFOptions): Promise<string> => {
   const isRTL = lang === 'ar';
   // Headings and labels as retyped on the document, or the standard wording.
   const L = (key: LetterKey) => letterLabel(offer.labels, key, lang);
@@ -98,7 +102,10 @@ export const generateJobOfferPDF = async ({ offer, lang = 'en', companyName = ''
     has(reportingTo) ? row(L('reportingTo'), reportingTo) : '',
     has(workType) ? row(L('employmentType'), workType) : '',
     has(workHours) ? row(L('workingHours'), workHours) : '',
+    offer.startDate ? row(L('startDate'), formatLetterDate(offer.startDate, lang)) : '',
+    offer.probationMonths ? row(L('probation'), `${offer.probationMonths.toLocaleString(isRTL ? 'ar-EG' : 'en-US')} ${L('months')}`) : '',
   ].join('');
+  const perPeriod = offer.salary.period ? ` ${L(`per_${offer.salary.period}` as LetterKey)}` : '';
 
   const commissionLines = offer.commissions.map((c) => {
     const label = renderText(c.label, lang);
@@ -111,7 +118,7 @@ export const generateJobOfferPDF = async ({ offer, lang = 'en', companyName = ''
   });
   const compensationHTML =
     (offer.salary.basic != null
-      ? row(L('basicSalary'), formatLetterMoney(offer.salary.basic, offer.salary.currency, lang))
+      ? row(L('basicSalary'), formatLetterMoney(offer.salary.basic, offer.salary.currency, lang) + perPeriod)
       : '') +
     (commissionLines.length
       ? `<div style="padding: 2px 0; color: ${muted};">${escapeHtml(L('commission'))}:</div>${bullets(commissionLines)}`
@@ -186,6 +193,7 @@ export const generateJobOfferPDF = async ({ offer, lang = 'en', companyName = ''
                 <div style="color: ${muted}; font-size: 9pt;">${escapeHtml(L('date'))} ____________</div>
             </div>
         </div>
+        ${jobDescription ? jdAnnexPdfHtml(jobDescription, lang, offer.labels, { accent, muted }) : ''}
     </div>
 </body>
 </html>`;
@@ -196,8 +204,30 @@ export const generateJobOfferPDF = async ({ offer, lang = 'en', companyName = ''
 export const downloadJobOfferPDF = (htmlContent: string, filename: string): Promise<void> =>
   downloadLetterPdf(htmlContent, filename);
 
+/**
+ * The offer as it should print: a sent offer with a frozen copy prints that
+ * copy (its terms and the JD version it went out with, whatever changed
+ * since); otherwise the offer and the JD version it points at.
+ */
+export const resolveOfferForPrint = async (offer: JobOffer): Promise<{ offer: JobOffer; jobDescription: JobDescription | null }> => {
+  if (offer.sentSnapshotHash) {
+    try {
+      const copy = await jobOffersService.getSentCopy(offer._id);
+      return {
+        offer: { ...offer, ...(copy.snapshot.offer as Partial<JobOffer>), companyId: offer.companyId, applicantId: offer.applicantId },
+        jobDescription: copy.snapshot.jobDescription,
+      };
+    } catch {
+      /* fall back to the live record */
+    }
+  }
+  const jdId = offerJdId(offer);
+  return { offer, jobDescription: jdId ? await jobOffersService.getOfferJobDescription(jdId).catch(() => null) : null };
+};
+
 export const downloadJobOfferAsPdf = async (offer: JobOffer, lang: 'ar' | 'en' = 'en', companyName?: string): Promise<void> => {
-  const htmlContent = await generateJobOfferPDF({ offer, lang, companyName });
+  const printable = await resolveOfferForPrint(offer);
+  const htmlContent = await generateJobOfferPDF({ offer: printable.offer, jobDescription: printable.jobDescription, lang, companyName });
   const safeName = renderText(offer.position, lang).replace(/[^a-z0-9]/gi, '_').toLowerCase();
   const filename = `job_offer_${safeName}.pdf`;
   await downloadJobOfferPDF(htmlContent, filename);

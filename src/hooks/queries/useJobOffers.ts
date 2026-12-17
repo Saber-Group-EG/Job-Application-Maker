@@ -174,6 +174,7 @@ export function useDraftOfferWithAi() {
       jobPositionId?: string;
       jobTitle?: string;
       jobDescription?: string;
+      hasJobDescription?: boolean;
       prompt?: string;
     }) => jobOffersService.draftOffer(payload),
     onError: (err: ApiError) =>

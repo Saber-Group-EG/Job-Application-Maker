@@ -578,3 +578,53 @@ export interface LiabilityAnalytics extends AnalyticsBase {
   amountsHidden: boolean;
   rows: Array<{ departmentId: string | null; employees: number; days: number; amount: number | null }>;
 }
+
+// ─── Job descriptions (numbered versions of a position's JD) ─────────────────
+export type Bi = { en: string; ar: string };
+export type JdState = 'draft' | 'published' | 'superseded';
+export interface JdDuty extends Bi {
+  timeShare: number | null;
+  essential: boolean;
+}
+export interface JdContent {
+  summary: Bi;
+  duties: JdDuty[];
+  qualifications: { education: Bi[]; experience: Bi[]; skills: Bi[]; certifications: Bi[] };
+  competencies: Bi[];
+  supervisory: Bi;
+  workingConditions: Bi;
+  kpis: Bi[];
+}
+export interface JdPositionFacts {
+  title: Bi;
+  department: Bi;
+  reportsTo: Bi;
+  grade: string;
+}
+export interface JobDescription extends JdContent {
+  _id: string;
+  companyId: string;
+  positionId: string;
+  version: number;
+  state: JdState;
+  positionSnapshot: JdPositionFacts;
+  starterKey: string | null;
+  basedOnVersion: number | null;
+  publishedAt: string | null;
+  publishedBy: string | null;
+  supersededAt: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  usedByOffers?: number;
+}
+export interface JdStarter {
+  key: string;
+  category: string;
+  title: Bi;
+  summary: Bi;
+}
+export interface JdVersionList {
+  position: JdPositionFacts & { _id: string };
+  versions: JobDescription[];
+}
+export type JdDraftSource = { from: 'blank' } | { from: 'starter'; starterKey: string } | { from: 'version'; versionId: string };

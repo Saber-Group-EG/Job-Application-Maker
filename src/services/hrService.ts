@@ -11,6 +11,7 @@ import type {
   PayrollSettingsRow, SalaryComponent, PayrollRun, PayslipRow, Payslip, PayrollAdjustment, CompensationRow,
   LeaveSetup, LeaveType, Shift, WorkLocation, BoardRow, AttendanceDay, Punch, Correction, Assignment, LeaveRequest, LeaveRequestInput, LeaveBalance, LedgerRow, TeamCalendar, Holiday,
 } from '../types/hr';
+import type { JdContent, JdDraftSource, JdStarter, JdVersionList, JobDescription } from '../types/hr';
 import type { AuditEntry, ConversionPrefill, Employee, EmployeeInput, HistoryRow, JobInput, OrgChart, Position, PositionInput } from '../types/hr';
 
 const BASE = '/v1/hr';
@@ -56,6 +57,18 @@ export const hrService = {
     call<{ created: boolean; data: { _id: string } }>(companyId, 'post', '/employees/convert', body),
   employeeByApplicant: (companyId: string, applicantId: string) =>
     call<{ data: { _id: string; fullName: string; status: string } | null }>(companyId, 'get', `/employees/by-applicant/${applicantId}`).then((r) => r.data),
+
+  // Job descriptions: numbered versions per position (published ones never change).
+  jdStarters: (companyId: string) => call<{ data: JdStarter[] }>(companyId, 'get', '/job-description-starters').then((r) => r.data),
+  jdVersions: (companyId: string, positionId: string) =>
+    call<{ data: JdVersionList }>(companyId, 'get', `/positions/${positionId}/job-descriptions`).then((r) => r.data),
+  jdCreateDraft: (companyId: string, positionId: string, body: JdDraftSource) =>
+    call<{ data: JobDescription }>(companyId, 'post', `/positions/${positionId}/job-descriptions`, body).then((r) => r.data),
+  jdUpdateDraft: (companyId: string, jdId: string, body: Partial<JdContent>) =>
+    call<{ data: JobDescription }>(companyId, 'patch', `/job-descriptions/${jdId}`, body).then((r) => r.data),
+  jdDiscardDraft: (companyId: string, jdId: string) => call<{ success: boolean }>(companyId, 'delete', `/job-descriptions/${jdId}`),
+  jdPublish: (companyId: string, jdId: string) =>
+    call<{ data: JobDescription }>(companyId, 'post', `/job-descriptions/${jdId}/publish`).then((r) => r.data),
 
   listPositions: (companyId: string) => call<{ data: Position[] }>(companyId, 'get', '/positions').then((r) => r.data),
   createPosition: (companyId: string, body: PositionInput) => call<{ data: Position }>(companyId, 'post', '/positions', body).then((r) => r.data),

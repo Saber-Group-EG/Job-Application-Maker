@@ -64,6 +64,8 @@ import enAdminPlans from '../../locales/en/adminPlans.json';
 import arAdminPlans from '../../locales/ar/adminPlans.json';
 import enNotifications from '../../locales/en/notifications.json';
 import arNotifications from '../../locales/ar/notifications.json';
+import enJd from '../../locales/en/jd.json';
+import arJd from '../../locales/ar/jd.json';
 
 type Locale = 'en' | 'ar';
 
@@ -75,8 +77,8 @@ interface LocaleContextType {
 }
 
 const translations: Record<Locale, Record<string, Record<string, string>>> = {
-  en: { sidebar: enSidebar, common: enCommon, home: enHome, reports: enReports, interview: enInterview, rejection: enRejection, applicants: enApplicants, companies: enCompanies, settings: enSettings, jobs: enJobs, jobContracts: enJobContracts, jobOffers: enJobOffers, mailPreview: enMailPreview, savedFields: enSavedFields, roles: enRoles, systemSettings: enSystemSettings, users: enUsers, modals: enModals, completedInterview: enCompletedInterview, activity: enActivity, jobSpec: enJobSpec, history: enHistory, blueCaller: enBlueCaller, applicantDetails: enApplicantDetails, personalInfo: enPersonalInfo, landing: enLanding, inquiries: enInquiries, promos: enPromos, adminPlans: enAdminPlans, notifications: enNotifications, hr: enHr },
-  ar: { sidebar: arSidebar, common: arCommon, home: arHome, reports: arReports, interview: arInterview, rejection: arRejection, applicants: arApplicants, companies: arCompanies, settings: arSettings, jobs: arJobs, jobContracts: arJobContracts, jobOffers: arJobOffers, mailPreview: arMailPreview, savedFields: arSavedFields, roles: arRoles, systemSettings: arSystemSettings, users: arUsers, modals: arModals, completedInterview: arCompletedInterview, activity: arActivity, jobSpec: arJobSpec, history: arHistory, blueCaller: arBlueCaller, applicantDetails: arApplicantDetails, personalInfo: arPersonalInfo, landing: arLanding, inquiries: arInquiries, promos: arPromos, adminPlans: arAdminPlans, notifications: arNotifications, hr: arHr },
+  en: { sidebar: enSidebar, common: enCommon, home: enHome, reports: enReports, interview: enInterview, rejection: enRejection, applicants: enApplicants, companies: enCompanies, settings: enSettings, jobs: enJobs, jobContracts: enJobContracts, jobOffers: enJobOffers, mailPreview: enMailPreview, savedFields: enSavedFields, roles: enRoles, systemSettings: enSystemSettings, users: enUsers, modals: enModals, completedInterview: enCompletedInterview, activity: enActivity, jobSpec: enJobSpec, history: enHistory, blueCaller: enBlueCaller, applicantDetails: enApplicantDetails, personalInfo: enPersonalInfo, landing: enLanding, inquiries: enInquiries, promos: enPromos, adminPlans: enAdminPlans, notifications: enNotifications, hr: enHr, jd: enJd },
+  ar: { sidebar: arSidebar, common: arCommon, home: arHome, reports: arReports, interview: arInterview, rejection: arRejection, applicants: arApplicants, companies: arCompanies, settings: arSettings, jobs: arJobs, jobContracts: arJobContracts, jobOffers: arJobOffers, mailPreview: arMailPreview, savedFields: arSavedFields, roles: arRoles, systemSettings: arSystemSettings, users: arUsers, modals: arModals, completedInterview: arCompletedInterview, activity: arActivity, jobSpec: arJobSpec, history: arHistory, blueCaller: arBlueCaller, applicantDetails: arApplicantDetails, personalInfo: arPersonalInfo, landing: arLanding, inquiries: arInquiries, promos: arPromos, adminPlans: arAdminPlans, notifications: arNotifications, hr: arHr, jd: arJd },
 };
 
 const LocaleContext = createContext<LocaleContextType | undefined>(undefined);

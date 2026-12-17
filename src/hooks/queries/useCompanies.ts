@@ -1168,6 +1168,27 @@ export function useUpdateOfferSectionTemplates() {
   });
 }
 
+export function useUpdateOfferStatusLabels() {
+  const queryClient = useQueryClient();
+  const { t } = useLocale();
+
+  return useMutation({
+    mutationFn: ({
+      settingsId,
+      labels,
+    }: {
+      settingsId: string;
+      labels: Record<string, { en: string; ar: string }>;
+    }) => companiesService.updateOfferStatusLabels(settingsId, labels),
+    onSuccess: (_, { settingsId }) => {
+      queryClient.invalidateQueries({ queryKey: companiesKeys.settings(settingsId) });
+      queryClient.invalidateQueries({ queryKey: companiesKeys.lists() });
+      showSuccessToast(t('statusLabelsSaved', 'jd'), t);
+    },
+    onError: (error: ApiError) => showErrorToast(error.message, t('error', 'common'), t),
+  });
+}
+
 export function useUpdateContractSectionTemplates() {
   const queryClient = useQueryClient();
   const { t } = useLocale();

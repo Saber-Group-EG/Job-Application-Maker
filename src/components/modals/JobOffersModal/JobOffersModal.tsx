@@ -31,6 +31,10 @@ import { applicantsService } from '../../../services/applicantsService';
 import { warnWhatsAppNotSent } from '../../../utils/whatsappWarnings';
 import { ApplicantSelect } from '../../form/ApplicantSelection';
 import { TemplateSelector } from './TemplateSelector';
+import OfferJdPicker from './OfferJdPicker';
+import JdView from '../../jobDescriptions/JdView';
+import { useOfferJobDescription } from '../../../hooks/queries/useJobDescriptions';
+import { PAY_PERIODS, type PayPeriod, type OfferPosition, offerJdId } from '../../../services/jobOffersService';
 import {
   useJobOfferEmail,
   EmailSettingsPanel,
@@ -174,6 +178,13 @@ export type FormState = {
   compensationOrder: number;
   salaryBasic: number | '';
   salaryCurrency: string;
+  salaryPeriod: PayPeriod;
+  /** HR position + the exact Job Description version that goes with the offer. */
+  positionId: string | null;
+  jobDescriptionId: string | null;
+  /** Candidate terms: start date (YYYY-MM-DD) and probation in months. */
+  startDate: string;
+  probationMonths: number | '';
   commissions: FormCommission[];
   sections: FormSection[];
   sendAsEmail: boolean;
@@ -212,6 +223,11 @@ const emptyForm = (): FormState => ({
   compensationOrder: 0,
   salaryBasic: '',
   salaryCurrency: 'EGP',
+  salaryPeriod: 'monthly',
+  positionId: null,
+  jobDescriptionId: null,
+  startDate: '',
+  probationMonths: '',
   commissions: [],
   sections: [],
   notes: {
@@ -254,6 +270,11 @@ const offerToForm = (offer: JobOffer): FormState => ({
   ),
   salaryBasic: offer.salary.basic ?? '',
   salaryCurrency: offer.salary.currency ?? 'EGP',
+  salaryPeriod: offer.salary.period ?? 'monthly',
+  positionId: offer.positionId ? String(offer.positionId) : null,
+  jobDescriptionId: offerJdId(offer),
+  startDate: offer.startDate ? String(offer.startDate).slice(0, 10) : '',
+  probationMonths: offer.probationMonths ?? '',
   commissions: offer.commissions.map((c) => ({
     _id: uid(),
     label: {
@@ -447,7 +468,8 @@ export default function JobOfferEditor({
   };
 
   const handleAiPanelSubmit = async () => {
-    if (!jobPositionId && !aiJobTitle.trim()) {
+    const fallbackTitle = (form.position.en || form.position.ar).trim();
+    if (!jobPositionId && !aiJobTitle.trim() && !fallbackTitle) {
       setAiTitleError(true);
       return;
     }
@@ -458,10 +480,11 @@ export default function JobOfferEditor({
       ...(jobPositionId
         ? { jobPositionId }
         : {
-            jobTitle: aiJobTitle.trim(),
+            jobTitle: aiJobTitle.trim() || fallbackTitle,
             jobDescription: aiJobDescription.trim() || undefined,
           }),
       prompt: aiPrompt.trim() || undefined,
+      hasJobDescription: Boolean(form.jobDescriptionId),
     });
     applyAiDraft(result);
   };
@@ -470,6 +493,9 @@ export default function JobOfferEditor({
   const applyTemplate = (template: JobOffer) => {
     setForm((prev) => ({
       ...offerToForm(template),
+      positionId: prev.positionId ?? offerToForm(template).positionId,
+      jobDescriptionId: prev.jobDescriptionId ?? offerToForm(template).jobDescriptionId,
+      startDate: prev.startDate,
       applicantId: prev.applicantId,
       applicantIds: prev.applicantIds,
       selectedApplicantObject: prev.selectedApplicantObject,
@@ -641,6 +667,23 @@ export default function JobOfferEditor({
         : prev.salaryBasic,
     }));
   };
+
+  // ── Position + Job Description ─────────────────────────────────────────────
+  // Sent with a frozen copy: the terms are what the candidate received.
+  const termsLocked = Boolean(editing?.sentSnapshotHash);
+  const { data: offerJd } = useOfferJobDescription(form.jobDescriptionId);
+  const filled = (v: { en: string; ar: string }) => Boolean(v.en.trim() || v.ar.trim());
+  // Picking a position fills the title, department and reporting line from
+  // it, and links its current JD version.
+  const pickPosition = (p: OfferPosition | null) =>
+    setForm((prev) => ({
+      ...prev,
+      positionId: p?._id ?? null,
+      jobDescriptionId: p?.currentJd?._id ?? null,
+      position: p && filled(p.title) ? { ...p.title } : prev.position,
+      department: p && filled(p.department) ? { ...p.department } : prev.department,
+      reportingTo: p && filled(p.reportsTo) ? { ...p.reportsTo } : prev.reportingTo,
+    }));
 
   // ── Translate All ──────────────────────────────────────────────────────────
 
@@ -832,7 +875,12 @@ export default function JobOfferEditor({
       salary: {
         basic: form.salaryBasic === '' ? null : Number(form.salaryBasic),
         currency: form.salaryCurrency || 'EGP',
+        period: form.salaryPeriod || 'monthly',
       },
+      positionId: form.positionId || null,
+      jobDescriptionId: form.jobDescriptionId || null,
+      startDate: form.startDate || null,
+      probationMonths: form.probationMonths === '' ? null : Number(form.probationMonths),
       commissions: form.commissions.map(({ _id, ...c }) => {
         const conditionEn = c.condition.en.trim();
         const conditionAr = c.condition.ar.trim();
@@ -906,6 +954,7 @@ export default function JobOfferEditor({
               salary: {
                 basic: finalSalary,
                 currency: form.salaryCurrency || 'EGP',
+                period: form.salaryPeriod || 'monthly',
               },
               ...(resolvedPosition.en || resolvedPosition.ar
                 ? { position: resolvedPosition }
@@ -1085,6 +1134,24 @@ export default function JobOfferEditor({
           title={locale === 'ar' ? 'المتقدم' : 'Applicant'}
         >
           {applicantPicker}
+        </SideCard>
+      )}
+
+      {mode === 'offer' && (
+        <SideCard
+          icon={<FileText className="size-4 text-brand-500" />}
+          title={t('jobDescription', 'jd')}
+        >
+          <OfferJdPicker
+            companyId={sheetCompanyId}
+            positionId={form.positionId}
+            jobDescriptionId={form.jobDescriptionId}
+            locked={termsLocked}
+            inputCls={inputCls}
+            docLang={docLang}
+            onPickPosition={pickPosition}
+            onUseVersion={(id) => set('jobDescriptionId', id)}
+          />
         </SideCard>
       )}
 
@@ -1337,6 +1404,11 @@ export default function JobOfferEditor({
       }
       side={side}
     >
+      {termsLocked && editing && (
+        <div role="status" className="mx-auto mb-4 max-w-[210mm] rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
+          {t('sentLocked', 'jd', { date: formatLetterDate(editing.sentSnapshotAt || editing.sentAt || editing.updatedAt, locale === 'ar' ? 'ar' : 'en') })}
+        </div>
+      )}
       <DraftBanner
         draft={offerDraft}
         onDiscard={discardDraft}
@@ -1432,6 +1504,32 @@ export default function JobOfferEditor({
             />
           </div>
         </LetterRow>
+        {mode === 'offer' && (
+          <>
+            <LetterRow label={lbl('startDate')}>
+              <InlineField
+                type="date"
+                value={form.startDate}
+                onChange={(v) => set('startDate', v)}
+                className="!w-40"
+                dir="ltr"
+              />
+            </LetterRow>
+            <LetterRow label={lbl('probation')}>
+              <InlineField
+                type="number"
+                min={0}
+                value={form.probationMonths}
+                placeholder="0"
+                onChange={(v) =>
+                  set('probationMonths', v === '' ? '' : Math.min(24, Math.max(0, Math.round(Number(v)))))
+                }
+                className="!w-16"
+              />
+              <span>{lbl('months')}</span>
+            </LetterRow>
+          </>
+        )}
 
 
         <SectionsEditor
@@ -1464,6 +1562,12 @@ export default function JobOfferEditor({
                   }
                   className="!w-28"
                   style={{ fontWeight: 600 }}
+                />
+                <InlineSelect
+                  value={form.salaryPeriod}
+                  onChange={(v) => set('salaryPeriod', v as PayPeriod)}
+                  options={PAY_PERIODS.map((p) => ({ value: p, label: letterText(`per_${p}` as LetterKey, docLang) }))}
+                  className="-mx-1"
                 />
               </LetterRow>
               {form.commissions.length > 0 && (
@@ -1595,6 +1699,18 @@ export default function JobOfferEditor({
           }}
         />
       </Paper>
+
+      {/* The JD version that goes with the offer: printed as an annex,
+          never copied into the offer itself. */}
+      {mode === 'offer' && offerJd && (
+        <div className="mx-auto mt-4 max-w-[210mm] rounded-xl border border-slate-200 bg-white px-6 py-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-3 flex items-center justify-between gap-2" dir={rtl ? 'rtl' : 'ltr'}>
+            <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{letterText('jdAnnex', docLang)}</div>
+            <span className="text-xs text-slate-500">{t('versionN', 'jd', { n: offerJd.version })}</span>
+          </div>
+          <JdView jd={offerJd} lang={docLang} />
+        </div>
+      )}
 
       {/* Internal notes stay off the printed letter: they are for HR. */}
       <div

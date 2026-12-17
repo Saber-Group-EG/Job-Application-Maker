@@ -428,6 +428,18 @@ class CompaniesService {
     );
   }
 
+  // Company names for the offer statuses (labels only; the statuses stay the same).
+  async updateOfferStatusLabels(
+    settingsId: string,
+    offerStatusLabels: Record<string, { en: string; ar: string }>
+  ): Promise<unknown> {
+    return this.request<unknown>(
+      'put',
+      `/companies/${settingsId}/settings/offer-status-labels`,
+      { offerStatusLabels }
+    );
+  }
+
   async updateContractSectionTemplates(
     settingsId: string,
     templates: SectionTemplate[]
