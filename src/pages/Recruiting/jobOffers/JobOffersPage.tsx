@@ -40,6 +40,10 @@ import JobOffersTab from '../Settings/JobOffersTab';
 import { ResendModal } from './OffersActions';
 import { offerToContractDefaults } from '../../../utils/OfferToContract';
 import { formatAmount } from '../../../utils/money';
+import { offerRecipientName } from '../../../utils/offerRecipient';
+import { DocumentFilters, activeDocumentFilters, type DocumentFilterValues } from '../../../components/documents/DocumentFilters';
+
+const WORK_TYPES = ['full-time', 'part-time', 'contract', 'internship'];
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -95,6 +99,11 @@ export default function JobOffersPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | OfferStatus>('all');
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 500);
+  const [filters, setFilters] = useState<DocumentFilterValues>({});
+  const debouncedFilters = useDebounce(filters, 400);
+  const activeFilters = useMemo(() => activeDocumentFilters(debouncedFilters), [debouncedFilters]);
+  const filterKey = JSON.stringify(activeFilters);
+  const hasFilters = filterKey !== '{}';
 
   // Dashboard quick filter: ?offersPending=1 shows only offers sent 3+ days ago
   // with no applicant response yet.
@@ -119,6 +128,7 @@ export default function JobOffersPage() {
     page,
     ...(offersPending ? {} : statusFilter !== 'all' ? { status: statusFilter } : {}),
     ...(offersPending ? {} : trimmedSearch ? { search: trimmedSearch } : {}),
+    ...activeFilters,
   };
 
   // ── Data ───────────────────────────────────────────────────────────────
@@ -146,6 +156,7 @@ export default function JobOffersPage() {
   const { data: statusCounts } = useJobOfferStatusCounts({
     companyId: scopeCompanyIds,
     ...(trimmedSearch ? { search: trimmedSearch } : {}),
+    ...activeFilters,
   });
 
   // ── Prefetch next page ─────────────────────────────────────────────────
@@ -160,12 +171,12 @@ export default function JobOffersPage() {
         staleTime: 2 * 60 * 1000,
       });
     }
-  }, [page, totalPages, isPlaceholderData, selectedCompanyId, statusFilter, trimmedSearch, offersPending]);
+  }, [page, totalPages, isPlaceholderData, selectedCompanyId, statusFilter, trimmedSearch, offersPending, filterKey]);
 
   // Reset page on filter change
   useEffect(() => {
     setPage(1);
-  }, [statusFilter, debouncedSearch, selectedCompanyId, offersPending]);
+  }, [statusFilter, debouncedSearch, selectedCompanyId, offersPending, filterKey]);
 
   // ── Mutations ──────────────────────────────────────────────────────────
   const deleteMutation = useDeleteJobOffer();
@@ -325,8 +336,15 @@ export default function JobOffersPage() {
               ),
             }))}
           />
-          <div className="border-b border-slate-200 p-4 dark:border-slate-800">
+          <div className="space-y-3 border-b border-slate-200 p-4 dark:border-slate-800">
             <SearchInput value={search} onChange={setSearch} placeholder={t('searchPlaceholder', 'jobOffers')} className="max-w-sm" />
+            <DocumentFilters
+              kind="offers"
+              companyIds={scopeCompanyIds}
+              value={filters}
+              onChange={setFilters}
+              typeOptions={WORK_TYPES.map((v) => ({ value: v, label: t(workTypeKey(v), 'modals') }))}
+            />
           </div>
 
           {isLoading ? (
@@ -347,9 +365,9 @@ export default function JobOffersPage() {
             <EmptyState
               icon={<Briefcase className="size-6" />}
               title={t('emptyTitle', 'jobOffers')}
-              text={search || statusFilter !== 'all' ? t('emptyDescFilter', 'jobOffers') : t('emptyDescCreate', 'jobOffers')}
+              text={search || statusFilter !== 'all' || hasFilters ? t('emptyDescFilter', 'jobOffers') : t('emptyDescCreate', 'jobOffers')}
               action={
-                canWrite && !search && statusFilter === 'all' && (
+                canWrite && !search && statusFilter === 'all' && !hasFilters && (
                   <Button variant="primary" icon={<PlusCircle className="size-4" />} onClick={openNew}>
                     {t('newOffer', 'jobOffers')}
                   </Button>
@@ -359,10 +377,7 @@ export default function JobOffersPage() {
           ) : (
             <ul className={`divide-y divide-slate-100 transition-opacity dark:divide-slate-800 ${isFetching ? 'opacity-60' : ''}`}>
               {offers.map((offer) => {
-                const applicantName =
-                  typeof offer.applicantId === 'object' && offer.applicantId !== null
-                    ? offer.applicantId.fullName
-                    : '—';
+                const applicantName = offerRecipientName(offer) || '—';
                 return (
                   <li key={offer._id} className="relative flex items-center gap-4 px-4 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40">
                     <div className="min-w-0 flex-1">

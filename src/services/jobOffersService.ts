@@ -117,6 +117,8 @@ export interface JobOffer {
   reportingTo?: BilingualField;
   labels?: Partial<Record<string, { en?: string; ar?: string }>>;
   greeting?: BilingualField;
+  /** Who the offer is for when they are not an applicant. */
+  candidateName?: string;
   intro?: BilingualField;
   acceptance?: BilingualField;
   compensationOrder?: number;
@@ -161,6 +163,8 @@ export type CreateJobOfferPayload = {
   reportingTo?: BilingualField;
   labels?: Partial<Record<string, { en?: string; ar?: string }>>;
   greeting?: BilingualField;
+  /** Who the offer is for when they are not an applicant. */
+  candidateName?: string;
   intro?: BilingualField;
   acceptance?: BilingualField;
   compensationOrder?: number;
@@ -233,7 +237,7 @@ class JobOffersService {
     deleted?: boolean;
     PageCount?: 'all' | number;
     page?: number;
-  }): Promise<PaginatedJobOffers> {
+  } & Record<string, unknown>): Promise<PaginatedJobOffers> {
     try {
       const response = await axios.get('/job-offers', {
         params: { deleted: false, sort: '-createdAt', ...params },
@@ -254,7 +258,7 @@ class JobOffersService {
   async getStatusCounts(params?: {
     companyId?: string[];
     search?: string;
-  }): Promise<JobOfferStatusCounts> {
+  } & Record<string, unknown>): Promise<JobOfferStatusCounts> {
     try {
       const response = await axios.get('/job-offers/status-counts', {
         params: { isTemplate: false, ...params },

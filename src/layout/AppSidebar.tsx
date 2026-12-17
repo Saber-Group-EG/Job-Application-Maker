@@ -74,7 +74,7 @@ const AppSidebar: React.FC = () => {
   // the backend enforces the real promo role list).
   const isHrManager = useMemo(() => {
     const roleName = user?.roleId?.name?.toLowerCase?.();
-    return String(roleName) === 'hr manager';
+    return String(roleName) === 'hr manager' || String(roleName) === 'hr & payroll manager';
   }, [user]);
 
   // The signed-in user's own applicant pages across their companies.

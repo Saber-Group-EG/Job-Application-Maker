@@ -399,5 +399,10 @@
   "previewInterviewNone": "لا توجد أسئلة بعد",
   "previewInterviewPassMark": "درجة النجاح {mark}%",
   "previewInterviewNoPassMark": "بدون درجة نجاح (لا «ناجح» ولا «غير ناجح»)",
-  "jobsNoInterviewQuestions": "بدون أسئلة مقابلة"
+  "jobsNoInterviewQuestions": "بدون أسئلة مقابلة",
+  "promoteAutoStop": "إيقاف النشر التلقائي{platform}",
+  "promoteAutoResume": "استئناف النشر التلقائي{platform}",
+  "promoteAutoOffJob": "النشر التلقائي متوقف لهذه الوظيفة.",
+  "promoteGoogleOff": "لن تُرسل هذه الوظيفة إلى Google؛ وإن كانت أُرسلت يُطلب من Google حذفها.",
+  "promoteOpenSettings": "افتح الإعدادات"
 }

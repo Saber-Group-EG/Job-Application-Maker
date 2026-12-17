@@ -80,6 +80,8 @@ const ActivityFeed: React.FC<ActivityFeedProps> = ({
         return <Mail className="h-4 w-4 text-gray-500" />;
       case 'interview':
         return <MessageSquare className="h-4 w-4 text-gray-500" />;
+      case 'edit':
+        return <Pencil className="h-4 w-4 text-gray-500" />;
       default:
         return <Star className="h-4 w-4 text-gray-500" />;
     }

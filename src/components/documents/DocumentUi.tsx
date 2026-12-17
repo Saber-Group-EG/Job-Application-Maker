@@ -54,7 +54,7 @@ export function PdfDownloadButton({
         {loading ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
       </IconButton>
       {open && (
-        <div role="menu" className="absolute end-0 top-full z-50 mt-1 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+        <div role="menu" className="absolute end-0 top-full z-50 mt-1 w-44 max-w-none rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-900">
           <p className="px-2 pb-1 pt-0.5 text-xs font-medium text-slate-400">{languageLabel}</p>
           {(['en', 'ar'] as const).map((lang) => (
             <button
