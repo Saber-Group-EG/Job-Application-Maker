@@ -47,11 +47,17 @@ export function useRole(id: string, options?: { enabled?: boolean }) {
 }
 
 // Get all permissions
+// Permissions that no role or user can be given: the support inbox belongs to
+// Super Admins alone, so "Inquiry Management" grants nothing and isn't offered.
+const UNASSIGNABLE_PERMISSIONS = new Set(['Inquiry Management']);
+
 export function usePermissions() {
   return useQuery({
     queryKey: rolesKeys.permissions(),
     queryFn: () => rolesService.getAllPermissions(),
     staleTime: 10 * 60 * 1000,
+    select: (list) =>
+      Array.isArray(list) ? list.filter((p) => !UNASSIGNABLE_PERMISSIONS.has(p?.name)) : list,
   });
 }
 

@@ -65,6 +65,9 @@ const AppSidebar: React.FC = () => {
   // undefined, re-running the submenu effect below on every render.
   const companies = companiesData ?? EMPTY_COMPANIES;
 
+  // The support inbox is the platform team's: Super Admins only (not company admins).
+  const isSuperAdmin = String(user?.roleId?.name ?? '').toLowerCase() === 'super admin';
+
   const hasAdminUsageAccess = useMemo(() => {
     const roleName = user?.roleId?.name?.toLowerCase?.();
     return String(roleName) === 'super admin' || String(roleName) === 'admin';
@@ -217,7 +220,7 @@ const AppSidebar: React.FC = () => {
           name: 'Support Inbox',
           tKey: 'inquiryPreview',
           path: '/inquiries',
-          show: can('Inquiry Management', 'read'),
+          show: isSuperAdmin,
         },
         {
           name: 'Mail Settings',
