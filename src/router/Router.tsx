@@ -433,15 +433,8 @@ export default function App() {
                 <Route path={paths.admin.plans} element={<AdminPlansPage />} />
               </Route>
 
-              {/* Inquiries */}
-              <Route
-                element={
-                  <PermissionProtectedRoute
-                    requiredPermissions={['Inquiry Management']}
-                    accessLevel="read"
-                  />
-                }
-              >
+              {/* Support inbox: Super Admins only */}
+              <Route element={<RoleProtectedRoute roles={['super admin']} />}>
                 <Route
                   path={paths.inquiries.root}
                   element={<InquiriesList />}
