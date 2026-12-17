@@ -7,6 +7,8 @@ import type { JobDistributionEntry } from '../types/jobPositions';
 // the company's Telegram channels the platform bot posts jobs to, posting a
 // job now, and AI-written posts for the platforms we can't post to ourselves.
 
+export type AutoPostChannel = 'telegram' | 'google' | 'facebook' | 'instagram';
+
 export interface TelegramChannel {
   _id: string;
   chatId: string;
@@ -109,8 +111,16 @@ export const jobDistributionService = {
       axios.delete(`/job-distribution/telegram/channels/${p.channelId}`, { params: { companyId: p.companyId } })
     ),
   jobDistribution: (jobId: string) =>
-    call<{ open: boolean; distribution: JobDistributionEntry[]; socialImage: SocialImage | null }>(() =>
-      axios.get(`/job-distribution/jobs/${jobId}`)
+    call<{
+      open: boolean;
+      distribution: JobDistributionEntry[];
+      socialImage: SocialImage | null;
+      /** Channels this job is kept off automatically. */
+      autoPostOff?: AutoPostChannel[];
+    }>(() => axios.get(`/job-distribution/jobs/${jobId}`)),
+  setJobAutoPost: (p: { jobId: string; channel: AutoPostChannel; enabled: boolean }) =>
+    call<{ autoPostOff: AutoPostChannel[] }>(() =>
+      axios.patch(`/job-distribution/jobs/${p.jobId}/auto-post`, { channel: p.channel, enabled: p.enabled })
     ),
   meta: (companyId: string) => call<MetaState>(() => axios.get('/job-distribution/meta', { params: { companyId } })),
   metaConnectUrl: (p: { companyId: string; redirectUri: string }) =>

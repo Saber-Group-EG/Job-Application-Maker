@@ -23,10 +23,11 @@ import {
   useMetaPages,
   usePostJobToMeta,
   usePostJobToTelegram,
+  useSetJobAutoPost,
   useTelegramChannels,
   useWriteJobPosts,
 } from '../../hooks/queries/useJobDistribution';
-import { jobDistributionService, type SharePlatform } from '../../services/jobDistributionService';
+import { jobDistributionService, type AutoPostChannel, type SharePlatform } from '../../services/jobDistributionService';
 import { uploadToR2 } from '../../utils/uploadToR2';
 import { paths } from '../../router/Paths';
 import { HIRING_TIME_ZONE } from '../../utils/hiringDates';
@@ -76,6 +77,18 @@ const WORDS = {
   },
 };
 
+// Where a platform caps a post, the description is cut to fit (at a line or
+// sentence end). Facebook takes the whole description.
+const DESCRIPTION_LIMIT: Partial<Record<SharePlatform, number>> = { linkedin: 2600, instagram: 1800, telegram: 3000 };
+
+const fitDescription = (value: string, max?: number) => {
+  const text = value.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (!max || text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const end = Math.max(cut.lastIndexOf('\n'), cut.lastIndexOf('. '));
+  return `${(end > max * 0.6 ? cut.slice(0, end + 1) : cut).trim()}…`;
+};
+
 /** Ready-to-post text without AI, from the job's own facts. */
 const templatePost = (job: any, platform: SharePlatform, lang: Lang): string => {
   const w = WORDS[lang];
@@ -92,7 +105,7 @@ const templatePost = (job: any, platform: SharePlatform, lang: Lang): string => 
         timeZone: HIRING_TIME_ZONE,
       })
     : '';
-  const description = textOf(job.description, lang).replace(/\s+/g, ' ').slice(0, 280);
+  const description = fitDescription(textOf(job.description, lang), DESCRIPTION_LIMIT[platform]);
 
   if (platform === 'x') {
     return `${w.hiring}: ${title}${company ? ` @ ${company}` : ''}${details ? ` (${details})` : ''} ${lang === 'ar' ? '#وظائف' : '#hiring'}`;
@@ -103,7 +116,7 @@ const templatePost = (job: any, platform: SharePlatform, lang: Lang): string => 
     company ? `🏢 ${company}` : '',
     details ? `📍 ${details}` : '',
     deadline ? `🗓 ${w.deadline}: ${deadline}` : '',
-    description && platform !== 'whatsapp' ? `\n${description}${description.length >= 280 ? '…' : ''}` : '',
+    description && platform !== 'whatsapp' ? `\n${description}` : '',
     platform === 'instagram' ? `\n👉 ${w.applyBio}` : '',
     platform === 'linkedin' || platform === 'instagram' ? `\n${w.tags}` : '',
   ];
@@ -157,6 +170,8 @@ export default function PromoteJobDialog({ job, open, onClose }: Props) {
   const jobId: string | undefined = job?._id;
   const companyId: string | undefined = job?.companyId?._id ?? (typeof job?.companyId === 'string' ? job.companyId : undefined);
   const canPost = !!hasPermission && hasPermission('Job Position Management', 'write');
+  // Connecting channels is a company setting.
+  const canManageSettings = !!hasPermission && hasPermission('Company Management', 'write');
 
   const defaultLang: Lang = job?.language === 'ar' && !job?.bilingual ? 'ar' : 'en';
   const [lang, setLang] = useState<Lang>(defaultLang);
@@ -176,6 +191,7 @@ export default function PromoteJobDialog({ job, open, onClose }: Props) {
   const [socialError, setSocialError] = useState<string | null>(null);
   const autoImageFor = useRef<string | null>(null);
   const writePosts = useWriteJobPosts();
+  const setAutoPost = useSetJobAutoPost();
 
   useEffect(() => {
     if (!open) return;
@@ -337,6 +353,36 @@ export default function PromoteJobDialog({ job, open, onClose }: Props) {
   const company = textOf(job.companyId?.name, lang);
   const w = WORDS[lang];
   const channels = telegram?.channels || [];
+  const autoOff = new Set<AutoPostChannel>(dist?.autoPostOff || []);
+
+  /** Stops (or brings back) automatic posting of this job to one channel. */
+  const autoPostButton = (channel: AutoPostChannel, label?: string) => {
+    if (!canPost || !dist) return null;
+    const off = autoOff.has(channel);
+    const busy = setAutoPost.isPending && setAutoPost.variables?.channel === channel;
+    return (
+      <Button
+        size="sm"
+        variant={off ? 'primary' : 'secondary'}
+        loading={busy}
+        disabled={setAutoPost.isPending}
+        onClick={() => setAutoPost.mutate({ jobId: job._id, channel, enabled: off })}
+      >
+        {off
+          ? t('promoteAutoResume', 'jobs', { platform: label ? ` (${label})` : '' })
+          : t('promoteAutoStop', 'jobs', { platform: label ? ` (${label})` : '' })}
+      </Button>
+    );
+  };
+  const settingsLink = (key: string) =>
+    canManageSettings ? (
+      <>
+        {' '}
+        <Link to={paths.recruiting.integrations} className="font-medium text-brand-600 hover:underline dark:text-brand-400">
+          {t(key, 'jobs')}
+        </Link>
+      </>
+    ) : null;
 
   return (
     <Dialog
@@ -351,38 +397,45 @@ export default function PromoteJobDialog({ job, open, onClose }: Props) {
         <section className="space-y-3">
           <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{t('promoteAutoTitle', 'jobs')}</h3>
 
-          <div className="flex items-start gap-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+          <div className="flex flex-wrap items-start gap-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
             <GlobeIcon className="mt-0.5 size-4 shrink-0 text-slate-400" />
             <div className="min-w-0 flex-1 text-sm">
               <p className="font-medium text-slate-800 dark:text-slate-100">Google for Jobs</p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {dist && !dist.open
                   ? t('promoteGoogleClosed', 'jobs')
-                  : googleEntry?.status === 'posted'
-                    ? t('promoteGoogleSent', 'jobs', { date: new Date(googleEntry.postedAt || '').toLocaleDateString() })
-                    : t('promoteGoogleSitemap', 'jobs')}
+                  : autoOff.has('google')
+                    ? t('promoteGoogleOff', 'jobs')
+                    : googleEntry?.status === 'posted'
+                      ? t('promoteGoogleSent', 'jobs', { date: new Date(googleEntry.postedAt || '').toLocaleDateString() })
+                      : t('promoteGoogleSitemap', 'jobs')}
               </p>
             </div>
+            {autoPostButton('google')}
           </div>
 
           <div className="rounded-lg border border-slate-200 dark:border-slate-700">
-            <div className="flex items-start gap-3 p-3">
+            <div className="flex flex-wrap items-start gap-3 p-3">
               <SendIcon className="mt-0.5 size-4 shrink-0 text-slate-400" />
               <div className="min-w-0 flex-1 text-sm">
                 <p className="font-medium text-slate-800 dark:text-slate-100">Telegram</p>
                 {telegram && !telegram.configured ? (
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{t('promoteTgNotSetUp', 'jobs')}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {t('promoteTgNotSetUp', 'jobs')}
+                    {settingsLink('promoteOpenSettings')}
+                  </p>
                 ) : telegram && !telegram.allowedByPlan ? (
                   <p className="text-xs text-slate-500 dark:text-slate-400">{t('promoteTgNotOnPlan', 'jobs')}</p>
                 ) : channels.length === 0 ? (
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {t('promoteTgNoChannels', 'jobs')}{' '}
-                    <Link to={paths.recruiting.integrations} className="font-medium text-brand-600 hover:underline dark:text-brand-400">
-                      {t('promoteTgConnect', 'jobs')}
-                    </Link>
+                    {t('promoteTgNoChannels', 'jobs')}
+                    {settingsLink('promoteTgConnect')}
                   </p>
+                ) : autoOff.has('telegram') ? (
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{t('promoteAutoOffJob', 'jobs')}</p>
                 ) : null}
               </div>
+              {telegram?.configured && telegram.allowedByPlan && channels.length > 0 && autoPostButton('telegram')}
             </div>
             {channels.length > 0 && telegram?.allowedByPlan && (
               <ul className="divide-y divide-slate-100 border-t border-slate-100 dark:divide-slate-800 dark:border-slate-800">
@@ -405,6 +458,8 @@ export default function PromoteJobDialog({ job, open, onClose }: Props) {
                             </>
                           ) : entry?.status === 'failed' ? (
                             <span className="text-amber-700 dark:text-amber-400">{entry.error}</span>
+                          ) : c.autoPost && autoOff.has('telegram') ? (
+                            t('promoteAutoOffJob', 'jobs')
                           ) : c.autoPost ? (
                             t('promoteTgAuto', 'jobs')
                           ) : (
@@ -436,7 +491,7 @@ export default function PromoteJobDialog({ job, open, onClose }: Props) {
 
           {meta?.configured && (
             <div className="rounded-lg border border-slate-200 dark:border-slate-700">
-              <div className="flex items-start gap-3 p-3">
+              <div className="flex flex-wrap items-start gap-3 p-3">
                 <FacebookMark className="mt-0.5 size-4 shrink-0 text-slate-400" />
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="font-medium text-slate-800 dark:text-slate-100">{t('promoteMetaTitle', 'jobs')}</p>
@@ -444,13 +499,17 @@ export default function PromoteJobDialog({ job, open, onClose }: Props) {
                     <p className="text-xs text-slate-500 dark:text-slate-400">{t('promoteMetaNotOnPlan', 'jobs')}</p>
                   ) : metaPages.length === 0 ? (
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {t('promoteMetaNoPages', 'jobs')}{' '}
-                      <Link to={paths.recruiting.integrations} className="font-medium text-brand-600 hover:underline dark:text-brand-400">
-                        {t('promoteTgConnect', 'jobs')}
-                      </Link>
+                      {t('promoteMetaNoPages', 'jobs')}
+                      {settingsLink('promoteTgConnect')}
                     </p>
                   ) : null}
                 </div>
+                {metaPages.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {autoPostButton('facebook', 'Facebook')}
+                    {metaPages.some((p) => p.instagram) && autoPostButton('instagram', 'Instagram')}
+                  </div>
+                )}
               </div>
               {metaPages.length > 0 && (
                 <ul className="divide-y divide-slate-100 border-t border-slate-100 dark:divide-slate-800 dark:border-slate-800">
@@ -485,6 +544,8 @@ export default function PromoteJobDialog({ job, open, onClose }: Props) {
                                 </>
                               ) : entry?.status === 'failed' ? (
                                 <span className="text-amber-700 dark:text-amber-400">{entry.error}</span>
+                              ) : r.auto && autoOff.has(r.platform) ? (
+                                t('promoteAutoOffJob', 'jobs')
                               ) : r.auto ? (
                                 r.platform === 'instagram' && !dist?.socialImage ? t('promoteIgWaitsImage', 'jobs') : t('promoteTgAuto', 'jobs')
                               ) : (

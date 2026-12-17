@@ -122,10 +122,23 @@ export function usePostJobToTelegram() {
       jobDistributionService.postToTelegram(jobId, chatId),
     onSuccess: (data, vars) => {
       queryClient.setQueryData(jobDistributionKeys.job(vars.jobId), (old: any) => ({
-        open: old?.open ?? true,
+        ...(old || { open: true, socialImage: null }),
         distribution: data.distribution,
       }));
       queryClient.invalidateQueries({ queryKey: jobDistributionKeys.telegram(vars.companyId) });
+    },
+  });
+}
+
+/** Keeps one job off (or back on) a channel's automatic posting. */
+export function useSetJobAutoPost() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: jobDistributionService.setJobAutoPost,
+    onSuccess: (data, vars) => {
+      queryClient.setQueryData(jobDistributionKeys.job(vars.jobId), (old: any) =>
+        old ? { ...old, autoPostOff: data.autoPostOff } : old
+      );
     },
   });
 }
