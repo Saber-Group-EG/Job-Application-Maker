@@ -40,6 +40,7 @@ import JobOffersTab from '../Settings/JobOffersTab';
 import { ResendModal } from './OffersActions';
 import { offerToContractDefaults } from '../../../utils/OfferToContract';
 import { formatAmount } from '../../../utils/money';
+import { offerRecipientName } from '../../../utils/offerRecipient';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -359,10 +360,7 @@ export default function JobOffersPage() {
           ) : (
             <ul className={`divide-y divide-slate-100 transition-opacity dark:divide-slate-800 ${isFetching ? 'opacity-60' : ''}`}>
               {offers.map((offer) => {
-                const applicantName =
-                  typeof offer.applicantId === 'object' && offer.applicantId !== null
-                    ? offer.applicantId.fullName
-                    : '—';
+                const applicantName = offerRecipientName(offer) || '—';
                 return (
                   <li key={offer._id} className="relative flex items-center gap-4 px-4 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40">
                     <div className="min-w-0 flex-1">

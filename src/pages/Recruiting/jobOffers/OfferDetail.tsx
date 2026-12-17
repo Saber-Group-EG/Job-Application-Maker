@@ -10,6 +10,7 @@ import { OFFER_STATUSES, OFFER_STATUS_TONE, WORK_TYPE_TONE, workTypeKey } from '
 import { useOfferStatusName } from '../../../hooks/useOfferStatusName';
 import { offerJdId, type OfferJdRef } from '../../../services/jobOffersService';
 import { formatAmount } from '../../../utils/money';
+import { offerRecipientName } from '../../../utils/offerRecipient';
 
 export function OfferDetail({
   offer,
@@ -41,7 +42,7 @@ export function OfferDetail({
   const offerCompanyId = (offer.companyId as { _id?: string } | null)?._id ?? null;
   const jdRef = typeof offer.jobDescriptionId === 'object' ? (offer.jobDescriptionId as OfferJdRef | null) : null;
   const pick = (v?: { en?: string | null; ar?: string | null } | null) => (locale === 'ar' ? v?.ar || v?.en : v?.en || v?.ar) || '';
-  const applicantName = offer.applicantId?.fullName;
+  const applicantName = offerRecipientName(offer) || undefined;
   const applicantEmail = offer.applicantId?.email;
   const applicantId = offer.applicantId?._id;
   const companyName = pick((offer.companyId as any)?.name);

@@ -4,6 +4,7 @@ import type { JobDescription } from '../types/hr';
 import { jdAnnexPdfHtml } from './jobDescriptionDoc';
 import { downloadLetterPdf } from './letterPdf';
 import { workTypeLabel } from './documentLabels';
+import { offerRecipientName } from './offerRecipient';
 import {
   LETTER,
   type LetterKey,
@@ -64,7 +65,7 @@ export const generateJobOfferPDF = async ({ offer, lang = 'en', companyName = ''
   const logo = letterLogoUrl(company?.logoPath);
 
   const applicant = typeof offer.applicantId === 'object' && offer.applicantId !== null ? offer.applicantId : null;
-  const applicantName = applicant?.fullName || '';
+  const applicantName = applicant?.fullName || offerRecipientName(offer);
   const addressee = applicantName || L('candidatePlaceholder');
 
   const letterDate = formatLetterDate(offer.sentAt || offer.createdAt || Date.now(), lang);
