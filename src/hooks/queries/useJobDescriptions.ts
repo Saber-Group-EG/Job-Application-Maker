@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { hrService } from '../../services/hrService';
 import { jobOffersService } from '../../services/jobOffersService';
-import type { JdContent, JdDraftSource } from '../../types/hr';
+import type { JdContent, JdDraftSource, JdTemplateInput } from '../../types/hr';
 
 export const jdKeys = {
   all: ['hr', 'jd'] as const,
   starters: (companyId: string | null) => [...jdKeys.all, 'starters', companyId] as const,
   versions: (companyId: string | null, positionId: string | null) => [...jdKeys.all, 'versions', companyId, positionId] as const,
   offerPositions: (companyId: string | null) => [...jdKeys.all, 'offer-positions', companyId] as const,
+  templates: (companyId: string | null) => [...jdKeys.all, 'templates', companyId] as const,
   offerJd: (jdId: string | null) => [...jdKeys.all, 'offer-jd', jdId] as const,
 };
 
@@ -72,5 +73,27 @@ export function useOfferJobDescription(jdId: string | null | undefined) {
     queryFn: () => jobOffersService.getOfferJobDescription(jdId!),
     enabled: !!jdId,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+// Company JD templates.
+export function useJdTemplates(companyId: string | null) {
+  return useQuery({ queryKey: jdKeys.templates(companyId), queryFn: () => hrService.jdTemplates(companyId!), enabled: !!companyId });
+}
+
+export function useSaveJdTemplate(companyId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: JdTemplateInput }) =>
+      id ? hrService.jdUpdateTemplate(companyId!, id, body) : hrService.jdCreateTemplate(companyId!, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: jdKeys.templates(companyId) }),
+  });
+}
+
+export function useDeleteJdTemplate(companyId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => hrService.jdDeleteTemplate(companyId!, id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: jdKeys.templates(companyId) }),
   });
 }

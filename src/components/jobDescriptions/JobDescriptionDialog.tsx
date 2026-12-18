@@ -2,17 +2,18 @@
 // draft. A published version is read-only; "Edit as new version" copies it
 // into a draft. Publishing a draft makes it the version new offers use;
 // offers already sent keep the version they were sent with.
-import { useEffect, useMemo, useState } from 'react';
-import { FilePlus2, FileText, Plus, Send, Trash2, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Copy, FilePlus2, FileText, Plus, Send, Trash2, X } from 'lucide-react';
+import Swal from '../../utils/swal';
 import { useLocale } from '../../context/LocaleContext';
 import { formatDay } from '../../utils/hrFormat';
 import {
-  useJdCreateDraft, useJdDiscardDraft, useJdPublish, useJdStarters, useJdUpdateDraft, useJdVersions,
+  useJdCreateDraft, useJdDiscardDraft, useJdPublish, useJdStarters, useJdTemplates, useJdUpdateDraft, useJdVersions, useSaveJdTemplate,
 } from '../../hooks/queries/useJobDescriptions';
 import {
   Badge, Button, Dialog, EmptyState, ErrorState, Field, IconButton, SkeletonRows, Segmented, inputClass, selectClass, textareaClass,
 } from '../../pages/promos/components/PromoUI';
-import type { Bi, JdContent, JdDuty, JobDescription } from '../../types/hr';
+import type { Bi, JdContent, JdDraftSource, JdDuty, JobDescription } from '../../types/hr';
 import JdView from './JdView';
 import PositionFacts from './PositionFacts';
 import JdAiPanel from './JdAiPanel';
@@ -47,6 +48,25 @@ export default function JobDescriptionDialog({
   const [lang, setLang] = useState<Lang>(locale === 'ar' ? 'ar' : 'en');
 
   const createDraft = useJdCreateDraft(companyId, positionId);
+  const saveTpl = useSaveJdTemplate(companyId);
+  const saveAsTemplate = async (v: JobDescription) => {
+    const answer = await Swal.fire({
+      title: t('tplSaveAs', 'jd'),
+      input: 'text',
+      inputLabel: t('tplName', 'jd'),
+      inputValue: positionTitle,
+      showCancelButton: true,
+      confirmButtonText: t('save', 'jd'),
+      cancelButtonText: t('cancel', 'jd'),
+      inputValidator: (value) => (value.trim() ? null : t('tplNameRequired', 'jd')),
+    });
+    if (!answer.isConfirmed) return;
+    const name = String(answer.value).trim();
+    saveTpl.mutate(
+      { body: { name: /[\u0600-\u06FF]/.test(name) ? { en: '', ar: name } : { en: name, ar: '' }, fromVersionId: v._id } },
+      { onSuccess: () => Swal.fire({ icon: 'success', text: t('tplSaved', 'jd'), timer: 1800, showConfirmButton: false }) }
+    );
+  };
   const startDraft = (body: Parameters<typeof createDraft.mutate>[0]) =>
     createDraft.mutate(body, { onSuccess: (jd) => setSelectedId(jd._id) });
 
@@ -107,6 +127,12 @@ export default function JobDescriptionDialog({
                   </div>
                   <div className="flex items-center gap-2">
                     <Segmented<Lang> ariaLabel="lang" value={lang} onChange={setLang} options={[{ value: 'en', label: 'EN' }, { value: 'ar', label: 'ع' }]} />
+                    {canWrite && selected.state !== 'draft' && (
+                      <Button size="sm" variant="ghost" icon={<Copy className="size-4" />} loading={saveTpl.isPending}
+                        onClick={() => saveAsTemplate(selected)}>
+                        {t('tplSaveAs', 'jd')}
+                      </Button>
+                    )}
                     {canWrite && selected.state !== 'draft' && (draft ? (
                       <Button size="sm" onClick={() => setSelectedId(draft._id)}>{t('openDraft', 'jd')}</Button>
                     ) : selected.state === 'published' ? (
@@ -134,13 +160,21 @@ export default function JobDescriptionDialog({
 
 function StartPanel({ companyId, canWrite, pending, error, onStart }: {
   companyId: string; canWrite: boolean; pending: boolean; error: Error | null;
-  onStart: (body: { from: 'blank' } | { from: 'starter'; starterKey: string }) => void;
+  onStart: (body: JdDraftSource) => void;
 }) {
   const { t, locale } = useLocale();
   const { data: starters = [] } = useJdStarters(companyId);
+  const { data: templates = [] } = useJdTemplates(companyId);
+  const pick = (v: Bi) => (locale === 'ar' ? v.ar || v.en : v.en || v.ar);
+  // "t:<id>" = the company's own template, "s:<key>" = built-in starter.
   const [key, setKey] = useState('');
-  useEffect(() => { if (!key && starters[0]) setKey(starters[0].key); }, [starters, key]);
-  const chosen = starters.find((s) => s.key === key);
+  const first = templates[0] ? `t:${templates[0]._id}` : starters[0] ? `s:${starters[0].key}` : '';
+  const value = key || first;
+  const chosenTpl = value.startsWith('t:') ? templates.find((x) => x._id === value.slice(2)) : null;
+  const chosenStarter = value.startsWith('s:') ? starters.find((x) => x.key === value.slice(2)) : null;
+  const summary = chosenTpl ? chosenTpl.content.summary : chosenStarter?.summary;
+  const start = () =>
+    onStart(value.startsWith('t:') ? { from: 'template', templateId: value.slice(2) } : { from: 'starter', starterKey: value.slice(2) });
   return (
     <div className="space-y-4">
       <EmptyState icon={<FileText className="size-6" />} title={t('noJdYet', 'jd')} text={t('noJdYetText', 'jd')} />
@@ -148,13 +182,21 @@ function StartPanel({ companyId, canWrite, pending, error, onStart }: {
         <div className="mx-auto max-w-lg space-y-3">
           {error && <p role="alert" className="text-sm text-rose-600">{error.message}</p>}
           <Field label={t('chooseTemplate', 'jd')} htmlFor="jd-starter">
-            <select id="jd-starter" className={selectClass} value={key} onChange={(e) => setKey(e.target.value)}>
-              {starters.map((s) => <option key={s.key} value={s.key}>{locale === 'ar' ? s.title.ar || s.title.en : s.title.en || s.title.ar}</option>)}
+            <select id="jd-starter" className={selectClass} value={value} onChange={(e) => setKey(e.target.value)}>
+              {templates.length > 0 && (
+                <optgroup label={t('tplCompanyGroup', 'jd')}>
+                  {templates.map((x) => <option key={x._id} value={`t:${x._id}`}>{pick(x.name)}</option>)}
+                </optgroup>
+              )}
+              <optgroup label={t('tplBuiltInGroup', 'jd')}>
+                {starters.map((s) => <option key={s.key} value={`s:${s.key}`}>{pick(s.title)}</option>)}
+              </optgroup>
             </select>
           </Field>
-          {chosen && <p className="text-xs text-slate-500">{locale === 'ar' ? chosen.summary.ar || chosen.summary.en : chosen.summary.en || chosen.summary.ar}</p>}
+          {summary && pick(summary) && <p className="text-xs text-slate-500">{pick(summary)}</p>}
+          <p className="text-xs text-slate-500">{t('tplManageHint', 'jd')}</p>
           <div className="flex flex-wrap gap-2">
-            <Button variant="primary" icon={<FilePlus2 className="size-4" />} disabled={!key} loading={pending} onClick={() => onStart({ from: 'starter', starterKey: key })}>
+            <Button variant="primary" icon={<FilePlus2 className="size-4" />} disabled={!value} loading={pending} onClick={start}>
               {t('startFromTemplate', 'jd')}
             </Button>
             <Button disabled={pending} onClick={() => onStart({ from: 'blank' })}>{t('startBlank', 'jd')}</Button>
@@ -180,7 +222,6 @@ function DraftEditor({ companyId, jd, facts, onDone }: {
 
   const patch = (fn: (prev: JdContent) => JdContent) => { setC(fn); setDirty(true); };
   const hasContent = Boolean(c.summary.en.trim() || c.summary.ar.trim() || c.duties.length);
-  const timeTotal = c.duties.reduce((n, d) => n + (Number(d.timeShare) || 0), 0);
 
   const doSave = () => save.mutateAsync({ id: jd._id, body: c }).then(() => setDirty(false));
   const doPublish = async () => {
@@ -211,6 +252,17 @@ function DraftEditor({ companyId, jd, facts, onDone }: {
       <JdAiPanel companyId={companyId} jdId={jd._id} current={c} hasContent={hasContent}
         onFill={(content) => patch(() => content)} />
 
+      <JdContentFields c={c} patch={patch} />
+    </div>
+  );
+}
+
+// The writable parts of a JD (also used by the company template editor).
+export function JdContentFields({ c, patch }: { c: JdContent; patch: (fn: (prev: JdContent) => JdContent) => void }) {
+  const { t } = useLocale();
+  const timeTotal = c.duties.reduce((n, d) => n + (Number(d.timeShare) || 0), 0);
+  return (
+    <div className="space-y-5">
       <BiText id="jd-summary" label={t('summary', 'jd')} hint={t('summaryHint', 'jd')} value={c.summary} rows={3}
         onChange={(v) => patch((p) => ({ ...p, summary: v }))} />
 

@@ -660,4 +660,17 @@ export interface JdVersionList {
   position: JdPositionFacts & { _id: string };
   versions: JobDescription[];
 }
-export type JdDraftSource = { from: 'blank' } | { from: 'starter'; starterKey: string } | { from: 'version'; versionId: string };
+export type JdDraftSource =
+  | { from: 'blank' }
+  | { from: 'starter'; starterKey: string }
+  | { from: 'template'; templateId: string }
+  | { from: 'version'; versionId: string };
+// A company's own reusable JD template (Org structure → JD templates).
+export interface JdTemplate {
+  _id: string;
+  name: Bi;
+  category: string;
+  content: JdContent;
+  updatedAt: string;
+}
+export type JdTemplateInput = { name: Bi; category?: string; content?: JdContent; fromVersionId?: string };

@@ -3,14 +3,7 @@
 import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
-import type {
-  Asset, AssetAssignment, OffboardingCase,
-  AnalyticsFilters, WorkforceAnalytics, AttendanceAnalytics, PayrollAnalytics, LiabilityAnalytics,
-  ReviewTemplate, ReviewCycle, Review, ReviewAnswer, CycleStats, Goal,
-  OnbTemplate, OnbTask, OnbBoardRow, EmployeeDoc, DocumentType, SelfLeave, SelfRequest, MyToday,
-  PayrollSettingsRow, SalaryComponent, PayrollRun, PayslipRow, Payslip, PayrollAdjustment, CompensationRow,
-  LeaveSetup, LeaveType, Shift, WorkLocation, BoardRow, AttendanceDay, Punch, Correction, Assignment, LeaveRequest, LeaveRequestInput, LeaveBalance, LedgerRow, TeamCalendar, Holiday,
-} from '../types/hr';
+import type { AnalyticsFilters, Asset, AssetAssignment, Assignment, AttendanceAnalytics, AttendanceDay, BoardRow, CompensationRow, Correction, CycleStats, DocumentType, EmployeeDoc, Goal, Holiday, JdTemplate, JdTemplateInput, LeaveBalance, LeaveRequest, LeaveRequestInput, LeaveSetup, LeaveType, LedgerRow, LiabilityAnalytics, MyToday, OffboardingCase, OnbBoardRow, OnbTask, OnbTemplate, PayrollAdjustment, PayrollAnalytics, PayrollRun, PayrollSettingsRow, Payslip, PayslipRow, Punch, Review, ReviewAnswer, ReviewCycle, ReviewTemplate, SalaryComponent, SelfLeave, SelfRequest, Shift, TeamCalendar, WorkLocation, WorkforceAnalytics } from '../types/hr';
 import type { JdContent, JdDraftSource, JdStarter, JdVersionList, JobDescription } from '../types/hr';
 import type { AuditEntry, ConversionPrefill, Employee, EmployeeProbation, EmployeeInput, HistoryRow, JobInput, OrgChart, Position, PositionFromJobs, PositionInput } from '../types/hr';
 
@@ -72,6 +65,12 @@ export const hrService = {
   jdPublish: (companyId: string, jdId: string) =>
     call<{ data: JobDescription }>(companyId, 'post', `/job-descriptions/${jdId}/publish`).then((r) => r.data),
 
+  jdTemplates: (companyId: string) => call<{ data: JdTemplate[] }>(companyId, 'get', '/job-description-templates').then((r) => r.data),
+  jdCreateTemplate: (companyId: string, body: JdTemplateInput) =>
+    call<{ data: JdTemplate }>(companyId, 'post', '/job-description-templates', body).then((r) => r.data),
+  jdUpdateTemplate: (companyId: string, id: string, body: Partial<JdTemplateInput>) =>
+    call<{ data: JdTemplate }>(companyId, 'patch', `/job-description-templates/${id}`, body).then((r) => r.data),
+  jdDeleteTemplate: (companyId: string, id: string) => call<{ success: boolean }>(companyId, 'delete', `/job-description-templates/${id}`),
   // AI writes the draft's content (not saved: the editor shows it for review).
   jdAiDraft: (companyId: string, jdId: string, body: { notes?: string; current?: JdContent | null }) =>
     call<{ data: JdContent }>(companyId, 'post', `/job-descriptions/${jdId}/ai-draft`, body).then((r) => r.data),
