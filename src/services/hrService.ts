@@ -3,7 +3,7 @@
 import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
-import type { CompanyDocRow, DocumentTypeDef, Bilingual, ChecklistTemplateItem, AnalyticsFilters, DrillQuery, DrillRow, Asset, AssetAssignment, Assignment, AttendanceAnalytics, AttendanceDay, BoardRow, CompensationRow, Correction, CycleStats, DocumentType, EmployeeDoc, Goal, Holiday, JdTemplate, JdTemplateInput, LeaveBalance, LeaveRequest, LeaveRequestInput, LeaveSetup, LeaveType, LedgerRow, LiabilityAnalytics, MyToday, OffboardingCase, OnbBoardRow, OnbTask, OnbTemplate, PayrollAdjustment, PayrollAnalytics, PayrollRun, PayrollSettingsRow, Payslip, PayslipRow, Punch, Review, ReviewAnswer, ReviewCycle, ReviewTemplate, SalaryComponent, SelfLeave, SelfRequest, Shift, ShiftRotation, CheckinException, ScheduleDay, TeamCalendar, WorkLocation, WorkforceAnalytics } from '../types/hr';
+import type { CompanyDocRow, DocumentTypeDef, Bilingual, ChecklistTemplateItem, AnalyticsFilters, DrillQuery, DrillRow, Asset, AssetAssignment, Assignment, AttendanceAnalytics, AttendanceDay, BoardRow, CompensationRow, Correction, CycleStats, DocumentType, EmployeeDoc, Goal, Holiday, JdTemplate, JdTemplateInput, LeaveBalance, LeaveRequest, LeaveRequestInput, LeaveSetup, LeaveType, LedgerRow, LiabilityAnalytics, MyToday, OffboardingCase, OnbBoardRow, OnbTask, OnbTemplate, PayrollAdjustment, PayrollAnalytics, PayrollRun, PayrollSettingsRow, Payslip, PayslipRow, Punch, Review, ReviewAnswer, PeerRequest, ReviewCycle, ReviewTemplate, SalaryComponent, SelfLeave, SelfRequest, Shift, ShiftRotation, CheckinException, ScheduleDay, TeamCalendar, WorkLocation, WorkforceAnalytics } from '../types/hr';
 import type { Bi as JdBi, JdContent, JdDraftSource, JdStarter, JdVersionList, JobDescription } from '../types/hr';
 import type { AuditEntry, ConversionPrefill, Employee, EmployeeProbation, EmployeeInput, HistoryRow, JobInput, OrgChart, Position, PositionFromJobs, PositionInput } from '../types/hr';
 
@@ -226,6 +226,9 @@ export const hrService = {
     call<{ data: { reviews: Review[]; completion: CycleStats } }>(c, 'get', '/performance/reviews', undefined, params).then((r) => r.data),
   myReviews: (c: string) => call<{ data: Review[] }>(c, 'get', '/performance/my-reviews').then((r) => r.data),
   review: (c: string, id: string) => call<{ data: Review }>(c, 'get', `/performance/reviews/${id}`).then((r) => r.data),
+  setPeers: (c: string, id: string, peerEmployeeIds: string[]) => call(c, 'put', `/performance/reviews/${id}/peers`, { peerEmployeeIds }),
+  peerRequests: (c: string) => call<{ data: PeerRequest[] }>(c, 'get', '/performance/peer-requests').then((r) => r.data),
+  savePeerFeedback: (c: string, id: string, answers: ReviewAnswer[], submit: boolean) => call(c, 'put', `/performance/peer-feedback/${id}`, { answers, submit }),
   saveAnswers: (c: string, id: string, answers: ReviewAnswer[], submit: boolean) => call(c, 'put', `/performance/reviews/${id}/answers`, { answers, submit }),
   calibrate: (c: string, id: string, score: number | null, note: string) => call(c, 'post', `/performance/reviews/${id}/calibrate`, { score, note }),
   goals: (c: string, employeeId: string) => call<{ data: Goal[] }>(c, 'get', '/performance/goals', undefined, { employeeId }).then((r) => r.data),

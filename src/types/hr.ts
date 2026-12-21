@@ -589,6 +589,31 @@ export interface Review {
   calibratedScore: number | null;
   calibrationNote: string;
   role: 'employee' | 'manager' | 'hr';
+  /** HR list only: how many peers were asked / answered. */
+  peers?: { asked: number; submitted: number };
+  peerFeedback?: {
+    summary: PeerSummary | null;
+    /** HR only: who was asked (never who said what). */
+    peers?: Array<{ _id: string; peerEmployeeId: string; peer: { fullName: string; fullNameAr: string } | null; submitted: boolean; noLogin: boolean }>;
+  };
+}
+export interface PeerSummary {
+  asked: number;
+  submitted: number;
+  /** false below 2 answers, so nobody can tell who answered what. */
+  shown: boolean;
+  questions: Record<string, { average: number | null; count: number; comments: string[] }>;
+  score: number | null;
+}
+export interface PeerRequest {
+  _id: string;
+  reviewId: string;
+  cycleName: string;
+  cycleStatus: ReviewCycle['status'];
+  employee: { fullName: string; fullNameAr: string } | null;
+  template: { scaleMax: number; sections: ReviewSection[] } | null;
+  answers: ReviewAnswer[];
+  submittedAt: string | null;
 }
 export interface Goal { _id: string; employeeId: string; cycleId: string | null; title: string; description: string; weight: number; progress: number; dueDate: string | null; status: 'open' | 'done' | 'dropped' }
 

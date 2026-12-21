@@ -2,12 +2,13 @@
 // dialog (answer your side; see the other side once shared; HR calibrates)
 // and the goals list.
 import { useEffect, useState } from 'react';
-import { Loader2, Plus, Target, Trash2 } from 'lucide-react';
+import { Loader2, MessageSquare, Plus, Target, Trash2, Users } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
-import { useCalibrate, useCreateGoal, useGoals, useReview, useSaveAnswers, useUpdateGoal } from '../../hooks/queries/usePerformance';
+import { useCalibrate, useCreateGoal, useGoals, usePeerRequests, useReview, useSaveAnswers, useSavePeerFeedback, useSetPeers, useUpdateGoal } from '../../hooks/queries/usePerformance';
+import { useEmployees } from '../../hooks/queries/useEmployees';
 import { formatDay } from '../../utils/hrFormat';
 import { Badge, Button, Card, Dialog, EmptyState, ErrorState, Field, IconButton, SkeletonRows, inputClass, textareaClass } from '../../pages/promos/components/PromoUI';
-import type { Goal, Review, ReviewAnswer } from '../../types/hr';
+import type { Goal, PeerRequest, Review, ReviewAnswer } from '../../types/hr';
 
 const pick = (b: { en?: string; ar?: string } | undefined, locale: string) => (b ? (locale === 'ar' ? b.ar || b.en : b.en || b.ar) || '' : '');
 
@@ -40,6 +41,7 @@ function ReviewForm({ companyId, review: r, onDone }: { companyId: string; revie
   const list = Object.values(answers);
   const max = r.template.scaleMax || 5;
   const hidden = r.cycleStatus === 'active' && r.role !== 'hr';
+  const peer = r.peerFeedback?.summary;
 
   return (
     <div className="space-y-5">
@@ -47,7 +49,12 @@ function ReviewForm({ companyId, review: r, onDone }: { companyId: string; revie
         <Badge tone={r.selfSubmittedAt ? 'green' : 'slate'}>{r.selfSubmittedAt ? t('selfDone', 'hr') : t('selfPending', 'hr')}</Badge>
         <Badge tone={r.managerSubmittedAt ? 'green' : 'slate'}>{r.managerSubmittedAt ? t('managerDone', 'hr') : t('managerPending', 'hr')}</Badge>
         {hidden && <span className="text-slate-500">{t('hiddenUntilShared', 'hr')}</span>}
+        {peer && peer.asked > 0 && (
+          <Badge tone={peer.shown ? 'blue' : 'slate'}>{t('peerProgress', 'hr', { done: peer.submitted, total: peer.asked })}</Badge>
+        )}
+        {peer && peer.asked > 0 && !peer.shown && <span className="text-slate-500">{t('peerHiddenUntilTwo', 'hr')}</span>}
       </div>
+      {r.role === 'hr' && <PeersEditor companyId={companyId} review={r} />}
       {(save.error || calibrate.error) && <p role="alert" className="text-sm text-rose-600">{save.error?.message || calibrate.error?.message}</p>}
       {r.template.sections.map((sec, si) => (
         <section key={sec._id || si} className="space-y-3">
@@ -80,6 +87,15 @@ function ReviewForm({ companyId, review: r, onDone }: { companyId: string; revie
                     {r.role === 'employee' ? t('managerSaid', 'hr') : t('employeeSaid', 'hr')}: {o.rating != null ? `${o.rating}/${max}` : ''} {o.text}
                   </p>
                 )}
+                {peer?.shown && peer.questions[qid] && (peer.questions[qid].average != null || peer.questions[qid].comments.length > 0) && (
+                  <div className="mt-2 rounded-lg bg-violet-50 px-3 py-2 text-xs text-violet-900 dark:bg-violet-500/10 dark:text-violet-200">
+                    <span className="font-medium">{t('peersSaid', 'hr', { n: peer.submitted })}</span>
+                    {peer.questions[qid].average != null && <>: <span dir="ltr">{peer.questions[qid].average}/{max}</span></>}
+                    {peer.questions[qid].comments.length > 0 && (
+                      <ul className="mt-1 list-disc space-y-0.5 ps-4">{peer.questions[qid].comments.map((c, i) => <li key={i}>{c}</li>)}</ul>
+                    )}
+                  </div>
+                )}
                 {r.role === 'hr' && (
                   <div className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
                     <p className="rounded-lg bg-slate-50 px-3 py-2 dark:bg-slate-800">{t('selfReview', 'hr')}: {hrSelf(qid)?.rating != null ? `${hrSelf(qid)!.rating}/${max}` : '—'} {hrSelf(qid)?.text}</p>
@@ -94,6 +110,7 @@ function ReviewForm({ companyId, review: r, onDone }: { companyId: string; revie
       <div className="flex flex-wrap gap-4 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800">
         <span>{t('selfScore', 'hr')}: <b dir="ltr">{r.selfScore ?? '—'}</b></span>
         <span>{t('managerScore', 'hr')}: <b dir="ltr">{r.score ?? '—'}</b></span>
+        {peer?.shown && peer.score != null && <span>{t('peerScore', 'hr')}: <b dir="ltr">{peer.score}</b></span>}
         {r.calibratedScore != null && <span>{t('finalScore', 'hr')}: <b dir="ltr">{r.calibratedScore}</b></span>}
       </div>
       {editable && (
@@ -110,6 +127,134 @@ function ReviewForm({ companyId, review: r, onDone }: { companyId: string; revie
         </div>
       )}
     </div>
+  );
+}
+
+// HR: who gives 360 feedback on this review (3 to 5 colleagues works best).
+function PeersEditor({ companyId, review: r }: { companyId: string; review: Review }) {
+  const { t, locale } = useLocale();
+  const peers = r.peerFeedback?.peers || [];
+  const [editing, setEditing] = useState(false);
+  const [chosen, setChosen] = useState<string[]>(peers.map((p) => p.peerEmployeeId));
+  const [adding, setAdding] = useState('');
+  const { data: people } = useEmployees(editing ? companyId : null, { limit: 200, status: 'active,on_leave' });
+  const setPeers = useSetPeers(companyId);
+  const open = r.cycleStatus === 'draft' || r.cycleStatus === 'active';
+  const name = (p: { fullName: string; fullNameAr: string } | null | undefined) => (p ? (locale === 'ar' ? p.fullNameAr || p.fullName : p.fullName) : '—');
+  const nameById = Object.fromEntries((people?.data || []).map((p) => [p._id, name(p)]));
+  peers.forEach((p) => { nameById[p.peerEmployeeId] ||= name(p.peer); });
+  const submittedIds = new Set(peers.filter((p) => p.submitted).map((p) => p.peerEmployeeId));
+  return (
+    <section className="space-y-2 rounded-xl border border-violet-200 p-3 dark:border-violet-500/30">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-sm font-semibold"><Users className="size-4 text-violet-500" />{t('peerFeedback', 'hr')}</h3>
+        {open && !editing && <Button size="sm" onClick={() => { setChosen(peers.map((p) => p.peerEmployeeId)); setEditing(true); }}>{t('choosePeers', 'hr')}</Button>}
+      </div>
+      <p className="text-xs text-slate-500">{t('peerFeedbackHint', 'hr')}</p>
+      {!editing ? (
+        peers.length ? (
+          <ul className="flex flex-wrap gap-2 text-xs">
+            {peers.map((p) => (
+              <li key={p._id} className="rounded-full bg-slate-100 px-2 py-0.5 dark:bg-slate-800">
+                {name(p.peer)} · {p.submitted ? t('peerAnswered', 'hr') : p.noLogin ? t('peerNoLogin', 'hr') : t('peerWaiting', 'hr')}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-xs text-slate-500">{t('noPeersYet', 'hr')}</p>
+      ) : (
+        <div className="space-y-2">
+          <ul className="flex flex-wrap gap-2 text-xs">
+            {chosen.map((id) => (
+              <li key={id} className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-violet-800 dark:bg-violet-500/10 dark:text-violet-200">
+                {nameById[id] || '…'}
+                {!submittedIds.has(id) && <button type="button" aria-label={t('delete', 'hr')} className="text-violet-500 hover:text-rose-600" onClick={() => setChosen((c) => c.filter((x) => x !== id))}>×</button>}
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap items-center gap-2">
+            <select aria-label={t('addPeer', 'hr')} className={`${inputClass} !w-64`} value={adding} onChange={(e) => setAdding(e.target.value)}>
+              <option value="">{t('addPeer', 'hr')}</option>
+              {(people?.data || []).filter((p) => p._id !== r.employeeId && !chosen.includes(p._id)).map((p) => <option key={p._id} value={p._id}>{name(p)}</option>)}
+            </select>
+            <Button size="sm" disabled={!adding || chosen.length >= 8} onClick={() => { setChosen((c) => [...c, adding]); setAdding(''); }}>{t('add', 'hr')}</Button>
+            <span className={`text-xs ${chosen.length >= 3 && chosen.length <= 5 ? 'text-slate-500' : 'text-amber-700'}`}>{t('peerCountHint', 'hr', { n: chosen.length })}</span>
+          </div>
+          {setPeers.error && <p role="alert" className="text-xs text-rose-600">{setPeers.error.message}</p>}
+          <div className="flex justify-end gap-2">
+            <Button size="sm" onClick={() => setEditing(false)}>{t('cancel', 'hr')}</Button>
+            <Button size="sm" variant="primary" loading={setPeers.isPending} onClick={() => setPeers.mutate({ id: r._id, peerEmployeeIds: chosen }, { onSuccess: () => setEditing(false) })}>{t('save', 'hr')}</Button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// Feedback the signed-in user was asked to give on colleagues (360).
+export function PeerRequestsList({ companyId }: { companyId: string }) {
+  const { t, locale } = useLocale();
+  const q = usePeerRequests(companyId);
+  const [open, setOpen] = useState<PeerRequest | null>(null);
+  const rows = q.data || [];
+  if (!rows.length) return null;
+  return (
+    <Card className="space-y-2 p-4">
+      <h3 className="flex items-center gap-2 text-sm font-semibold"><MessageSquare className="size-4 text-violet-500" />{t('peerRequests', 'hr')}</h3>
+      <p className="text-xs text-slate-500">{t('peerRequestsHint', 'hr')}</p>
+      <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+        {rows.map((f) => (
+          <li key={f._id} className="flex items-center justify-between gap-3 py-2 text-sm">
+            <span>{f.employee ? (locale === 'ar' ? f.employee.fullNameAr || f.employee.fullName : f.employee.fullName) : '—'} <span className="text-xs text-slate-500">· {f.cycleName}</span></span>
+            {f.submittedAt ? <Badge tone="green">{t('peerAnswered', 'hr')}</Badge> : f.cycleStatus === 'active' ? <Button size="sm" variant="primary" onClick={() => setOpen(f)}>{t('giveFeedback', 'hr')}</Button> : <Badge tone="slate">{t('peerClosed', 'hr')}</Badge>}
+          </li>
+        ))}
+      </ul>
+      {open && <PeerFeedbackDialog companyId={companyId} request={open} onClose={() => setOpen(null)} />}
+    </Card>
+  );
+}
+
+function PeerFeedbackDialog({ companyId, request: f, onClose }: { companyId: string; request: PeerRequest; onClose: () => void }) {
+  const { t, locale } = useLocale();
+  const save = useSavePeerFeedback(companyId);
+  const [answers, setAnswers] = useState<Record<string, ReviewAnswer>>(() => Object.fromEntries(f.answers.map((a) => [a.questionId, a])));
+  const set = (qid: string, patch: Partial<ReviewAnswer>) => setAnswers((a) => ({ ...a, [qid]: { questionId: qid, rating: a[qid]?.rating ?? null, text: a[qid]?.text ?? '', ...patch } }));
+  const max = f.template?.scaleMax || 5;
+  const list = Object.values(answers);
+  return (
+    <Dialog open size="lg" onClose={onClose} title={`${t('giveFeedback', 'hr')} · ${f.employee ? (locale === 'ar' ? f.employee.fullNameAr || f.employee.fullName : f.employee.fullName) : ''}`} description={t('peerAnonymousNote', 'hr')}
+      footer={<>
+        <Button onClick={onClose}>{t('cancel', 'hr')}</Button>
+        <Button loading={save.isPending} onClick={() => save.mutate({ id: f._id, answers: list, submit: false })}>{t('saveDraft', 'hr')}</Button>
+        <Button variant="primary" loading={save.isPending} onClick={() => save.mutate({ id: f._id, answers: list, submit: true }, { onSuccess: onClose })}>{t('submitReview', 'hr')}</Button>
+      </>}>
+      <div className="space-y-4">
+        {save.error && <p role="alert" className="text-sm text-rose-600">{save.error.message}</p>}
+        {(f.template?.sections || []).map((sec, si) => (
+          <section key={sec._id || si} className="space-y-3">
+            <h3 className="text-sm font-semibold">{pick(sec.title, locale)}</h3>
+            {sec.questions.map((qq) => {
+              const qid = qq._id!;
+              const a = answers[qid];
+              return (
+                <div key={qid} className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                  <div className="text-sm">{pick(qq.text, locale)}</div>
+                  {qq.type === 'rating' && (
+                    <div className="mt-2 flex flex-wrap gap-1" role="radiogroup" aria-label={pick(qq.text, locale)}>
+                      {Array.from({ length: max }, (_, i) => i + 1).map((n) => (
+                        <button key={n} type="button" role="radio" aria-checked={a?.rating === n} onClick={() => set(qid, { rating: n })}
+                          className={`size-9 rounded-lg border text-sm ${a?.rating === n ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-300 dark:border-slate-700'}`}>{n}</button>
+                      ))}
+                    </div>
+                  )}
+                  <textarea aria-label={t('comment', 'hr')} className={`${textareaClass} mt-2`} placeholder={t('comment', 'hr')} value={a?.text || ''} onChange={(e) => set(qid, { text: e.target.value })} />
+                </div>
+              );
+            })}
+          </section>
+        ))}
+      </div>
+    </Dialog>
   );
 }
 

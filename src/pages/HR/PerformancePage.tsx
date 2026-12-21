@@ -6,7 +6,7 @@ import { ClipboardList, Gauge, ListChecks, Plus, Rocket, Trash2 } from 'lucide-r
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
 import { CompanyPickerState, useCompanyFromUrl } from '../../components/common/CompanyPicker';
-import { ReviewDialog } from '../../components/hr/PerformanceBits';
+import { PeerRequestsList, ReviewDialog } from '../../components/hr/PerformanceBits';
 import { useEmployees } from '../../hooks/queries/useEmployees';
 import { useDepartments } from '../../hooks/queries/useDepartments';
 import { useCreateCycle, useCycles, useLaunchCycle, useReviewTemplates, useReviews, useSaveReviewTemplate, useSetCycleStatus } from '../../hooks/queries/usePerformance';
@@ -35,6 +35,7 @@ export default function PerformancePage() {
   return (
     <PageShell title={t('performance', 'hr')} subtitle={t('performanceSubtitle', 'hr')}>
       <TabBar<Tab> ariaLabel={t('performance', 'hr')} value={tab} onChange={setTab} tabs={tabs} />
+      {tab === 'toReview' && <PeerRequestsList companyId={companyId} />}
       {tab === 'toReview' && <ToReviewTab companyId={companyId} />}
       {tab === 'cycles' && <CyclesTab companyId={companyId} />}
       {tab === 'templates' && <TemplatesTab companyId={companyId} />}
@@ -186,7 +187,7 @@ function CycleReviewsDialog({ companyId, cycle, onClose }: { companyId: string; 
     <Dialog open onClose={onClose} size="xl" title={cycle.name} description={q.data ? t('completionLine', 'hr', { self: q.data.completion.selfDone, manager: q.data.completion.managerDone, total: q.data.completion.total }) : undefined}>
       {!q.data ? <table className="w-full"><tbody><SkeletonRows rows={4} cols={4} /></tbody></table> : (
         <Table minWidth={700}>
-          <thead><tr><Th>{t('name', 'hr')}</Th><Th>{t('reviewer', 'hr')}</Th><Th>{t('selfReview', 'hr')}</Th><Th>{t('managerReview', 'hr')}</Th><Th>{t('finalScore', 'hr')}</Th></tr></thead>
+          <thead><tr><Th>{t('name', 'hr')}</Th><Th>{t('reviewer', 'hr')}</Th><Th>{t('selfReview', 'hr')}</Th><Th>{t('managerReview', 'hr')}</Th><Th>{t('peerFeedback', 'hr')}</Th><Th>{t('finalScore', 'hr')}</Th></tr></thead>
           <tbody>
             {q.data.reviews.map((r) => (
               <tr key={r._id} className={`${rowClass} cursor-pointer`} onClick={() => setOpen(r._id)}>
@@ -194,6 +195,7 @@ function CycleReviewsDialog({ companyId, cycle, onClose }: { companyId: string; 
                 <Td>{r.reviewer ? (locale === 'ar' ? r.reviewer.fullNameAr || r.reviewer.fullName : r.reviewer.fullName) : <span className="text-amber-700">{t(r.reviewerMissing === 'no_login' ? 'noReviewerNoLogin' : 'noReviewerNoManager', 'hr')}</span>}{r.reviewer && r.reviewerMissing === 'no_login' && <span className="ms-1 text-xs text-amber-700">({t('reviewerNoLoginShort', 'hr')})</span>}</Td>
                 <Td>{r.selfSubmittedAt ? <span dir="ltr">{r.selfScore ?? '✓'}</span> : '—'}</Td>
                 <Td>{r.managerSubmittedAt ? <span dir="ltr">{r.score ?? '✓'}</span> : '—'}</Td>
+                <Td>{r.peers?.asked ? <span dir="ltr">{r.peers.submitted}/{r.peers.asked}</span> : <span className="text-xs text-slate-400">{t('choosePeers', 'hr')}</span>}</Td>
                 <Td><span dir="ltr">{r.calibratedScore ?? r.score ?? '—'}</span></Td>
               </tr>
             ))}

@@ -20,6 +20,9 @@ export const useCreateCycle = (c: string | null) => useM((b: { name: string; per
 export const useLaunchCycle = (c: string | null) => useM(({ id, employeeIds }: { id: string; employeeIds: string[] }) => hrService.launchCycle(c!, id, employeeIds));
 export const useSetCycleStatus = (c: string | null) => useM(({ id, status }: { id: string; status: string }) => hrService.setCycleStatus(c!, id, status));
 export const useSaveAnswers = (c: string | null) => useM(({ id, answers, submit }: { id: string; answers: ReviewAnswer[]; submit: boolean }) => hrService.saveAnswers(c!, id, answers, submit));
+export const useSetPeers = (c: string | null) => useM(({ id, peerEmployeeIds }: { id: string; peerEmployeeIds: string[] }) => hrService.setPeers(c!, id, peerEmployeeIds));
+export const usePeerRequests = (c: string | null) => useQuery({ queryKey: k('peerRequests', c), queryFn: () => hrService.peerRequests(c!), enabled: !!c });
+export const useSavePeerFeedback = (c: string | null) => useM(({ id, answers, submit }: { id: string; answers: ReviewAnswer[]; submit: boolean }) => hrService.savePeerFeedback(c!, id, answers, submit));
 export const useCalibrate = (c: string | null) => useM(({ id, score, note }: { id: string; score: number | null; note: string }) => hrService.calibrate(c!, id, score, note));
 export const useCreateGoal = (c: string | null) => useM((b: Partial<Goal> & { employeeId: string }) => hrService.createGoal(c!, b));
 type GoalPatch = { id: string; body: Partial<Goal> & { deleted?: boolean } };

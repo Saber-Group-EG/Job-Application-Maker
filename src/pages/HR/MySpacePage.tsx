@@ -8,7 +8,7 @@ import { useLocale } from '../../context/LocaleContext';
 import EmployeeDocumentsTab from '../../components/hr/EmployeeDocumentsTab';
 import EmployeeOnboardingTab from '../../components/hr/EmployeeOnboardingTab';
 import { PayslipDialog } from '../../components/hr/PayrollBits';
-import { GoalsList, ReviewDialog } from '../../components/hr/PerformanceBits';
+import { GoalsList, PeerRequestsList, ReviewDialog } from '../../components/hr/PerformanceBits';
 import { useMyReviews } from '../../hooks/queries/usePerformance';
 import { useAcknowledgeAsset, useMyAssets } from '../../hooks/queries/useAssetsOffboarding';
 import {
@@ -348,6 +348,7 @@ function MyPerformanceTab({ companyId, employeeId }: { companyId: string; employ
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="space-y-6">
+      <PeerRequestsList companyId={companyId} />
       <Card>
         <h3 className="border-b border-slate-200 p-4 text-sm font-semibold dark:border-slate-800">{t('myReviews', 'hr')}</h3>
         {!q.data?.length ? <EmptyState icon={<Gauge className="size-6" />} title={t('noReviewsYet', 'hr')} /> : (
