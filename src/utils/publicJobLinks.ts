@@ -39,5 +39,10 @@ export const formatSourceLabel = (channel?: string | null): string => {
   if (!value) return '';
   const known = SHARE_SOURCES.find((source) => source.value === value);
   if (known) return known.label;
+  // App ids and referrer hosts ("com.linkedin.android", "l.facebook.com")
+  // show as the site's name; the stored value is unchanged.
+  const parts = value.split(/[.\-_/:]+/);
+  const inside = SHARE_SOURCES.find((source) => source.value.length > 1 && parts.includes(source.value));
+  if (inside) return inside.label;
   return value.charAt(0).toUpperCase() + value.slice(1);
 };

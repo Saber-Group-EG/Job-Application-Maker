@@ -70,7 +70,8 @@ class RolesService {
   }
 
   async getAllRoles(): Promise<Role[]> {
-    const response = await this.request<Role[]>('get', this.ROLES_BASE, undefined, { deleted: "false" });
+    // Every role: the list is paged (10 by default) otherwise, which cut roles off the pickers.
+    const response = await this.request<Role[]>('get', this.ROLES_BASE, undefined, { deleted: "false", PageCount: "all" });
     return Array.isArray(response) ? response : [];
   }
 

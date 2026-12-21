@@ -209,6 +209,14 @@ export default function CreateUser() {
         };
       });
 
+    // A user with no company can't see anything (and an invitation then has no
+    // company sender): ask for one, except for a platform Super Admin.
+    // A role missing from the list is left to the server, which decides.
+    const pickedRole = roles.find((r) => r._id === formData.roleId);
+    if (normalizedCompanies.length === 0 && pickedRole && toPlainString(pickedRole.name).trim() !== 'Super Admin') {
+      throw new Error(t('createErrorNoCompany', 'users'));
+    }
+
     const permissions = userPermissions.map((item) => ({
       permission: item.permission,
       access: item.access,
@@ -219,7 +227,6 @@ export default function CreateUser() {
         email: formData.email,
         phone: formData.phone,
         roleId: formData.roleId,
-        isActive: true,
         companies: normalizedCompanies,
         permissions,
       });

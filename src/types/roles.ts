@@ -17,6 +17,10 @@ export interface Role {
   permissions?: Array<string | { permission: string | { _id: string; name?: string }; access?: string[] }>;
   isSystemRole?: boolean;
   singleCompany?: boolean;
+  // null = shared role (only a Super Admin changes it); set = a company's own role.
+  companyId?: string | { _id: string; name?: string } | null;
+  // Interviewer-style: only the applicants this user interviews.
+  assignedApplicantsOnly?: boolean;
   permissionsCount?: number;
   usersCount?: number;
   createdAt?: string;
@@ -32,6 +36,8 @@ export interface CreateRoleRequest {
   }[];
   isSystemRole?: boolean;
   singleCompany?: boolean;
+  companyId?: string | null;
+  assignedApplicantsOnly?: boolean;
 }
 
 export interface UpdateRoleRequest {
@@ -43,6 +49,7 @@ export interface UpdateRoleRequest {
   }[];
   isSystemRole?: boolean;
   singleCompany?: boolean;
+  assignedApplicantsOnly?: boolean;
 }
 
 export interface PermissionsResponse {

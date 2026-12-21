@@ -208,6 +208,11 @@ class UsersService extends BaseService {
     return this.request('post', '/users/invite', data);
   }
 
+  /** A fresh set-password link for a pending invitation (replaces the emailed one). */
+  async inviteLink(userId: string): Promise<{ url: string; expiresAt: string }> {
+    return this.request('post', `/users/${userId}/invite/link`);
+  }
+
   async resendInvitation(userId: string): Promise<{ emailed: boolean }> {
     return this.request('post', `/users/${userId}/invite/resend`);
   }

@@ -77,5 +77,6 @@
   "applicantVerificationWhatsapp": "توثيق المتقدمين برمز على واتساب",
   "jobsTelegramPosting": "نشر الوظائف على قنوات تيليجرام",
   "featureJobPostWriter": "كتابة منشورات الوظائف بالذكاء الاصطناعي",
-  "jobsSocialPosting": "نشر الوظائف على صفحات فيسبوك وإنستجرام"
+  "jobsSocialPosting": "نشر الوظائف على صفحات فيسبوك وإنستجرام",
+  "featureJdWriter": "كتابة الوصف الوظيفي بالذكاء الاصطناعي"
 }

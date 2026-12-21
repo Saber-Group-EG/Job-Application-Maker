@@ -12,10 +12,14 @@ import {
   ShieldCheck,
   Sparkles,
   UsersRound,
+  IdCard,
+  CalendarClock,
+  Route,
 } from 'lucide-react';
 import { ChevronDownIcon, HorizontaLDots } from '../icons';
 import { useSidebar } from '../context/SidebarContext';
 import { useAuth } from '../context/AuthContext';
+import { useCompanyFilter } from '../context/CompanyFilterContext';
 import { useCompanies } from '../hooks/queries/useCompanies';
 import { useMyApplicantPages } from '../hooks/queries/useUsers';
 import { useLocale } from '../context/LocaleContext';
@@ -74,7 +78,7 @@ const AppSidebar: React.FC = () => {
   // the backend enforces the real promo role list).
   const isHrManager = useMemo(() => {
     const roleName = user?.roleId?.name?.toLowerCase?.();
-    return String(roleName) === 'hr manager';
+    return String(roleName) === 'hr manager' || String(roleName) === 'hr & payroll manager';
   }, [user]);
 
   // The signed-in user's own applicant pages across their companies.
@@ -102,6 +106,7 @@ const AppSidebar: React.FC = () => {
       }));
   }, [myPages]);
 
+  const { isMultiCompany } = useCompanyFilter();
   const hasSingleAssignedCompany = useMemo(() => {
     const roleName = user?.roleId?.name?.toLowerCase?.();
     const isAdminRole = roleName === 'admin' || roleName === 'super admin';
@@ -227,6 +232,54 @@ const AppSidebar: React.FC = () => {
         },
       ],
     },
+    // HR lives in its own block, split by what the person is doing:
+    // the people themselves, their time and pay, and joining/leaving.
+    {
+      icon: <IdCard />,
+      name: 'People',
+      block: 'hr',
+      tKey: 'sectionPeople',
+      subItems: [
+        { name: 'Employees', tKey: 'employees', path: '/employees', show: can('Employee Management', 'read') },
+        { name: 'Org chart', tKey: 'orgChart', path: '/org-chart', show: can('Employee Management', 'read') },
+        { name: 'Employee requests', tKey: 'employeeRequests', path: '/hr-requests', show: can('Employee Management', 'read') },
+        { name: 'Documents', tKey: 'employeeDocuments', path: '/documents', show: can('Employee Management', 'read') },
+        { name: 'Assets', tKey: 'assets', path: '/assets', show: can('Employee Management', 'read') },
+        { name: 'HR analytics', tKey: 'hrAnalytics', path: '/hr-analytics', show: can('Employee Management', 'read') },
+      ],
+    },
+    {
+      icon: <CalendarClock />,
+      name: 'Time & pay',
+      block: 'hr',
+      tKey: 'sectionTimePay',
+      subItems: [
+        { name: 'Attendance', tKey: 'attendance', path: '/attendance', show: can('Attendance Management', 'read') },
+        { name: 'Leave', tKey: 'leave', path: '/leave', show: can('Leave Management', 'read') },
+        {
+          name: 'Payroll',
+          tKey: 'payroll',
+          path: '/payroll',
+          show: can('Payroll Management', 'read') && can('Employee Sensitive Data', 'read'),
+        },
+      ],
+    },
+    {
+      icon: <Route />,
+      name: 'Employee journey',
+      block: 'hr',
+      tKey: 'sectionJourney',
+      subItems: [
+        { name: 'Onboarding', tKey: 'onboarding', path: '/onboarding', show: can('Onboarding Management', 'read') },
+        {
+          name: 'Performance',
+          tKey: 'performance',
+          path: '/performance',
+          show: can('Performance Management', 'read') || can('Employee Management', 'read'),
+        },
+        { name: 'Offboarding', tKey: 'offboarding', path: '/offboarding', show: can('Employee Management', 'read') },
+      ],
+    },
     { icon: <BarChart3 />, name: 'Reports', tKey: 'reports', path: '/reports', show: can('Applicant Management', 'read'), block: 'company' },
     {
       icon: <Building2 />,
@@ -238,7 +291,8 @@ const AppSidebar: React.FC = () => {
           name: 'Companies',
           tKey: hasSingleAssignedCompany ? 'companyData' : 'companies',
           path: '/companies',
-          show: can('Company Management', 'read'),
+          // One company: no Companies list (its profile opens from Company settings).
+          show: can('Company Management', 'read') && isMultiCompany,
         },
         {
           // General defaults, statuses, rejection reasons, interview questions.
@@ -358,7 +412,13 @@ const AppSidebar: React.FC = () => {
     },
   ];
 
-  const navItems: NavItem[] = rawItems.flatMap((item) => {
+  // Employee self-service accounts (HR item 8) see only their own space.
+  const isEmployeeAccount = (user?.roleId as { name?: string } | undefined)?.name === 'Employee';
+  const sourceItems: NavItem[] = isEmployeeAccount
+    ? [{ icon: <IdCard />, name: 'My space', tKey: 'mySpace', path: '/me', block: 'overview' }]
+    : rawItems;
+
+  const navItems: NavItem[] = sourceItems.flatMap((item) => {
     if (!item.subItems) return item.show === false ? [] : [item];
     const visible = item.subItems.filter((s) => s.show !== false);
     if (visible.length === 0) return [];

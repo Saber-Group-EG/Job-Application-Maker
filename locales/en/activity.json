@@ -40,5 +40,9 @@
   "whatsappStatus_failed": "Failed",
   "addReason": "Add reason",
   "addNoShowReason": "Add reason for not showing up",
-  "editReasons": "Edit reasons"
+  "editReasons": "Edit reasons",
+  "detailsEdited": "Details edited",
+  "fieldsChanged": "Changed: {fields}",
+  "interviewRemoved": "Interview removed",
+  "applicantDeleted": "Applicant deleted"
 }

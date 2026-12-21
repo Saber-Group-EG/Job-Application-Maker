@@ -55,5 +55,21 @@
   "manageShort": "Manage",
   "groupApplicantSetup": "Setup",
   "integrations": "Integrations",
-  "interviews": "Interviews"
+  "interviews": "Interviews",
+  "sectionPeople": "People",
+  "employees": "Employees",
+  "orgChart": "Org chart",
+  "leave": "Leave",
+  "attendance": "Attendance",
+  "payroll": "Payroll",
+  "onboarding": "Onboarding",
+  "mySpace": "My space",
+  "employeeRequests": "Employee requests",
+  "performance": "Performance",
+  "assets": "Assets",
+  "offboarding": "Offboarding",
+  "sectionTimePay": "Time & pay",
+  "sectionJourney": "Employee journey",
+  "hrAnalytics": "HR analytics",
+  "employeeDocuments": "Documents"
 }

@@ -29,8 +29,11 @@ import {
   List,
   Send,
   X,
+  Link2,
 } from "lucide-react";
 import Swal from '../../../utils/swal';
+import { copyInviteLink } from '../../../utils/copyInviteLink';
+import { usersService } from '../../../services/usersService';
 import type { User } from "../../../types/users";
 import {
   Badge,
@@ -163,6 +166,10 @@ export default function Users() {
         <IconButton label={t('inviteResend', 'users')} onClick={() => handleResendInvite(user)}>
           <Send className="size-4" />
         </IconButton>
+        {/* A labelled button, not an icon: it is the one action people look for. */}
+        <Button size="sm" variant="ghost" icon={<Link2 className="size-4" />} onClick={() => copyInviteLink(() => usersService.inviteLink(user._id), t)}>
+          {t('inviteCopyLinkShort', 'users')}
+        </Button>
         <IconButton label={t('inviteCancel', 'users')} tone="danger" onClick={() => handleCancelInvite(user)}>
           <X className="size-4" />
         </IconButton>
@@ -371,7 +378,7 @@ export default function Users() {
                 <Th>{t('tableName', 'users')}</Th>
                 <Th>{t('tableRole', 'users')}</Th>
                 <Th>{t('tablePhone', 'users')}</Th>
-                <Th>{t('tableCompanies', 'users')}</Th>
+                {companyOptions.length > 1 && <Th>{t('tableCompanies', 'users')}</Th>}
                 <Th>{t('tableStatus', 'users')}</Th>
                 {canWrite && <Th align="end"><span className="sr-only">{t('tableActions', 'users')}</span></Th>}
               </tr>
@@ -395,11 +402,13 @@ export default function Users() {
                     </Td>
                     <Td className="whitespace-nowrap">{roleName}</Td>
                     <Td className={`whitespace-nowrap ${user.phone ? '' : 'text-slate-400'}`}><span dir="ltr">{user.phone || t('noSecureLine', 'users')}</span></Td>
-                    <Td>
-                      <span className="line-clamp-1 max-w-[16rem]" title={names.join(', ')}>
-                        {names.length ? names.join(', ') : <span className="text-slate-400">—</span>}
-                      </span>
-                    </Td>
+                    {companyOptions.length > 1 && (
+                      <Td>
+                        <span className="line-clamp-1 max-w-[16rem]" title={names.join(', ')}>
+                          {names.length ? names.join(', ') : <span className="text-slate-400">—</span>}
+                        </span>
+                      </Td>
+                    )}
                     <Td><span className="inline-flex items-center gap-1">{statusBadge(user, isActive)}{inviteActions(user)}</span></Td>
                     {canWrite && (
                       <Td align="end">

@@ -119,6 +119,8 @@ export type JobPosition = {
   _id: string;
   companyId: JobCompanyRef;
   departmentId: JobDepartmentRef;
+  /** HR position this job recruits for; its Job Description shows on the job page. */
+  positionId?: string | null;
   jobCode: string;
   slug?: string;
   order?: number;
@@ -172,6 +174,7 @@ export type JobPosition = {
 export type CreateJobPositionRequest = {
   companyId: string;
   departmentId: string;
+  positionId?: string | null;
   jobCode: string;
   createdBy?: string;
   order?: number;

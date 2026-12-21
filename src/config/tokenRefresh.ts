@@ -13,14 +13,20 @@ function extractTokens(data: any): {
   };
 }
 
-// Single-flight token refresh: concurrent callers share the same request
+// Single-flight token refresh: concurrent callers share the same request.
+// Across tabs (which share the stored tokens) refreshes take turns through a
+// Web Lock, and a tab that finds the token already renewed by another tab
+// uses that one instead of signing out.
 export async function refreshAccessToken(): Promise<string | null> {
-  const refreshToken = tokenStorage.getRefreshToken();
-  if (!refreshToken) return null;
-
+  if (!tokenStorage.getRefreshToken()) return null;
   if (refreshPromise) return refreshPromise;
 
-  refreshPromise = (async () => {
+  const startedWith = tokenStorage.getRefreshToken();
+  const run = async (): Promise<string | null> => {
+    const refreshToken = tokenStorage.getRefreshToken();
+    if (!refreshToken) return null;
+    // Another tab renewed while this one waited for its turn.
+    if (refreshToken !== startedWith && !isAccessTokenExpired(5000)) return tokenStorage.getAccessToken();
     try {
       const response = await fetch(
         `${import.meta.env.VITE_API_BASE_URL}/auth/refresh-token`,
@@ -32,6 +38,8 @@ export async function refreshAccessToken(): Promise<string | null> {
       );
 
       if (!response.ok) {
+        // Renewed by another tab in the meantime: not a dead session.
+        if (tokenStorage.getRefreshToken() !== refreshToken && !isAccessTokenExpired(5000)) return tokenStorage.getAccessToken();
         // Refresh token was rejected (expired/invalid) — session is dead
         tokenStorage.clearTokens();
         return null;
@@ -48,10 +56,13 @@ export async function refreshAccessToken(): Promise<string | null> {
     } catch {
       // Network error — keep tokens, retry later
       return null;
-    } finally {
-      refreshPromise = null;
     }
-  })();
+  };
+
+  const locks = typeof navigator !== "undefined" ? (navigator as any).locks : undefined;
+  refreshPromise = (locks?.request ? (locks.request("auth-token-refresh", run) as Promise<string | null>) : run()).finally(() => {
+    refreshPromise = null;
+  });
 
   return refreshPromise;
 }

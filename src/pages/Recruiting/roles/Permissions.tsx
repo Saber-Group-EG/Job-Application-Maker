@@ -13,7 +13,8 @@ import type { User } from "../../../services/usersService";
 import type { CreateRoleRequest } from "../../../services/rolesService";
 import { toPlainString } from "../../../utils/strings";
 import { Search, Shield, Users, Calendar, ArrowRight, X } from "lucide-react";
-import { Button, Card, CardToolbar, EmptyState, Field, IconButton, PageShell, SectionTitle, StatCard, Table, Td, Th, focusRing, inputClass, rowClass, ErrorState } from '../../../components/ui/kit';
+import { Badge, Button, Card, CardToolbar, EmptyState, Field, IconButton, PageShell, SectionTitle, StatCard, Table, Td, Th, focusRing, inputClass, rowClass, ErrorState } from '../../../components/ui/kit';
+import { canChangeRole, isSuperAdminUser, roleCompanyName, userCompanies } from './roleScope';
 
 type RoleForm = {
   name: string;
@@ -21,6 +22,8 @@ type RoleForm = {
   permissions: string[];
   isSystemRole?: boolean;
   singleCompany?: boolean;
+  companyId: string;
+  assignedApplicantsOnly: boolean;
 };
 
 const defaultRoleForm: RoleForm = {
@@ -29,12 +32,16 @@ const defaultRoleForm: RoleForm = {
   permissions: [],
   isSystemRole: false,
   singleCompany: false,
+  companyId: "",
+  assignedApplicantsOnly: false,
 };
 
 export default function Permissions() {
   const { t, locale } = useLocale();
   const navigate = useNavigate();
-  const { hasPermission } = useAuth();
+  const { hasPermission, user } = useAuth();
+  const isSuper = isSuperAdminUser(user);
+  const myCompanies = useMemo(() => userCompanies(user), [user]);
 
   // Check permissions
   const canRead = hasPermission("Role Management", "read");
@@ -42,8 +49,14 @@ export default function Permissions() {
 
   // React Query hooks - data fetching happens automatically
   const { data: roles = [], isLoading: rolesLoading, isError: rolesFailed, error: rolesError, refetch: refetchRoles } = useRoles();
-  const { data: permissions = [], isLoading: permissionsLoading } =
+  const { data: allPermissions = [], isLoading: permissionsLoading } =
     usePermissions();
+  // A role can only get access you have yourself (the server checks too).
+  const permissions = useMemo(
+    () => (isSuper ? allPermissions : allPermissions.filter((p) => hasPermission(p.name))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allPermissions, isSuper, user]
+  );
   const { data: usersData, isLoading: usersLoading } = useUsers();
   const users: User[] = useMemo(() => (Array.isArray(usersData) ? usersData : []), [usersData]);
 
@@ -114,7 +127,17 @@ export default function Permissions() {
       permission: permId,
       access: permissionAccess[permId] || [],
     }));
-    const payload = { name: roleForm.name, permissions: permissionsWithAccess };
+    const companyId = roleForm.companyId || (!isSuper && myCompanies.length === 1 ? myCompanies[0]._id : "");
+    if (!isSuper && !companyId) {
+      setFormError(t('rolesFormCompanyRequired', 'roles'));
+      return;
+    }
+    const payload = {
+      name: roleForm.name,
+      permissions: permissionsWithAccess,
+      ...(companyId ? { companyId } : {}),
+      assignedApplicantsOnly: roleForm.assignedApplicantsOnly,
+    };
 
     try {
       await createRoleMutation.mutateAsync(payload as CreateRoleRequest);
@@ -233,6 +256,37 @@ export default function Permissions() {
                     </Field>
                   </div>
 
+                  {(isSuper || myCompanies.length > 1) && (
+                    <div className="max-w-md">
+                      <Field label={t('rolesFormCompanyLabel', 'roles')} htmlFor="roleCompany" hint={isSuper ? t('rolesFormCompanyHintSuper', 'roles') : undefined}>
+                        <select
+                          id="roleCompany"
+                          value={roleForm.companyId}
+                          onChange={(e) => setRoleForm((prev) => ({ ...prev, companyId: e.target.value }))}
+                          className={inputClass}
+                        >
+                          <option value="">{isSuper ? t('rolesFormCompanyShared', 'roles') : t('rolesFormCompanyPick', 'roles')}</option>
+                          {myCompanies.map((c) => (
+                            <option key={c._id} value={c._id}>{c.name || c._id}</option>
+                          ))}
+                        </select>
+                      </Field>
+                    </div>
+                  )}
+
+                  <label className="flex max-w-xl cursor-pointer items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={roleForm.assignedApplicantsOnly}
+                      onChange={(e) => setRoleForm((prev) => ({ ...prev, assignedApplicantsOnly: e.target.checked }))}
+                      className="mt-0.5 size-4 cursor-pointer rounded border-slate-300 text-brand-500 focus:ring-brand-500/30"
+                    />
+                    <span>
+                      <span className="block text-sm font-medium text-slate-900 dark:text-white">{t('rolesAssignedOnlyLabel', 'roles')}</span>
+                      <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{t('rolesAssignedOnlyHint', 'roles')}</span>
+                    </span>
+                  </label>
+
                   <div>
                     <div className="mb-3 flex items-center justify-between">
                       <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{t('rolesFormPermissionsLabel', 'roles')}</p>
@@ -350,8 +404,10 @@ export default function Permissions() {
             ) : (
               <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">
                 {filteredRoles.map((role) => {
-                  const userCount = roleUserCounts[role._id] || 0;
+                  const userCount = role.usersCount ?? roleUserCounts[role._id] ?? 0;
                   const roleName = toPlainString(role.name);
+                  const changeable = canCreate && canChangeRole(role, user);
+                  const companyName = roleCompanyName(role);
                   return (
                     <div
                       key={role._id}
@@ -370,8 +426,12 @@ export default function Permissions() {
                           {role.description && (
                             <p className="mt-0.5 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">{role.description}</p>
                           )}
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            <Badge tone="slate">{companyName || (role.companyId ? t('rolesCompanyRole', 'roles') : t('rolesSharedRole', 'roles'))}</Badge>
+                            {role.assignedApplicantsOnly && <Badge tone="blue">{t('rolesAssignedOnlyBadge', 'roles')}</Badge>}
+                          </div>
                         </div>
-                        {canCreate && (
+                        {changeable && (
                           <div onClick={(e) => e.stopPropagation()} className="-me-1 -mt-1 flex items-center transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                             <IconButton label={t('edit', 'common')} onClick={() => navigate(`/role/${role._id}?edit=true`)}>
                               <PencilIcon className="size-4" />

@@ -1,6 +1,7 @@
 import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { recentErrorRef } from '../lib/userErrors';
+import type { JdPositionFacts, JobDescription } from '../types/hr';
 
 // ===== Types =====
 export interface JobOfferStatusCounts {
@@ -16,6 +17,24 @@ export type OfferStatus =
   | 'rejected'
   | 'expired';
 export type CommissionType = 'percentage' | 'fixed';
+export type PayPeriod = 'hourly' | 'daily' | 'weekly' | 'monthly' | 'annual';
+export const PAY_PERIODS: PayPeriod[] = ['monthly', 'annual', 'weekly', 'daily', 'hourly'];
+
+// An HR position as the offer form sees it: live facts + current JD version.
+export interface OfferPosition extends JdPositionFacts {
+  _id: string;
+  departmentId: string | null;
+  currentJd: { _id: string; version: number; publishedAt: string | null } | null;
+}
+// The JD version an offer points at (populated on reads).
+export type OfferJdRef = { _id: string; version: number; state: string; publishedAt: string | null; positionId: string };
+// The offer exactly as it went out (offer terms + full JD version).
+export interface OfferSentCopy {
+  snapshot: { offer: Partial<JobOffer> & Record<string, unknown>; jobDescription: JobDescription | null };
+  hash: string;
+  frozenAt: string;
+}
+export type OfferStatusLabels = Partial<Record<OfferStatus, { en?: string; ar?: string }>>;
 
 export type BulkCreateJobOfferPayload = Omit<
   CreateJobOfferPayload,
@@ -103,7 +122,13 @@ export interface JobOffer {
   intro?: BilingualField;
   acceptance?: BilingualField;
   compensationOrder?: number;
-  salary: { basic: number | null; currency: string };
+  salary: { basic: number | null; currency: string; period?: PayPeriod };
+  positionId?: string | null;
+  jobDescriptionId?: OfferJdRef | string | null;
+  startDate?: string | null;
+  probationMonths?: number | null;
+  sentSnapshotHash?: string | null;
+  sentSnapshotAt?: string | null;
   commissions: Commission[];
   sections: OfferSection[];
   status: OfferStatus;
@@ -143,7 +168,11 @@ export type CreateJobOfferPayload = {
   intro?: BilingualField;
   acceptance?: BilingualField;
   compensationOrder?: number;
-  salary?: { basic?: number | null; currency?: string };
+  salary?: { basic?: number | null; currency?: string; period?: PayPeriod };
+  positionId?: string | null;
+  jobDescriptionId?: string | null;
+  startDate?: string | null;
+  probationMonths?: number | null;
   commissions?: Omit<Commission, '_id'>[];
   sections?: Omit<OfferSection, '_id'>[];
   notes?: BilingualField | null;
@@ -281,9 +310,30 @@ class JobOffersService {
     jobTitle?: string;
     jobDescription?: string;
     prompt?: string;
+    hasJobDescription?: boolean;
   }): Promise<DraftOfferResult> {
     return this.request<DraftOfferResult>('post', '/job-offers/draft', payload);
+  }
+
+  // HR positions of a company with their current Job Description version.
+  async listOfferPositions(companyId: string): Promise<OfferPosition[]> {
+    return this.request<OfferPosition[]>('get', '/job-offers/positions', undefined, { companyId });
+  }
+
+  async getOfferJobDescription(jdId: string): Promise<JobDescription> {
+    return this.request<JobDescription>('get', `/job-offers/job-descriptions/${jdId}`);
+  }
+
+  async getSentCopy(offerId: string): Promise<OfferSentCopy> {
+    return this.request<OfferSentCopy>('get', `/job-offers/${offerId}/sent-copy`);
   }
 }
 
 export const jobOffersService = new JobOffersService();
+
+// The id of the JD version an offer points at, whether populated or not.
+export const offerJdId = (o?: { jobDescriptionId?: OfferJdRef | string | null } | null): string | null => {
+  const v = o?.jobDescriptionId;
+  if (!v) return null;
+  return typeof v === 'string' ? v : v._id;
+};

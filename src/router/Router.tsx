@@ -3,6 +3,7 @@ import { Suspense, lazy } from 'react';
 import { ScrollToTop } from '../components/common/ScrollToTop';
 import ProtectedRoute from './ProtectedRoute';
 import PermissionProtectedRoute from './PermissionProtectedRoute';
+import { useAuth } from '../context/AuthContext';
 import RoleProtectedRoute from './RoleProtectedRoute';
 import { paths, patterns } from './Paths';
 
@@ -30,6 +31,13 @@ const ForgotPassword = lazy(() => import('../pages/AuthPages/ForgotPassword'));
 const ResetPassword = lazy(() => import('../pages/AuthPages/ResetPassword'));
 const SignContract = lazy(() => import('../pages/Sign/SignContract'));
 const NotFound = lazy(() => import('../pages/OtherPage/NotFound'));
+
+// Employee self-service accounts land on their own space, not the recruiting dashboard.
+function HomeGate() {
+  const { user } = useAuth();
+  if ((user?.roleId as { name?: string } | undefined)?.name === 'Employee') return <Navigate to="/me" replace />;
+  return <Home />;
+}
 const AppLayout = lazy(() => import('../layout/AppLayout'));
 const Home = lazy(() => import('../pages/Dashboard/Home'));
 const NotificationsPage = lazy(() => import('../pages/Notifications/NotificationsPage'));
@@ -99,6 +107,21 @@ const InterviewSession = lazy(
 const MailPreview = lazy(
   () => import('../pages/Recruiting/applicants/MailPreview')
 );
+const EmployeesPage = lazy(() => import('../pages/HR/EmployeesPage'));
+const EmployeeProfile = lazy(() => import('../pages/HR/EmployeeProfile'));
+const OrgChartPage = lazy(() => import('../pages/HR/OrgChartPage'));
+const LeavePage = lazy(() => import('../pages/HR/LeavePage'));
+const AttendancePage = lazy(() => import('../pages/HR/AttendancePage'));
+const PayrollPage = lazy(() => import('../pages/HR/PayrollPage'));
+const HrAnalyticsPage = lazy(() => import('../pages/HR/HrAnalyticsPage'));
+const OnboardingPage = lazy(() => import('../pages/HR/OnboardingPage'));
+const MySpacePage = lazy(() => import('../pages/HR/MySpacePage'));
+const PerformancePage = lazy(() => import('../pages/HR/PerformancePage'));
+const AssetsPage = lazy(() => import('../pages/HR/AssetsPage'));
+const DocumentsPage = lazy(() => import('../pages/HR/DocumentsPage'));
+const OffboardingPage = lazy(() => import('../pages/HR/OffboardingPage'));
+const HrRequestsPage = lazy(() => import('../pages/HR/HrRequestsPage'));
+const PayrollRunPage = lazy(() => import('../pages/HR/PayrollRunPage'));
 const JobOffersPage = lazy(
   () => import('../pages/Recruiting/jobOffers/JobOffersPage')
 );
@@ -213,6 +236,9 @@ export default function App() {
 
           {/* Auth Routes */}
           <Route path={paths.auth.signIn} element={<SignIn />} />
+          {/* Common guesses for the sign-in address. */}
+          <Route path="/login" element={<Navigate to={paths.auth.signIn} replace />} />
+          <Route path="/admin/login" element={<Navigate to={paths.auth.signIn} replace />} />
           <Route path={paths.auth.signUp} element={<SignUp />} />
           <Route
             path={paths.auth.forgotPassword}
@@ -225,8 +251,35 @@ export default function App() {
           {/* Protected Routes */}
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
-              <Route path={paths.dashboard.home} element={<Home />} />
+              <Route path={paths.dashboard.home} element={<HomeGate />} />
+              {/* Employee self-service (no HR permission needed: everything is "me"). */}
+              <Route path={paths.hr.me} element={<MySpacePage />} />
+              {/* Reviewers (managers) need no HR permission; HR tabs check their own. */}
+              <Route path={paths.hr.performance} element={<PerformancePage />} />
               <Route path={paths.reports} element={<Reports />} />
+
+              {/* HR core */}
+              <Route element={<PermissionProtectedRoute requiredPermissions={['Employee Management']} />}>
+                <Route path={paths.hr.employees} element={<EmployeesPage />} />
+                <Route path="/employees/:id" element={<EmployeeProfile />} />
+                <Route path={paths.hr.orgChart} element={<OrgChartPage />} />
+                <Route path={paths.hr.onboarding} element={<OnboardingPage />} />
+                <Route path={paths.hr.requests} element={<HrRequestsPage />} />
+                <Route path={paths.hr.assets} element={<AssetsPage />} />
+                <Route path={paths.hr.documents} element={<DocumentsPage />} />
+                <Route path={paths.hr.offboarding} element={<OffboardingPage />} />
+                <Route path={paths.hr.analytics} element={<HrAnalyticsPage />} />
+              </Route>
+              <Route element={<PermissionProtectedRoute requiredPermissions={['Leave Management']} />}>
+                <Route path={paths.hr.leave} element={<LeavePage />} />
+              </Route>
+              <Route element={<PermissionProtectedRoute requiredPermissions={['Attendance Management']} />}>
+                <Route path={paths.hr.attendance} element={<AttendancePage />} />
+              </Route>
+              <Route element={<PermissionProtectedRoute requiredPermissions={['Payroll Management', 'Employee Sensitive Data']} requireAll />}>
+                <Route path={paths.hr.payroll} element={<PayrollPage />} />
+                <Route path="/payroll/runs/:id" element={<PayrollRunPage />} />
+              </Route>
               <Route path={paths.notifications} element={<NotificationsPage />} />
               <Route path={paths.interviews} element={<InterviewsPage />} />
 
@@ -463,7 +516,7 @@ export default function App() {
               </Route>
 
               {/* Promos (HR self-service) */}
-              <Route element={<RoleProtectedRoute roles={['hr manager']} />}>
+              <Route element={<RoleProtectedRoute roles={['hr manager', 'hr & payroll manager']} />}>
                 <Route path={paths.myPromos.root} element={<MyPromoCodes />} />
                 <Route
                   path={paths.myPromos.commissions}
