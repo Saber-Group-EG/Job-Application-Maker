@@ -103,12 +103,14 @@ export function useUpdateDepartment() {
       // Update the detail cache
       queryClient.setQueryData(departmentsKeys.detail(id), updatedDepartment);
       
-      // Update the list cache
-      queryClient.setQueryData<Department[]>(departmentsKeys.list(), (old) => {
-        if (!old) return [updatedDepartment];
-        return old.map(d => d._id === id ? updatedDepartment : d);
-      });
-      
+      // Patch every cached list (they are keyed by company filter, so a
+      // single list() key misses most of them), keeping populated fields the
+      // update response may leave as bare ids, then refetch to be sure.
+      queryClient.setQueriesData<Department[]>({ queryKey: departmentsKeys.lists() }, (old) =>
+        old?.map(d => d._id === id ? { ...d, ...updatedDepartment, companyId: d.companyId } : d)
+      );
+      queryClient.invalidateQueries({ queryKey: departmentsKeys.all });
+
       showSuccessToast(t('departmentUpdated', 'common'), t);
     },
     onError: (error: ApiError) => {
@@ -125,12 +127,12 @@ export function useDeleteDepartment() {
   return useMutation({
     mutationFn: (id: string) => departmentsService.deleteDepartment(id),
     onSuccess: (_, id) => {
-      // Remove from list cache
-      queryClient.setQueryData<Department[]>(departmentsKeys.list(), (old) => {
-        if (!old) return [];
-        return old.filter(d => d._id !== id);
-      });
-      
+      // Remove from every cached list, then refetch them
+      queryClient.setQueriesData<Department[]>({ queryKey: departmentsKeys.lists() }, (old) =>
+        old?.filter(d => d._id !== id)
+      );
+      queryClient.invalidateQueries({ queryKey: departmentsKeys.lists() });
+
       // Remove detail cache
       queryClient.removeQueries({ queryKey: departmentsKeys.detail(id) });
       
