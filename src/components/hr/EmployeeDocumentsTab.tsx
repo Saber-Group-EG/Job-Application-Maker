@@ -5,12 +5,12 @@ import { useMemo, useState } from 'react';
 import { ExternalLink, FileSignature, FileText, Image as ImageIcon, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
-import { useDeleteDocument, useEmployeeDocuments, useUpdateDocument, useUploadDocument } from '../../hooks/queries/useDocuments';
+import { docTypeLabel, useDeleteDocument, useDocumentTypes, useEmployeeDocuments, useUpdateDocument, useUploadDocument } from '../../hooks/queries/useDocuments';
 import { hrService } from '../../services/hrService';
 import { formatDay } from '../../utils/hrFormat';
 import { downloadSignedContract } from '../../utils/signedContractPdf';
 import { Badge, Button, Card, Dialog, EmptyState, ErrorState, Field, IconButton, SkeletonRows, inputClass, selectClass } from '../../pages/promos/components/PromoUI';
-import { DOCUMENT_TYPES, type DocumentType, type EmployeeDoc } from '../../types/hr';
+import type { DocumentType, EmployeeDoc } from '../../types/hr';
 
 const MAX = 10 * 1024 * 1024;
 const ACCEPT = 'application/pdf,image/jpeg,image/png';
@@ -21,6 +21,7 @@ export default function EmployeeDocumentsTab({ companyId, employeeId, self = fal
   const { t, locale } = useLocale();
   const { hasPermission } = useAuth();
   const q = useEmployeeDocuments(companyId, employeeId);
+  const types = useDocumentTypes(companyId);
   const del = useDeleteDocument(companyId, employeeId);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<EmployeeDoc | null>(null);
@@ -33,8 +34,10 @@ export default function EmployeeDocumentsTab({ companyId, employeeId, self = fal
   const groups = useMemo(() => {
     const m = new Map<DocumentType, EmployeeDoc[]>();
     for (const d of q.data || []) m.set(d.type, [...(m.get(d.type) || []), d]);
-    return DOCUMENT_TYPES.filter((ty) => m.has(ty)).map((ty) => [ty, m.get(ty)!] as const);
-  }, [q.data]);
+    // The company's order first, then any type no longer on its list.
+    const order = (types.data || []).map((x) => x.key);
+    return [...m.keys()].sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999)).map((ty) => [ty, m.get(ty)!] as const);
+  }, [q.data, types.data]);
 
   const open = async (d: EmployeeDoc) => {
     setOpening(d._id);
@@ -70,7 +73,7 @@ export default function EmployeeDocumentsTab({ companyId, employeeId, self = fal
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {groups.map(([type, docs]) => (
             <section key={type} className="p-4">
-              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t(`doc_${type}`, 'hr')}</h4>
+              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{docTypeLabel(types.data, type, locale, t)}</h4>
               <ul className="space-y-2">
                 {docs.map((d) => {
                   const expiry = d.expiryDate?.slice(0, 10);
@@ -82,7 +85,7 @@ export default function EmployeeDocumentsTab({ companyId, employeeId, self = fal
                       <button type="button" onClick={() => void open(d)} disabled={opening === d._id} className="flex min-w-0 items-center gap-3 text-start hover:text-brand-600">
                         <Icon className="size-5 shrink-0 text-slate-400" aria-hidden="true" />
                         <span className="min-w-0">
-                          <span className="block truncate text-sm font-medium">{d.title || d.fileName || t(`doc_${d.type}`, 'hr')}</span>
+                          <span className="block truncate text-sm font-medium">{d.title || d.fileName || docTypeLabel(types.data, d.type, locale, t)}</span>
                           <span className="block text-xs text-slate-500">
                             {d.kind === 'contract'
                               ? t('signedOn', 'hr', { date: formatDay(d.signedAt, locale) })
@@ -118,7 +121,8 @@ export default function EmployeeDocumentsTab({ companyId, employeeId, self = fal
 }
 
 function DocumentDialog({ companyId, employeeId, doc, onClose, self = false }: { companyId: string; employeeId: string; doc?: EmployeeDoc; onClose: () => void; self?: boolean }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const types = useDocumentTypes(companyId);
   const upload = useUploadDocument(companyId, employeeId);
   const update = useUpdateDocument(companyId, employeeId);
   const [file, setFile] = useState<File | null>(null);
@@ -154,7 +158,7 @@ function DocumentDialog({ companyId, employeeId, doc, onClose, self = false }: {
         )}
         <Field label={t('documentType', 'hr')} htmlFor="doc-type">
           <select id="doc-type" className={selectClass} value={f.type} onChange={(e) => setF((s) => ({ ...s, type: e.target.value as DocumentType }))}>
-            {DOCUMENT_TYPES.filter((x) => x !== 'contract' || doc?.type === 'contract').map((x) => <option key={x} value={x}>{t(`doc_${x}`, 'hr')}</option>)}
+            {(types.data || []).filter((x) => (x.key !== 'contract' && x.active !== false) || x.key === doc?.type).map((x) => <option key={x.key} value={x.key}>{docTypeLabel(types.data, x.key, locale, t)}</option>)}
           </select>
         </Field>
         <Field label={t('documentTitle', 'hr')} htmlFor="doc-title" optional><input id="doc-title" className={inputClass} value={f.title} onChange={(e) => setF((s) => ({ ...s, title: e.target.value }))} /></Field>

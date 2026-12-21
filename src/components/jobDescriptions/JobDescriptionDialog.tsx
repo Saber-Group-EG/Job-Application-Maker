@@ -194,7 +194,10 @@ function StartPanel({ companyId, canWrite, pending, error, onStart }: {
             </select>
           </Field>
           {summary && pick(summary) && <p className="text-xs text-slate-500">{pick(summary)}</p>}
-          <p className="text-xs text-slate-500">{t('tplManageHint', 'jd')}</p>
+          <p className="text-xs text-slate-500">
+            {t('tplManageHint', 'jd')}{' '}
+            <a href={`/company-settings/jd-templates?company=${companyId}`} target="_blank" rel="noopener" className="font-medium text-brand-600 hover:underline">{t('tplManageLink', 'jd')}</a>
+          </p>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" icon={<FilePlus2 className="size-4" />} disabled={!value} loading={pending} onClick={start}>
               {t('startFromTemplate', 'jd')}

@@ -44,6 +44,7 @@ export default function EmployeeAttendanceTab({ companyId, employeeId }: { compa
         </div>
         <div className="flex gap-2">
           {canCorrect && <Button icon={<Plus className="size-4" />} onClick={() => setCorrecting({ kind: 'add' })}>{t('addMissingPunch', 'hr')}</Button>}
+          {canAdmin && <Button variant="ghost" onClick={() => window.open(`/company-settings/shifts?company=${companyId}`, '_blank', 'noopener')}>{t('manageShifts', 'hr')}</Button>}
           {canAdmin && <Button variant="primary" onClick={() => setAssigning(true)}>{t('assignShift', 'hr')}</Button>}
         </div>
       </Card>

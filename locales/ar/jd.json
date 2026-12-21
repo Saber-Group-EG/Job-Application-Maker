@@ -136,7 +136,8 @@
   "tplNameRequired": "اكتب اسماً للقالب",
   "tplCompanyGroup": "قوالبك",
   "tplBuiltInGroup": "القوالب الجاهزة",
-  "tplManageHint": "أدر قوالبك من الهيكل التنظيمي ← قوالب الوصف الوظيفي.",
+  "tplManageHint": "قوالب شركتك موجودة في إعدادات الشركة.",
   "tplSaveAs": "حفظ كقالب",
-  "tplSaved": "تم الحفظ كقالب"
+  "tplSaved": "تم الحفظ كقالب",
+  "tplManageLink": "إدارة القوالب"
 }

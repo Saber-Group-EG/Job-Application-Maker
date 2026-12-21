@@ -136,7 +136,8 @@
   "tplNameRequired": "Give the template a name",
   "tplCompanyGroup": "Your templates",
   "tplBuiltInGroup": "Built-in templates",
-  "tplManageHint": "Manage your templates in Org structure → JD templates.",
+  "tplManageHint": "Your company's templates are in Company settings.",
   "tplSaveAs": "Save as template",
-  "tplSaved": "Saved as a template"
+  "tplSaved": "Saved as a template",
+  "tplManageLink": "Manage templates"
 }

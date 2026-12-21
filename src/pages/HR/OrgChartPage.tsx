@@ -3,10 +3,9 @@
 // positions list (title, department, grade, headcount budget).
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Briefcase, Building2, FileStack, ChevronDown, ChevronRight, ChevronLeft, FileText, Network, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
+import { Briefcase, Building2, ChevronDown, ChevronRight, ChevronLeft, FileText, Network, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
 import JobDescriptionDialog from '../../components/jobDescriptions/JobDescriptionDialog';
 import PositionsFromJobsDialog from '../../components/hr/PositionsFromJobsDialog';
-import JdTemplatesTab from '../../components/jobDescriptions/JdTemplatesTab';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
 import { CompanyPickerState, useCompanyFromUrl } from '../../components/common/CompanyPicker';
@@ -18,14 +17,14 @@ import {
 } from '../promos/components/PromoUI';
 import type { OrgChart, OrgNode, Position } from '../../types/hr';
 
-type Tab = 'chart' | 'positions' | 'templates';
+type Tab = 'chart' | 'positions';
 type View = 'lines' | 'departments';
 
 export default function OrgChartPage() {
   const { t } = useLocale();
   const companyId = useCompanyFromUrl();
   const [params] = useSearchParams();
-  const [tab, setTab] = useState<Tab>(params.get('tab') === 'positions' ? 'positions' : params.get('tab') === 'templates' ? 'templates' : 'chart');
+  const [tab, setTab] = useState<Tab>(params.get('tab') === 'positions' ? 'positions' : 'chart');
   const { data, isLoading, isError, error, refetch } = useOrgChart(companyId);
 
   if (!companyId) {
@@ -45,7 +44,6 @@ export default function OrgChartPage() {
         tabs={[
           { value: 'chart', label: t('tabChart', 'hr'), icon: <Network className="size-4" /> },
           { value: 'positions', label: t('tabPositions', 'hr'), icon: <Building2 className="size-4" /> },
-          { value: 'templates', label: t('tabJdTemplates', 'jd'), icon: <FileStack className="size-4" /> },
         ]}
       />
       {isError ? (
@@ -54,8 +52,6 @@ export default function OrgChartPage() {
         <Card><table className="w-full"><tbody><SkeletonRows rows={6} cols={3} /></tbody></table></Card>
       ) : tab === 'chart' ? (
         <ChartTab companyId={companyId} data={data} />
-      ) : tab === 'templates' ? (
-        <JdTemplatesTab companyId={companyId} />
       ) : (
         <PositionsTab companyId={companyId} data={data} />
       )}

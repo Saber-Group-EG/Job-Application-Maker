@@ -103,7 +103,8 @@ function BoardTab({ companyId }: { companyId: string }) {
   );
 }
 
-function TemplatesTab({ companyId }: { companyId: string }) {
+// Also shown in Company settings > Onboarding.
+export function TemplatesTab({ companyId }: { companyId: string }) {
   const { t, locale } = useLocale();
   const { hasPermission } = useAuth();
   const q = useOnbTemplates(companyId);

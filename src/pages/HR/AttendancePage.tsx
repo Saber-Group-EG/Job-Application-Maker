@@ -292,7 +292,8 @@ function ImportTab({ companyId }: { companyId: string }) {
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 
-function SettingsTab({ companyId }: { companyId: string }) {
+// Also shown in Company settings > Shifts.
+export function SettingsTab({ companyId }: { companyId: string }) {
   const { t, locale } = useLocale();
   const shifts = useShifts(companyId);
   const locations = useLocations(companyId);

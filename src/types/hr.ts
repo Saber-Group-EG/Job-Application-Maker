@@ -461,8 +461,11 @@ export interface OnbTask {
 export interface OnbBoardRow { employeeId: string; fullName: string; fullNameAr: string; hireDate: string; jobTitle: string; departmentId: string | null; status: string; total: number; done: number; overdue: number; completedAt?: string | null; completedByName?: string }
 
 // ---------- employee documents ----------
-export type DocumentType = 'national_id' | 'passport' | 'contract' | 'certificate' | 'military' | 'criminal_record' | 'medical' | 'photo' | 'other';
+// A key from the company's document types (Company settings > Documents).
+export type DocumentType = string;
 export const DOCUMENT_TYPES: DocumentType[] = ['national_id', 'passport', 'contract', 'certificate', 'military', 'criminal_record', 'medical', 'photo', 'other'];
+export interface DocumentTypeDef { key: string; label: Bilingual; active: boolean }
+export interface CompanyDocRow extends EmployeeDoc { employee: { fullName: string; fullNameAr: string; employeeNo: number | null; status: string } | null; departmentId: string | null }
 export interface EmployeeDoc {
   _id: string;
   kind: 'file' | 'contract';
@@ -682,3 +685,5 @@ export interface JdTemplate {
   updatedAt: string;
 }
 export type JdTemplateInput = { name: Bi; category?: string; content?: JdContent; fromVersionId?: string };
+// An item of the company's offboarding checklist.
+export interface ChecklistTemplateItem { key: string; title: Bilingual }

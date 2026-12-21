@@ -55,7 +55,13 @@ export default function LeavePage() {
     <PageShell
       title={t('leave', 'hr')}
       subtitle={t('leaveSubtitle', 'hr')}
-      actions={hasPermission('Leave Management', 'create') && <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>{t('newLeaveRequest', 'hr')}</Button>}
+      actions={
+        <>
+          {/* Also in Company settings > Leave & holidays. */}
+          {admin && <Button icon={<CalendarDays className="size-4" />} onClick={() => { setTab('settings'); setTimeout(() => document.getElementById('public-holidays')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); }}>{t('publicHolidays', 'hr')}</Button>}
+          {hasPermission('Leave Management', 'create') && <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>{t('newLeaveRequest', 'hr')}</Button>}
+        </>
+      }
     >
       <TabBar<Tab> ariaLabel={t('leave', 'hr')} value={tab} onChange={setTab} tabs={tabs} />
       {setup.isError ? (
@@ -387,6 +393,14 @@ function CalendarTab({ companyId, setup }: { companyId: string; setup: LeaveSetu
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 
+// Company settings > Leave & holidays: the same settings, loading their own data.
+export function LeaveSettingsPanel({ companyId }: { companyId: string }) {
+  const setup = useLeaveSetup(companyId);
+  if (setup.isError) return <Card><ErrorState error={setup.error} onRetry={() => setup.refetch()} /></Card>;
+  if (!setup.data) return <Card><table className="w-full"><tbody><SkeletonRows rows={5} cols={4} /></tbody></table></Card>;
+  return <SettingsTab companyId={companyId} setup={setup.data} />;
+}
+
 function SettingsTab({ companyId, setup }: { companyId: string; setup: LeaveSetup }) {
   const { t, locale } = useLocale();
   const [editing, setEditing] = useState<LeaveType | 'new' | null>(null);
@@ -463,7 +477,7 @@ function SettingsTab({ companyId, setup }: { companyId: string; setup: LeaveSetu
           <input id="cal-start" type="date" className={`${inputClass} max-w-xs`} value={policyStart} onChange={(e) => setPolicyStart(e.target.value)} />
         </Field>
         <div>
-          <h3 className="mb-2 text-sm text-slate-600 dark:text-slate-300">{t('officialHolidays', 'hr')}</h3>
+          <h3 id="public-holidays" className="mb-2 scroll-mt-24 text-sm text-slate-600 dark:text-slate-300">{t('officialHolidays', 'hr')}</h3>
           <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-700">
             {[...holidays].sort((a, b) => a.date.localeCompare(b.date)).map((h, i) => (
               <li key={`${h.date}-${i}`} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">

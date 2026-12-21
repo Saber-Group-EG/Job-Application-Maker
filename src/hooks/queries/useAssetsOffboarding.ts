@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { hrService } from '../../services/hrService';
+import type { Bilingual, ChecklistTemplateItem } from '../../types/hr';
 
 const k = (...p: unknown[]) => ['hr', 'ao', ...p] as const;
 export const useAssets = (c: string | null, status?: string) => useQuery({ queryKey: k('assets', c, status ?? null), queryFn: () => hrService.assets(c!, status), enabled: !!c, refetchOnWindowFocus: true, refetchOnMount: true });
@@ -24,4 +25,8 @@ export const useStartOffboarding = (c: string | null) => useM((b: Parameters<typ
 export const useUpdateOffboarding = (c: string | null) => useM(({ id, body }: { id: string; body: Record<string, unknown> }) => hrService.updateOffboarding(c!, id, body));
 export const useOffboardingAction = (c: string | null) =>
   useM(({ id, action, reason }: { id: string; action: 'complete' | 'cancel' | 'reopen' | 'end-now'; reason?: string }) => hrService.offboardingAction(c!, id, action, reason));
+export const useChecklistTemplate = (c: string | null) => useQuery({ queryKey: k('checklistTemplate', c), queryFn: () => hrService.checklistTemplate(c!), enabled: !!c });
+export const useSaveChecklistTemplate = (c: string | null) => useM((items: ChecklistTemplateItem[]) => hrService.saveChecklistTemplate(c!, items));
+export const useEditCaseChecklist = (c: string | null) =>
+  useM(({ id, body }: { id: string; body: { add?: Bilingual[]; rename?: Array<{ key: string; title: Bilingual }>; remove?: string[] } }) => hrService.editCaseChecklist(c!, id, body));
 export const useSaveLeavingReasons = (c: string | null) => useM((reasons: string[]) => hrService.saveLeavingReasons(c!, reasons));

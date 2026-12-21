@@ -1,13 +1,13 @@
 // Employee profile > Assets (current and past) and > Offboarding (start,
 // checklist, blockers, settlement preview, complete / cancel / reopen).
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Circle, DoorOpen, Package, Plus } from 'lucide-react';
+import { CheckCircle2, Circle, DoorOpen, Package, Pencil, Plus, X } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
-import { AssignDialog, ReturnDialog } from './AssetBits';
-import { useEmployeeAssets, useEmployeeOffboarding, useLeavingReasons, useOffboardingAction, useStartOffboarding, useUpdateOffboarding } from '../../hooks/queries/useAssetsOffboarding';
+import { AssetDialog, AssignDialog, ReturnDialog } from './AssetBits';
+import { useEditCaseChecklist, useEmployeeAssets, useEmployeeOffboarding, useLeavingReasons, useOffboardingAction, useStartOffboarding, useUpdateOffboarding } from '../../hooks/queries/useAssetsOffboarding';
 import { formatDay, formatPiasters } from '../../utils/hrFormat';
-import { Badge, Button, Card, Dialog, EmptyState, ErrorState, Field, SkeletonRows, Table, Td, Th, inputClass, rowClass, selectClass, textareaClass } from '../../pages/promos/components/PromoUI';
+import { Badge, Button, Card, Dialog, EmptyState, ErrorState, Field, IconButton, SkeletonRows, Table, Td, Th, inputClass, rowClass, selectClass, textareaClass } from '../../pages/promos/components/PromoUI';
 import type { AssetAssignment, OffboardingCase } from '../../types/hr';
 
 const todayKey = () => new Date().toISOString().slice(0, 10);
@@ -48,6 +48,7 @@ export function EmployeeAssetsTab({ companyId, employeeId }: { companyId: string
   const { hasPermission } = useAuth();
   const q = useEmployeeAssets(companyId, employeeId);
   const [adding, setAdding] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [returning, setReturning] = useState<AssetAssignment | null>(null);
   const canWrite = hasPermission('Employee Management', 'write');
   if (q.isError) return <Card><ErrorState error={q.error} onRetry={() => q.refetch()} /></Card>;
@@ -55,7 +56,12 @@ export function EmployeeAssetsTab({ companyId, employeeId }: { companyId: string
     <Card>
       <div className="flex items-center justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-800">
         <h3 className="text-sm font-semibold">{t('assets', 'hr')}</h3>
-        {canWrite && <Button size="sm" variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>{t('handOver', 'hr')}</Button>}
+        {canWrite && (
+          <div className="flex gap-2">
+            <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>{t('addAsset', 'hr')}</Button>
+            <Button size="sm" variant="primary" onClick={() => setAdding(true)}>{t('handOverExisting', 'hr')}</Button>
+          </div>
+        )}
       </div>
       {q.isLoading ? <table className="w-full"><tbody><SkeletonRows rows={3} cols={4} /></tbody></table> : !q.data?.length ? (
         <EmptyState icon={<Package className="size-6" />} title={t('noAssetsHeld', 'hr')} />
@@ -76,6 +82,7 @@ export function EmployeeAssetsTab({ companyId, employeeId }: { companyId: string
         </Table>
       )}
       {adding && <AssignDialog companyId={companyId} employeeId={employeeId} onClose={() => setAdding(false)} />}
+      {creating && <AssetDialog companyId={companyId} asset={null} assignTo={employeeId} onClose={() => setCreating(false)} />}
       {returning && <ReturnDialog companyId={companyId} assignmentId={returning._id} name={returning.asset?.name} onClose={() => setReturning(null)} />}
     </Card>
   );
@@ -158,6 +165,7 @@ function CaseView({ companyId, c, canWrite, canReopen }: { companyId: string; c:
   const assetBlock = c.blockers?.find((b) => b.key === 'assets_returned');
   const s = c.settlement;
   const editable = canWrite && c.status === 'open';
+  const [editingList, setEditingList] = useState(false);
   // Today in Cairo (the HR calendar), to know whether the last working day has come.
   const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
   const lastDayCame = String(c.lastWorkingDay).slice(0, 10) <= todayKey;
@@ -194,8 +202,12 @@ function CaseView({ companyId, c, canWrite, canReopen }: { companyId: string; c:
       )}
 
       <Card>
-        <h3 className="border-b border-slate-200 p-4 text-sm font-semibold dark:border-slate-800">{t('checklist', 'hr')}</h3>
-        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-800">
+          <h3 className="text-sm font-semibold">{t('checklist', 'hr')}</h3>
+          {editable && <Button size="sm" variant="ghost" icon={<Pencil className="size-4" />} onClick={() => setEditingList((v) => !v)}>{editingList ? t('done', 'hr') : t('offEditChecklist', 'hr')}</Button>}
+        </div>
+        {editingList && <CaseChecklistEditor companyId={companyId} caseId={c._id} items={c.checklist} />}
+        <ul className={`divide-y divide-slate-100 dark:divide-slate-800 ${editingList ? 'hidden' : ''}`}>
           {c.checklist.map((it) => {
             const isAssets = it.key === 'assets_returned';
             const done = isAssets ? !assetBlock : ticks[it.key] ?? it.done;
@@ -260,6 +272,49 @@ function CaseView({ companyId, c, canWrite, canReopen }: { companyId: string; c:
           <Field label={t('reason', 'hr')} htmlFor="ro-reason"><input id="ro-reason" className={inputClass} value={reopenReason} onChange={(e) => setReopenReason(e.target.value)} /></Field>
         </Dialog>
       )}
+    </div>
+  );
+}
+
+// Edit one case's checklist: rename, remove or add items. "Assets returned"
+// follows the asset register and stays.
+function CaseChecklistEditor({ companyId, caseId, items }: { companyId: string; caseId: string; items: OffboardingCase['checklist'] }) {
+  const { t } = useLocale();
+  const edit = useEditCaseChecklist(companyId);
+  const [names, setNames] = useState<Record<string, { en: string; ar: string }>>({});
+  const [draft, setDraft] = useState({ en: '', ar: '' });
+  const renamed = Object.entries(names).filter(([k, v]) => {
+    const it = items.find((x) => x.key === k);
+    return it && (v.en !== it.title.en || v.ar !== it.title.ar);
+  });
+  return (
+    <div className="space-y-3 p-4">
+      {edit.error && <p role="alert" className="text-sm text-rose-600">{edit.error.message}</p>}
+      <ul className="space-y-2">
+        {items.map((it) => {
+          const v = names[it.key] ?? { en: it.title.en, ar: it.title.ar };
+          const fixed = it.key === 'assets_returned';
+          return (
+            <li key={it.key} className="flex items-center gap-2">
+              <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+                <input aria-label={t('titleEn', 'hr')} className={inputClass} disabled={fixed} value={v.en} onChange={(e) => setNames((n) => ({ ...n, [it.key]: { ...v, en: e.target.value } }))} />
+                <input aria-label={t('titleAr', 'hr')} dir="rtl" className={inputClass} disabled={fixed} value={v.ar} onChange={(e) => setNames((n) => ({ ...n, [it.key]: { ...v, ar: e.target.value } }))} />
+              </div>
+              <IconButton label={t('delete', 'hr')} tone="danger" disabled={fixed || edit.isPending} onClick={() => edit.mutate({ id: caseId, body: { remove: [it.key] } })}><X className="size-4" /></IconButton>
+            </li>
+          );
+        })}
+      </ul>
+      {renamed.length > 0 && (
+        <Button size="sm" loading={edit.isPending} onClick={() => edit.mutate({ id: caseId, body: { rename: renamed.map(([key, title]) => ({ key, title })) } }, { onSuccess: () => setNames({}) })}>{t('save', 'hr')}</Button>
+      )}
+      <div className="flex flex-wrap items-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+        <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+          <Field label={t('offNewItem', 'hr')} htmlFor="cc-en"><input id="cc-en" className={inputClass} value={draft.en} onChange={(e) => setDraft((d) => ({ ...d, en: e.target.value }))} /></Field>
+          <Field label={t('offNewItemAr', 'hr')} htmlFor="cc-ar"><input id="cc-ar" dir="rtl" className={inputClass} value={draft.ar} onChange={(e) => setDraft((d) => ({ ...d, ar: e.target.value }))} /></Field>
+        </div>
+        <Button icon={<Plus className="size-4" />} disabled={(!draft.en.trim() && !draft.ar.trim()) || edit.isPending} onClick={() => edit.mutate({ id: caseId, body: { add: [draft] } }, { onSuccess: () => setDraft({ en: '', ar: '' }) })}>{t('add', 'hr')}</Button>
+      </div>
     </div>
   );
 }

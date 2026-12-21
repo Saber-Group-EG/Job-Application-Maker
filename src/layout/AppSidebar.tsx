@@ -241,6 +241,7 @@ const AppSidebar: React.FC = () => {
         { name: 'Employees', tKey: 'employees', path: '/employees', show: can('Employee Management', 'read') },
         { name: 'Org chart', tKey: 'orgChart', path: '/org-chart', show: can('Employee Management', 'read') },
         { name: 'Employee requests', tKey: 'employeeRequests', path: '/hr-requests', show: can('Employee Management', 'read') },
+        { name: 'Documents', tKey: 'employeeDocuments', path: '/documents', show: can('Employee Management', 'read') },
         { name: 'Assets', tKey: 'assets', path: '/assets', show: can('Employee Management', 'read') },
         { name: 'HR analytics', tKey: 'hrAnalytics', path: '/hr-analytics', show: can('Employee Management', 'read') },
       ],

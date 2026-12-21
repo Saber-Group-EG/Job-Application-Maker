@@ -2,13 +2,14 @@
 // assets still out. Each opens the employee's Offboarding tab.
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { DoorOpen, ListChecks, Plus, X } from 'lucide-react';
+import { DoorOpen, ListChecks } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { CompanyPickerState, useCompanyFromUrl } from '../../components/common/CompanyPicker';
-import { useLeavingReasons, useOffboardings, useSaveLeavingReasons } from '../../hooks/queries/useAssetsOffboarding';
+import { useOffboardings } from '../../hooks/queries/useAssetsOffboarding';
+import OffboardingSettingsPanel from '../../components/hr/OffboardingSettings';
 import { useAuth } from '../../context/AuthContext';
 import { formatDay } from '../../utils/hrFormat';
-import { Badge, Button, Card, Dialog, EmptyState, ErrorState, Field, IconButton, PageShell, SkeletonRows, Table, Td, Th, filterSelectClass, inputClass, rowClass } from '../promos/components/PromoUI';
+import { Badge, Button, Card, Dialog, EmptyState, ErrorState, PageShell, SkeletonRows, Table, Td, Th, filterSelectClass, rowClass } from '../promos/components/PromoUI';
 
 export default function OffboardingPage() {
   const { t, locale } = useLocale();
@@ -24,9 +25,14 @@ export default function OffboardingPage() {
     <PageShell
       title={t('offboarding', 'hr')}
       subtitle={t('offboardingSubtitle', 'hr')}
-      actions={canWrite ? <Button icon={<ListChecks className="size-4" />} onClick={() => setManaging(true)}>{t('leavingReasons', 'hr')}</Button> : undefined}
+      actions={canWrite ? <Button icon={<ListChecks className="size-4" />} onClick={() => setManaging(true)}>{t('offSettings', 'hr')}</Button> : undefined}
     >
-      {managing && <LeavingReasonsDialog companyId={companyId} onClose={() => setManaging(false)} />}
+      {/* Also in Company settings > Offboarding. */}
+      {managing && (
+        <Dialog open onClose={() => setManaging(false)} size="lg" title={t('offSettings', 'hr')}>
+          <OffboardingSettingsPanel companyId={companyId} />
+        </Dialog>
+      )}
       <Card>
         <div className="border-b border-slate-200 p-4 dark:border-slate-800">
           <select aria-label={t('status', 'hr')} className={filterSelectClass} value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -55,52 +61,5 @@ export default function OffboardingPage() {
         )}
       </Card>
     </PageShell>
-  );
-}
-
-// The company's list of leaving reasons (like rejection reasons): HR picks
-// one when someone leaves. Removing one keeps it on the cases that have it.
-function LeavingReasonsDialog({ companyId, onClose }: { companyId: string; onClose: () => void }) {
-  const { t } = useLocale();
-  const q = useLeavingReasons(companyId);
-  const save = useSaveLeavingReasons(companyId);
-  const [list, setList] = useState<string[] | null>(null);
-  const [draft, setDraft] = useState('');
-  const items = list ?? q.data ?? [];
-  const add = () => {
-    const v = draft.trim();
-    if (!v || items.includes(v)) return;
-    setList([...items, v]);
-    setDraft('');
-  };
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      title={t('leavingReasons', 'hr')}
-      description={t('leavingReasonsHint', 'hr')}
-      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={!list} loading={save.isPending} onClick={() => save.mutate(items, { onSuccess: onClose })}>{t('save', 'hr')}</Button></>}
-    >
-      {save.error && <p role="alert" className="mb-3 text-sm text-rose-600">{save.error.message}</p>}
-      {q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : (
-        <ul className="mb-4 divide-y divide-slate-100 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-700">
-          {items.map((r) => (
-            <li key={r} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
-              <span>{r}</span>
-              <IconButton label={t('delete', 'hr')} tone="danger" onClick={() => setList(items.filter((x) => x !== r))}><X className="size-4" /></IconButton>
-            </li>
-          ))}
-          {!items.length && <li className="px-3 py-2 text-sm text-slate-500">{t('noLeavingReasons', 'hr')}</li>}
-        </ul>
-      )}
-      <div className="flex items-end gap-2">
-        <div className="flex-1">
-          <Field label={t('addLeavingReason', 'hr')} htmlFor="lr-new">
-            <input id="lr-new" className={inputClass} value={draft} maxLength={200} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
-          </Field>
-        </div>
-        <Button icon={<Plus className="size-4" />} disabled={!draft.trim()} onClick={add}>{t('add', 'hr')}</Button>
-      </div>
-    </Dialog>
   );
 }

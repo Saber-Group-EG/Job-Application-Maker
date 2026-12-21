@@ -3,7 +3,7 @@
 import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
-import type { AnalyticsFilters, DrillQuery, DrillRow, Asset, AssetAssignment, Assignment, AttendanceAnalytics, AttendanceDay, BoardRow, CompensationRow, Correction, CycleStats, DocumentType, EmployeeDoc, Goal, Holiday, JdTemplate, JdTemplateInput, LeaveBalance, LeaveRequest, LeaveRequestInput, LeaveSetup, LeaveType, LedgerRow, LiabilityAnalytics, MyToday, OffboardingCase, OnbBoardRow, OnbTask, OnbTemplate, PayrollAdjustment, PayrollAnalytics, PayrollRun, PayrollSettingsRow, Payslip, PayslipRow, Punch, Review, ReviewAnswer, ReviewCycle, ReviewTemplate, SalaryComponent, SelfLeave, SelfRequest, Shift, TeamCalendar, WorkLocation, WorkforceAnalytics } from '../types/hr';
+import type { CompanyDocRow, DocumentTypeDef, Bilingual, ChecklistTemplateItem, AnalyticsFilters, DrillQuery, DrillRow, Asset, AssetAssignment, Assignment, AttendanceAnalytics, AttendanceDay, BoardRow, CompensationRow, Correction, CycleStats, DocumentType, EmployeeDoc, Goal, Holiday, JdTemplate, JdTemplateInput, LeaveBalance, LeaveRequest, LeaveRequestInput, LeaveSetup, LeaveType, LedgerRow, LiabilityAnalytics, MyToday, OffboardingCase, OnbBoardRow, OnbTask, OnbTemplate, PayrollAdjustment, PayrollAnalytics, PayrollRun, PayrollSettingsRow, Payslip, PayslipRow, Punch, Review, ReviewAnswer, ReviewCycle, ReviewTemplate, SalaryComponent, SelfLeave, SelfRequest, Shift, TeamCalendar, WorkLocation, WorkforceAnalytics } from '../types/hr';
 import type { JdContent, JdDraftSource, JdStarter, JdVersionList, JobDescription } from '../types/hr';
 import type { AuditEntry, ConversionPrefill, Employee, EmployeeProbation, EmployeeInput, HistoryRow, JobInput, OrgChart, Position, PositionFromJobs, PositionInput } from '../types/hr';
 
@@ -156,6 +156,9 @@ export const hrService = {
   startOnboarding: (c: string, employeeId: string) => call<{ data: { created: number } }>(c, 'post', `/onboarding/employees/${employeeId}/start`, {}),
   updateOnbTask: (c: string, id: string, body: Partial<Pick<OnbTask, 'status' | 'answers' | 'document' | 'note'>>) => call(c, 'patch', `/onboarding/tasks/${id}`, body),
   documents: (c: string, employeeId: string) => call<{ data: EmployeeDoc[] }>(c, 'get', `/employees/${employeeId}/documents`).then((r) => r.data),
+  documentTypes: (c: string) => call<{ data: DocumentTypeDef[] }>(c, 'get', '/documents/types').then((r) => r.data),
+  saveDocumentTypes: (c: string, types: DocumentTypeDef[]) => call<{ data: DocumentTypeDef[] }>(c, 'put', '/documents/types', { types }).then((r) => r.data),
+  allDocuments: (c: string, params: Record<string, string>) => call<{ data: { total: number; page: number; pageSize: number; rows: CompanyDocRow[] } }>(c, 'get', '/documents', undefined, params).then((r) => r.data),
   documentUrl: (c: string, id: string) => call<{ data: { url: string } }>(c, 'get', `/documents/${id}/url`).then((r) => r.data.url),
   contractFileUrl: (c: string, employeeId: string, contractId: string) =>
     call<{ data: { url: string | null } }>(c, 'get', `/employees/${employeeId}/contracts/${contractId}/file`).then((r) => r.data.url),
@@ -227,6 +230,9 @@ export const hrService = {
   startOffboarding: (c: string, body: { employeeId: string; kind: 'resignation' | 'termination'; reason?: string; leavingReason?: string; rehireEligible?: boolean | null; noticeDays?: number; noticeDate?: string; lastWorkingDay: string }) =>
     call(c, 'post', '/offboarding', body),
   leavingReasons: (c: string) => call<{ data: string[] }>(c, 'get', '/offboarding/reasons').then((r) => r.data),
+  checklistTemplate: (c: string) => call<{ data: ChecklistTemplateItem[] }>(c, 'get', '/offboarding/checklist-template').then((r) => r.data),
+  saveChecklistTemplate: (c: string, items: ChecklistTemplateItem[]) => call<{ data: ChecklistTemplateItem[] }>(c, 'put', '/offboarding/checklist-template', { items }).then((r) => r.data),
+  editCaseChecklist: (c: string, id: string, body: { add?: Bilingual[]; rename?: Array<{ key: string; title: Bilingual }>; remove?: string[] }) => call(c, 'patch', `/offboarding/${id}/checklist`, body),
   saveLeavingReasons: (c: string, reasons: string[]) => call<{ data: string[] }>(c, 'put', '/offboarding/reasons', { reasons }).then((r) => r.data),
   updateOffboarding: (c: string, id: string, body: Record<string, unknown>) => call(c, 'patch', `/offboarding/${id}`, body),
   offboardingAction: (c: string, id: string, action: 'complete' | 'cancel' | 'reopen' | 'end-now', reason?: string) => call(c, 'post', `/offboarding/${id}/${action}`, reason ? { reason } : {}),

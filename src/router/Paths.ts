@@ -23,6 +23,7 @@ export const paths = {
     me: '/me',
     performance: '/performance',
     assets: '/assets',
+    documents: '/documents',
     offboarding: '/offboarding',
     requests: '/hr-requests',
     analytics: '/hr-analytics',

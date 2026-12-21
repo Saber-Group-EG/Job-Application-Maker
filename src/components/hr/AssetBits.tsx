@@ -6,9 +6,11 @@ import { useAssets, useAssignAsset, useReturnAsset, useSaveAsset } from '../../h
 import { Button, Dialog, Field, inputClass, selectClass, textareaClass } from '../../pages/promos/components/PromoUI';
 import { ASSET_TYPES, type Asset, type AssetType } from '../../types/hr';
 
-export function AssetDialog({ companyId, asset, onClose }: { companyId: string; asset: Asset | null; onClose: () => void }) {
+// assignTo: from an employee's Assets tab, the new asset is handed to them at once.
+export function AssetDialog({ companyId, asset, onClose, assignTo }: { companyId: string; asset: Asset | null; onClose: () => void; assignTo?: string }) {
   const { t } = useLocale();
   const save = useSaveAsset(companyId);
+  const assign = useAssignAsset(companyId);
   const [f, setF] = useState({
     type: (asset?.type || 'laptop') as AssetType, name: asset?.name || '', serial: asset?.serial || '', notes: asset?.notes || '',
     status: asset?.status === 'assigned' ? 'assigned' : asset?.status || 'available',
@@ -17,16 +19,22 @@ export function AssetDialog({ companyId, asset, onClose }: { companyId: string; 
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
   return (
     <Dialog open onClose={onClose} title={asset ? t('editAsset', 'hr') : t('addAsset', 'hr')}
-      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={!f.name.trim()} loading={save.isPending} onClick={() => save.mutate({
+      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={!f.name.trim()} loading={save.isPending || assign.isPending} onClick={() => save.mutate({
         id: asset?._id,
         body: {
           type: f.type, name: f.name.trim(), serial: f.serial.trim(), notes: f.notes.trim(),
           ...(f.status !== 'assigned' ? { status: f.status as 'available' | 'repair' | 'retired' } : {}),
           purchase: { date: f.date || null, cost: f.cost === '' ? null : Number(f.cost), vendor: f.vendor.trim() },
         },
-      }, { onSuccess: onClose })}>{t('save', 'hr')}</Button></>}>
+      }, {
+        onSuccess: (res) => {
+          const newId = (res as { data?: { _id?: string } })?.data?._id;
+          if (assignTo && !asset && newId) assign.mutate({ assetId: newId, employeeId: assignTo }, { onSuccess: onClose });
+          else onClose();
+        },
+      })}>{assignTo && !asset ? t('addAndHandOver', 'hr') : t('save', 'hr')}</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
-        {save.error && <p role="alert" className="text-sm text-rose-600 sm:col-span-2">{save.error.message}</p>}
+        {(save.error || assign.error) && <p role="alert" className="text-sm text-rose-600 sm:col-span-2">{save.error?.message || assign.error?.message}</p>}
         <Field label={t('assetTypeLabel', 'hr')} htmlFor="as-type"><select id="as-type" className={selectClass} value={f.type} onChange={set('type')}>{ASSET_TYPES.map((x) => <option key={x} value={x}>{t(`assetType_${x}`, 'hr')}</option>)}</select></Field>
         <Field label={t('asset', 'hr')} htmlFor="as-name"><input id="as-name" className={inputClass} value={f.name} onChange={set('name')} placeholder={t('assetPlaceholder', 'hr')} /></Field>
         <Field label={t('serial', 'hr')} htmlFor="as-serial" optional><input id="as-serial" dir="ltr" className={inputClass} value={f.serial} onChange={set('serial')} /></Field>
