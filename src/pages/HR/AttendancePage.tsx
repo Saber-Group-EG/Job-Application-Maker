@@ -1,7 +1,7 @@
 // HR item 4: attendance. Tabs: Daily board, Corrections, Import (fingerprint
 // CSV), Settings (shifts, work locations). Arabic-first, RTL-safe.
 import { useMemo, useState } from 'react';
-import { Check, Clock, FileUp, LayoutGrid, MapPin, Plus, RefreshCw, Settings2, Trash2, Wrench, X } from 'lucide-react';
+import { Check, Clock, Download, FileUp, LayoutGrid, MapPin, Plus, RefreshCw, Settings2, Trash2, Wrench, X } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
 import { CompanyPickerState, useCompanyFromUrl } from '../../components/common/CompanyPicker';
@@ -61,7 +61,7 @@ function BoardTab({ companyId }: { companyId: string }) {
   const [dep, setDep] = useState('');
   const q = useBoard(companyId, date);
   const { data: departments = [] } = useDepartments(companyId);
-  const recompute = useRecompute(companyId);
+  const [recomputing, setRecomputing] = useState(false);
   const depById = useMemo(() => Object.fromEntries((departments as Array<{ _id: string; name?: { en?: string; ar?: string } }>).map((d) => [d._id, d])), [departments]);
   const rows = (q.data?.rows || []).filter((r) => !dep || r.departmentId === dep);
   const totals = q.data?.totals || {};
@@ -83,8 +83,8 @@ function BoardTab({ companyId }: { companyId: string }) {
             <option value="">{t('allDepartments', 'hr')}</option>
             {Object.values(depById).map((d) => <option key={d._id} value={d._id}>{departmentLabel(d, locale)}</option>)}
           </select>
-          {hasPermission('Attendance Management', 'write') && date !== todayKey() && (
-            <Button size="sm" icon={<RefreshCw className="size-4" />} loading={recompute.isPending} onClick={() => recompute.mutate({ from: date, to: date })}>{t('recompute', 'hr')}</Button>
+          {hasPermission('Attendance Management', 'write') && (
+            <Button size="sm" icon={<RefreshCw className="size-4" />} onClick={() => setRecomputing(true)}>{t('recompute', 'hr')}</Button>
           )}
         </div>
         {q.isError ? (
@@ -127,7 +127,37 @@ function BoardTab({ companyId }: { companyId: string }) {
           </Table>
         )}
       </Card>
+      {recomputing && <RecomputeDialog companyId={companyId} initial={date} onClose={() => setRecomputing(false)} />}
     </div>
+  );
+}
+
+// Rebuilds the daily summaries (status, late, overtime...) from the punches,
+// leave, holidays and shifts, for a range of days. Use it after changing a
+// shift, the holidays or importing old punches.
+function RecomputeDialog({ companyId, initial, onClose }: { companyId: string; initial: string; onClose: () => void }) {
+  const { t } = useLocale();
+  const recompute = useRecompute(companyId);
+  const [from, setFrom] = useState(initial);
+  const [to, setTo] = useState(initial);
+  const valid = !!from && !!to && to >= from && to <= todayKey();
+  return (
+    <Dialog open onClose={onClose} size="sm" title={t('recomputeTitle', 'hr')} description={t('recomputeHelp', 'hr')}
+      footer={recompute.isSuccess
+        ? <Button variant="primary" onClick={onClose}>{t('done', 'hr')}</Button>
+        : <><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={!valid} loading={recompute.isPending} onClick={() => recompute.mutate({ from, to })}>{t('recompute', 'hr')}</Button></>}>
+      <div className="space-y-4">
+        {recompute.error && <p role="alert" className="text-sm text-rose-600">{recompute.error.message}</p>}
+        {recompute.isSuccess ? (
+          <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">{t('recomputeDone', 'hr', { n: recompute.data?.days ?? 0 })}</p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={t('from', 'hr')} htmlFor="rc-from"><input id="rc-from" type="date" className={inputClass} value={from} max={todayKey()} onChange={(e) => setFrom(e.target.value)} /></Field>
+            <Field label={t('to', 'hr')} htmlFor="rc-to"><input id="rc-to" type="date" className={inputClass} value={to} min={from} max={todayKey()} onChange={(e) => setTo(e.target.value)} /></Field>
+          </div>
+        )}
+      </div>
+    </Dialog>
   );
 }
 
@@ -200,10 +230,41 @@ function ImportTab({ companyId }: { companyId: string }) {
     imp.mutate(await f.text());
   };
   const r = imp.data;
+  // A ready file with the right headers and today's date, to fill in or to
+  // compare with the device's export.
+  const downloadTemplate = () => {
+    const d = todayKey();
+    const csv = `AC-No.,Check Time,State\n1,${d} 09:00,in\n1,${d} 17:00,out\n`;
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'attendance-import-template.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
   return (
     <Card className="space-y-4 p-5">
-      <p className="text-sm text-slate-600 dark:text-slate-300">{t('importHelp', 'hr')}</p>
-      <pre className="overflow-x-auto rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300" dir="ltr">{'AC-No.,Check Time,State\n12,2026-04-21 08:58,in\n12,2026-04-21 17:05,out'}</pre>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 space-y-1">
+          <h3 className="text-sm font-semibold">{t('importTitle', 'hr')}</h3>
+          <p className="text-sm text-slate-600 dark:text-slate-300">{t('importHelp', 'hr')}</p>
+        </div>
+        <Button size="sm" icon={<Download className="size-4" />} onClick={downloadTemplate}>{t('importTemplate', 'hr')}</Button>
+      </div>
+      {/* What a device export looks like: the columns we read, not data. */}
+      <div>
+        <div className="mb-1 text-xs font-medium text-slate-500">{t('importExpectedColumns', 'hr')}</div>
+        <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700" dir="ltr">
+          <table className="w-full text-xs">
+            <thead className="bg-slate-50 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <tr><th className="px-3 py-2 text-start font-medium">AC-No.</th><th className="px-3 py-2 text-start font-medium">Check Time</th><th className="px-3 py-2 text-start font-medium">State</th></tr>
+            </thead>
+            <tbody className="text-slate-500">
+              <tr><td className="px-3 py-1.5">{t('importColEmpNo', 'hr')}</td><td className="px-3 py-1.5">{t('importColTime', 'hr')}</td><td className="px-3 py-1.5">{t('importColState', 'hr')}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
       <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 p-8 text-sm text-slate-500 hover:border-brand-400 dark:border-slate-700">
         <FileUp className="size-6" />
         <span>{imp.isPending ? t('importing', 'hr') : name || t('chooseCsv', 'hr')}</span>

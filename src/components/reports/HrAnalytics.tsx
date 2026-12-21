@@ -10,7 +10,9 @@ import { Banknote, CalendarClock, Download, Hourglass, Users, Wallet } from 'luc
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import { useDepartments } from '../../hooks/queries/useDepartments';
-import { useAttendanceAnalytics, useLiabilityAnalytics, usePayrollAnalytics, useWorkforceAnalytics } from '../../hooks/queries/useHrAnalytics';
+import { useAnalyticsDrill, useAttendanceAnalytics, useLiabilityAnalytics, usePayrollAnalytics, useWorkforceAnalytics } from '../../hooks/queries/useHrAnalytics';
+import { Dialog, ErrorState, SkeletonRows, inputClass } from '../../pages/promos/components/PromoUI';
+import type { AnalyticsFilters, DrillQuery, DrillRow } from '../../types/hr';
 import { departmentLabel, formatPiasters } from '../../utils/hrFormat';
 import { useTheme } from '../../context/ThemeContext';
 import { Card, Empty, Skeleton } from './parts';
@@ -62,7 +64,7 @@ function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: 
   );
 }
 
-function MiniChart({ type, categories, series, colors, height = 260, stacked = false, format }: {
+function MiniChart({ type, categories, series, colors, height = 260, stacked = false, format, onPick }: {
   type: 'bar' | 'line';
   categories: string[];
   series: Array<{ name: string; data: number[] }>;
@@ -70,13 +72,31 @@ function MiniChart({ type, categories, series, colors, height = 260, stacked = f
   height?: number;
   stacked?: boolean;
   format: (v: number) => string;
+  // Clicking a bar or point: which series and which category.
+  onPick?: (seriesIndex: number, dataIndex: number) => void;
 }) {
   const { theme } = useTheme();
   const { locale } = useLocale();
   const dark = theme === 'dark';
   const axis = { colors: dark ? '#94a3b8' : '#64748b', fontSize: '11px' };
   const options: ApexOptions = {
-    chart: { toolbar: { show: false }, stacked, fontFamily: 'inherit', background: 'transparent', animations: { enabled: false } },
+    chart: {
+      toolbar: { show: false }, stacked, fontFamily: 'inherit', background: 'transparent', animations: { enabled: false },
+      ...(onPick
+        ? {
+            events: {
+              // Bars: the clicked bar. Lines: the nearest point (shared tooltip).
+              click: (_e: unknown, _c: unknown, cfg: { seriesIndex: number; dataPointIndex: number }) => {
+                if (cfg?.dataPointIndex >= 0) onPick(Math.max(0, cfg.seriesIndex), cfg.dataPointIndex);
+              },
+              mouseMove: (e: MouseEvent, _c: unknown, cfg: { dataPointIndex: number }) => {
+                const el = e?.target as HTMLElement | null;
+                if (el?.closest) (el.closest('.apexcharts-canvas') as HTMLElement | null)?.style.setProperty('cursor', cfg?.dataPointIndex >= 0 ? 'pointer' : 'default');
+              },
+            },
+          }
+        : {}),
+    },
     theme: { mode: dark ? 'dark' : 'light' },
     colors,
     stroke: type === 'line' ? { width: 2, curve: 'straight' } : { width: 2, colors: [dark ? '#0f172a' : '#ffffff'] },
@@ -146,11 +166,22 @@ export default function HrAnalytics({ companyId }: { companyId: string | null })
     const shown = deps.length > MAX_SERIES ? deps.slice(0, MAX_SERIES - 1) : deps;
     const rest = deps.slice(shown.length);
     const cell = (m: string, list: string[]) => rows.filter((r) => r.month === m && list.includes(r.departmentId ?? '')).reduce((n, r) => n + r.employerCost, 0) / 100;
-    const series = shown.map((d) => ({ name: depName(d || null), data: months.map((m) => cell(m, [d])) }));
+    // The payslip's own department name when the department is gone from the list.
+    const nameFor = (d: string) => {
+      const n = depName(d || null);
+      if (n !== '—') return n;
+      const saved = rows.find((r) => (r.departmentId ?? '') === d)?.departmentName;
+      return (saved && (locale === 'ar' ? saved.ar || saved.en : saved.en || saved.ar)) || t('an_deletedDepartment', 'hr');
+    };
+    const series = shown.map((d) => ({ name: nameFor(d), data: months.map((m) => cell(m, [d])) }));
     if (rest.length) series.push({ name: t('an_other', 'hr'), data: months.map((m) => cell(m, rest)) });
     const colors = [...SERIES.slice(0, shown.length), ...(rest.length ? [OTHER] : [])];
-    return { months, series, colors, total: rows.reduce((n, r) => n + r.employerCost, 0) };
-  }, [pay.data, depName, t]);
+    // deps[i]: the department of series i ('' = none; missing = "Other").
+    return { months, series, colors, deps: shown, total: rows.reduce((n, r) => n + r.employerCost, 0) };
+  }, [pay.data, depName, t, locale]);
+
+  const [drill, setDrill] = useState<{ q: DrillQuery; title: string } | null>(null);
+  const openDrill = (q: DrillQuery, title: string) => setDrill({ q, title });
 
   if (!companyId || !hasPermission('Employee Management', 'read')) return null;
   const turnover = wf.data?.turnover;
@@ -207,11 +238,13 @@ export default function HrAnalytics({ companyId }: { companyId: string | null })
                   <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{t('an_headcountOverTime', 'hr')}</h3>
                   <CsvButton onClick={() => downloadCsv(`headcount-${from}-${to}`, [[t('an_month', 'hr'), t('an_headcount', 'hr'), t('an_hires', 'hr'), t('an_leavers', 'hr')], ...wf.data!.series.map((s) => [s.month, s.headcount, s.hires, s.exits])])} />
                 </div>
-                <MiniChart type="line" categories={wf.data.series.map((s) => shortMonth(s.month))} series={[{ name: t('an_headcount', 'hr'), data: wf.data.series.map((s) => s.headcount) }]} colors={[SERIES[0]]} format={num} />
+                <MiniChart type="line" categories={wf.data.series.map((s) => shortMonth(s.month))} series={[{ name: t('an_headcount', 'hr'), data: wf.data.series.map((s) => s.headcount) }]} colors={[SERIES[0]]} format={num}
+                  onPick={(_s, i) => openDrill({ kind: 'headcount', key: wf.data!.series[i].month }, `${t('an_headcount', 'hr')} · ${shortMonth(wf.data!.series[i].month)}`)} />
               </div>
               <div>
                 <h3 className="mb-1 text-sm font-semibold text-slate-800 dark:text-slate-100">{t('an_hiresAndLeavers', 'hr')}</h3>
-                <MiniChart type="bar" categories={wf.data.series.map((s) => shortMonth(s.month))} series={[{ name: t('an_hires', 'hr'), data: wf.data.series.map((s) => s.hires) }, { name: t('an_leavers', 'hr'), data: wf.data.series.map((s) => s.exits) }]} colors={[SERIES[0], SERIES[1]]} format={num} />
+                <MiniChart type="bar" categories={wf.data.series.map((s) => shortMonth(s.month))} series={[{ name: t('an_hires', 'hr'), data: wf.data.series.map((s) => s.hires) }, { name: t('an_leavers', 'hr'), data: wf.data.series.map((s) => s.exits) }]} colors={[SERIES[0], SERIES[1]]} format={num}
+                  onPick={(si, i) => openDrill({ kind: si === 1 ? 'exits' : 'hires', key: wf.data!.series[i].month }, `${t(si === 1 ? 'an_leavers' : 'an_hires', 'hr')} · ${shortMonth(wf.data!.series[i].month)}`)} />
               </div>
             </div>
             <div>
@@ -219,7 +252,8 @@ export default function HrAnalytics({ companyId }: { companyId: string | null })
                 <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{t('an_tenure', 'hr')}</h3>
                 <CsvButton onClick={() => downloadCsv('tenure', [[t('an_tenure', 'hr'), t('an_employees', 'hr')], ...wf.data!.tenure.map((b) => [t(`an_tenure_${b.band}`, 'hr'), b.count])])} />
               </div>
-              <MiniChart type="bar" height={220} categories={wf.data.tenure.map((b) => t(`an_tenure_${b.band}`, 'hr'))} series={[{ name: t('an_employees', 'hr'), data: wf.data.tenure.map((b) => b.count) }]} colors={[SERIES[2]]} format={num} />
+              <MiniChart type="bar" height={220} categories={wf.data.tenure.map((b) => t(`an_tenure_${b.band}`, 'hr'))} series={[{ name: t('an_employees', 'hr'), data: wf.data.tenure.map((b) => b.count) }]} colors={[SERIES[2]]} format={num}
+                onPick={(_s, i) => openDrill({ kind: 'tenure', key: wf.data!.tenure[i].band }, `${t('an_tenure', 'hr')} · ${t(`an_tenure_${wf.data!.tenure[i].band}`, 'hr')}`)} />
             </div>
           </div>
         )}
@@ -244,8 +278,8 @@ export default function HrAnalytics({ companyId }: { companyId: string | null })
                   </tr></thead>
                   <tbody>
                     {[...att.data.byDepartment].sort((a, b) => b.absenceRate - a.absenceRate).map((r) => (
-                      <tr key={r.departmentId ?? 'none'} className="border-t border-slate-100 dark:border-slate-800">
-                        <td className="py-2">{depName(r.departmentId)}</td>
+                      <tr key={r.departmentId ?? 'none'} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50" onClick={() => openDrill({ kind: 'absence', dep: r.departmentId ?? 'none' }, `${t('an_absentDays', 'hr')} · ${depName(r.departmentId)}`)}>
+                        <td className="py-2 text-brand-700 underline-offset-2 hover:underline dark:text-brand-300">{depName(r.departmentId)}</td>
                         <td className="py-2 text-end"><span dir="ltr">{num(r.absenceRate)}%</span> <span className="text-xs text-slate-500">({t('an_days', 'hr', { n: num(r.absent) })})</span></td>
                         <td className="py-2 text-end"><span dir="ltr">{num(r.lateRate)}%</span></td>
                         <td className="py-2 text-end">{t('an_minutes', 'hr', { n: num(r.avgLateMinutes) })}</td>
@@ -303,7 +337,7 @@ export default function HrAnalytics({ companyId }: { companyId: string | null })
           title={t('an_payrollCost', 'hr')}
           icon={<Wallet className="size-5" />}
           info={[t('an_howPayroll', 'hr')]}
-          action={pay.data?.rows.length ? <CsvButton onClick={() => downloadCsv(`payroll-cost-${from}-${to}`, [[t('an_month', 'hr'), t('department', 'hr'), t('an_employees', 'hr'), t('an_gross', 'hr'), t('an_employerInsurance', 'hr'), t('an_employerCost', 'hr'), t('an_net', 'hr')], ...pay.data!.rows.map((r) => [r.month, depName(r.departmentId), r.employees, r.gross / 100, r.employerInsurance / 100, r.employerCost / 100, r.net / 100])])} /> : undefined}
+          action={pay.data?.rows.length ? <CsvButton onClick={() => downloadCsv(`payroll-cost-${from}-${to}`, [[t('an_month', 'hr'), t('department', 'hr'), t('an_employees', 'hr'), t('an_gross', 'hr'), t('an_employerInsurance', 'hr'), t('an_employerCost', 'hr'), t('an_net', 'hr')], ...pay.data!.rows.map((r) => [r.month, depName(r.departmentId) === '—' ? (r.departmentName?.en || r.departmentName?.ar || '—') : depName(r.departmentId), r.employees, r.gross / 100, r.employerInsurance / 100, r.employerCost / 100, r.net / 100])])} /> : undefined}
         >
           {pay.isLoading ? <Skeleton /> : !pay.data?.rows.length ? <Empty text={t('an_noPayroll', 'hr')} /> : (
             <>
@@ -311,11 +345,63 @@ export default function HrAnalytics({ companyId }: { companyId: string | null })
                 <Banknote className="me-1 inline size-4 text-slate-400" />
                 {t('an_payrollTotal', 'hr', { amount: formatPiasters(payChart.total, locale) })}
               </p>
-              <MiniChart type="bar" stacked categories={payChart.months.map(shortMonth)} series={payChart.series} colors={payChart.colors} format={(v) => Math.round(v).toLocaleString(lang)} />
+              <MiniChart type="bar" stacked categories={payChart.months.map(shortMonth)} series={payChart.series} colors={payChart.colors} format={(v) => Math.round(v).toLocaleString(lang)}
+                onPick={(si, i) => {
+                  const dep = payChart.deps[si];
+                  openDrill({ kind: 'payroll', key: payChart.months[i], ...(dep !== undefined ? { dep: dep || 'none' } : {}) }, `${payChart.series[si]?.name || ''} · ${shortMonth(payChart.months[i])}`);
+                }} />
             </>
           )}
         </Card>
       )}
+      {drill && <DrillDialog companyId={companyId} filters={f} query={drill.q} title={drill.title} onClose={() => setDrill(null)} />}
     </div>
+  );
+}
+
+// The people behind a clicked bar, point or row, each linking to their page.
+function DrillDialog({ companyId, filters, query, title, onClose }: { companyId: string; filters: AnalyticsFilters; query: DrillQuery; title: string; onClose: () => void }) {
+  const { t, locale } = useLocale();
+  const q = useAnalyticsDrill(companyId, filters, query);
+  const [search, setSearch] = useState('');
+  const day = (v: string | null) => (v ? new Date(v).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—');
+  const extra = (r: DrillRow) => {
+    if (query.kind === 'payroll') return r.value != null ? formatPiasters(r.value, locale) : '—';
+    if (query.kind === 'absence') return t('an_days', 'hr', { n: r.value ?? 0 });
+    if (query.kind === 'tenure') return t('an_since', 'hr', { date: day(r.hireDate) });
+    if (query.kind === 'hires') return t('an_joinedOn', 'hr', { date: day(r.at) });
+    if (query.kind === 'exits') return t('an_leftOn', 'hr', { date: day(r.at) });
+    return day(r.hireDate);
+  };
+  const name = (r: DrillRow) => (locale === 'ar' ? r.fullNameAr || r.fullName : r.fullName);
+  const dep = (r: DrillRow) => (r.departmentName ? (locale === 'ar' ? r.departmentName.ar || r.departmentName.en : r.departmentName.en || r.departmentName.ar) || '' : t('an_noDepartment', 'hr'));
+  const rows = (q.data || []).filter((r) => !search.trim() || `${r.fullName} ${r.fullNameAr} ${r.employeeNo ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()));
+  return (
+    <Dialog open onClose={onClose} size="lg" title={title} description={q.data ? t('an_drillCount', 'hr', { n: q.data.length }) : undefined}>
+      <div className="space-y-3">
+        {(q.data?.length ?? 0) > 8 && <input aria-label={t('search', 'hr')} placeholder={t('search', 'hr')} className={inputClass} value={search} onChange={(e) => setSearch(e.target.value)} />}
+        {q.isError ? (
+          <ErrorState error={q.error} onRetry={() => q.refetch()} />
+        ) : q.isLoading ? (
+          <table className="w-full"><tbody><SkeletonRows rows={4} cols={3} /></tbody></table>
+        ) : !rows.length ? (
+          <p className="py-6 text-center text-sm text-slate-500">{t('an_drillEmpty', 'hr')}</p>
+        ) : (
+          <ul className="max-h-[60vh] divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
+            {rows.map((r) => (
+              <li key={r.employeeId}>
+                <a href={`/employees/${r.employeeId}?company=${companyId}`} className="flex items-center justify-between gap-3 px-1 py-2.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                  <span className="min-w-0">
+                    <span className="font-medium text-slate-900 dark:text-white">{name(r)}</span>
+                    <span className="block text-xs text-slate-500">{[r.employeeNo != null ? `#${r.employeeNo}` : null, dep(r)].filter(Boolean).join(' · ')}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-slate-600 dark:text-slate-300">{extra(r)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Dialog>
   );
 }

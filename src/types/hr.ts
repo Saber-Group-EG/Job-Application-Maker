@@ -605,8 +605,14 @@ export interface AttendanceAnalytics extends AnalyticsBase {
   byDepartment: Array<{ departmentId: string | null; present: number; absent: number; leave: number; lateDays: number; lateMinutes: number; absenceRate: number; lateRate: number; avgLateMinutes: number }>;
   byMonth: Array<{ month: string; present: number; absent: number; lateDays: number; absenceRate: number }>;
 }
+// The people behind one bar of a chart.
+export interface DrillQuery { kind: 'tenure' | 'headcount' | 'hires' | 'exits' | 'absence' | 'payroll'; key?: string; dep?: string }
+export interface DrillRow {
+  employeeId: string; fullName: string; fullNameAr: string; employeeNo: number | null; status: string; hireDate: string | null;
+  departmentId: string | null; departmentName: { en?: string; ar?: string } | null; at: string | null; value: number | null;
+}
 export interface PayrollAnalytics extends AnalyticsBase {
-  rows: Array<{ month: string; departmentId: string | null; employees: number; gross: number; net: number; employerInsurance: number; employerCost: number }>;
+  rows: Array<{ month: string; departmentId: string | null; departmentName?: { en?: string; ar?: string } | null; employees: number; gross: number; net: number; employerInsurance: number; employerCost: number }>;
 }
 export interface LiabilityAnalytics extends AnalyticsBase {
   asOf: string;

@@ -3,7 +3,7 @@
 import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
-import type { AnalyticsFilters, Asset, AssetAssignment, Assignment, AttendanceAnalytics, AttendanceDay, BoardRow, CompensationRow, Correction, CycleStats, DocumentType, EmployeeDoc, Goal, Holiday, JdTemplate, JdTemplateInput, LeaveBalance, LeaveRequest, LeaveRequestInput, LeaveSetup, LeaveType, LedgerRow, LiabilityAnalytics, MyToday, OffboardingCase, OnbBoardRow, OnbTask, OnbTemplate, PayrollAdjustment, PayrollAnalytics, PayrollRun, PayrollSettingsRow, Payslip, PayslipRow, Punch, Review, ReviewAnswer, ReviewCycle, ReviewTemplate, SalaryComponent, SelfLeave, SelfRequest, Shift, TeamCalendar, WorkLocation, WorkforceAnalytics } from '../types/hr';
+import type { AnalyticsFilters, DrillQuery, DrillRow, Asset, AssetAssignment, Assignment, AttendanceAnalytics, AttendanceDay, BoardRow, CompensationRow, Correction, CycleStats, DocumentType, EmployeeDoc, Goal, Holiday, JdTemplate, JdTemplateInput, LeaveBalance, LeaveRequest, LeaveRequestInput, LeaveSetup, LeaveType, LedgerRow, LiabilityAnalytics, MyToday, OffboardingCase, OnbBoardRow, OnbTask, OnbTemplate, PayrollAdjustment, PayrollAnalytics, PayrollRun, PayrollSettingsRow, Payslip, PayslipRow, Punch, Review, ReviewAnswer, ReviewCycle, ReviewTemplate, SalaryComponent, SelfLeave, SelfRequest, Shift, TeamCalendar, WorkLocation, WorkforceAnalytics } from '../types/hr';
 import type { JdContent, JdDraftSource, JdStarter, JdVersionList, JobDescription } from '../types/hr';
 import type { AuditEntry, ConversionPrefill, Employee, EmployeeProbation, EmployeeInput, HistoryRow, JobInput, OrgChart, Position, PositionFromJobs, PositionInput } from '../types/hr';
 
@@ -33,6 +33,7 @@ export const hrService = {
   analyticsWorkforce: (c: string, f: AnalyticsFilters) => call<{ data: WorkforceAnalytics }>(c, 'get', '/analytics/workforce', undefined, { ...f }).then((r) => r.data),
   analyticsAttendance: (c: string, f: AnalyticsFilters) => call<{ data: AttendanceAnalytics }>(c, 'get', '/analytics/attendance', undefined, { ...f }).then((r) => r.data),
   analyticsPayroll: (c: string, f: AnalyticsFilters) => call<{ data: PayrollAnalytics }>(c, 'get', '/analytics/payroll', undefined, { ...f }).then((r) => r.data),
+  analyticsDrill: (c: string, f: AnalyticsFilters, q: DrillQuery) => call<{ data: { rows: DrillRow[] } }>(c, 'get', '/analytics/drill', undefined, { ...f, ...q }).then((r) => r.data.rows),
   analyticsLiability: (c: string, f: AnalyticsFilters) => call<{ data: LiabilityAnalytics }>(c, 'get', '/analytics/leave-liability', undefined, { ...f }).then((r) => r.data),
 
   listEmployees: (companyId: string, params: EmployeeListParams) =>
