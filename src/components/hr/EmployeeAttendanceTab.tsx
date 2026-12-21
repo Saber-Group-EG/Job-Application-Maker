@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react';
 import { Ban, Check, Plus, X } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
-import { useAssignShift, useAssignments, useAttendanceDays, useCorrections, useCreateCorrection, useDecideCorrection, useLocations, useShifts } from '../../hooks/queries/useAttendance';
+import { useAssignShift, useAssignments, useAttendanceDays, useCorrections, useCreateCorrection, useDecideCorrection, useLocations, useRotations, useShifts } from '../../hooks/queries/useAttendance';
+import EmployeeSchedule from './EmployeeSchedule';
 import { formatClock, formatDay, formatMinutes } from '../../utils/hrFormat';
 import { DayStatusBadge } from './AttendanceBits';
 import { Badge, Button, Card, Dialog, ErrorState, Field, IconButton, SkeletonRows, Table, Td, Th, inputClass, rowClass, selectClass } from '../../pages/promos/components/PromoUI';
@@ -21,6 +22,8 @@ export default function EmployeeAttendanceTab({ companyId, employeeId }: { compa
   const assignments = useAssignments(companyId, employeeId);
   const shifts = useShifts(companyId);
   const locations = useLocations(companyId);
+  const rotations = useRotations(companyId);
+  const rotationName = useMemo(() => Object.fromEntries((rotations.data || []).map((r) => [r._id, locale === 'ar' ? r.name.ar || r.name.en : r.name.en || r.name.ar])), [rotations.data, locale]);
   const [assigning, setAssigning] = useState(false);
   const [correcting, setCorrecting] = useState<{ kind: 'add' } | { kind: 'void'; punch: Punch } | null>(null);
   const shiftName = useMemo(() => Object.fromEntries((shifts.data || []).map((s) => [s._id, locale === 'ar' ? s.name.ar || s.name.en : s.name.en || s.name.ar])), [shifts.data, locale]);
@@ -38,7 +41,7 @@ export default function EmployeeAttendanceTab({ companyId, employeeId }: { compa
         <div>
           <div className="text-xs text-slate-500">{t('currentShift', 'hr')}</div>
           <div className="mt-1 text-sm font-medium">
-            {current ? `${shiftName[current.shiftId] || '…'}${current.workLocationId ? ` · ${locName[current.workLocationId] || ''}` : ''}` : t('noShiftAssigned', 'hr')}
+            {current ? `${current.rotationId ? `${t('rotation', 'hr')}: ${rotationName[current.rotationId] || '…'}` : shiftName[current.shiftId || ''] || '…'}${current.workLocationId ? ` · ${locName[current.workLocationId] || ''}` : ''}` : t('noShiftAssigned', 'hr')}
           </div>
           {(assignments.data || []).some((a) => a.effectiveFrom.slice(0, 10) > today) && <div className="mt-1 text-xs text-sky-700">{t('scheduledChange', 'hr')}</div>}
         </div>
@@ -48,6 +51,8 @@ export default function EmployeeAttendanceTab({ companyId, employeeId }: { compa
           {canAdmin && <Button variant="primary" onClick={() => setAssigning(true)}>{t('assignShift', 'hr')}</Button>}
         </div>
       </Card>
+
+      <EmployeeSchedule companyId={companyId} employeeId={employeeId} canEdit={canAdmin} />
 
       <PendingCorrections companyId={companyId} employeeId={employeeId} />
 
@@ -111,19 +116,47 @@ function AssignDialog({ companyId, employeeId, onClose }: { companyId: string; e
   const { t, locale } = useLocale();
   const shifts = useShifts(companyId);
   const locations = useLocations(companyId);
+  const rotations = useRotations(companyId);
   const assign = useAssignShift(companyId);
-  const [f, setF] = useState({ shiftId: '', workLocationId: '', effectiveFrom: iso(new Date()) });
+  const [f, setF] = useState({ kind: 'shift' as 'shift' | 'rotation', shiftId: '', rotationId: '', rotationStart: '', workLocationId: '', effectiveFrom: iso(new Date()) });
+  const ready = f.kind === 'shift' ? !!f.shiftId : !!f.rotationId;
+  const submit = () =>
+    assign.mutate(
+      {
+        employeeId, workLocationId: f.workLocationId || null, effectiveFrom: f.effectiveFrom,
+        ...(f.kind === 'shift' ? { shiftId: f.shiftId } : { rotationId: f.rotationId, rotationStart: f.rotationStart || f.effectiveFrom }),
+      },
+      { onSuccess: onClose }
+    );
   return (
     <Dialog open onClose={onClose} title={t('assignShift', 'hr')} description={t('assignHint', 'hr')}
-      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={!f.shiftId} loading={assign.isPending} onClick={() => assign.mutate({ employeeId, shiftId: f.shiftId, workLocationId: f.workLocationId || null, effectiveFrom: f.effectiveFrom }, { onSuccess: onClose })}>{t('save', 'hr')}</Button></>}>
+      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={!ready} loading={assign.isPending} onClick={submit}>{t('save', 'hr')}</Button></>}>
       <div className="space-y-4">
         {assign.error && <p role="alert" className="text-sm text-rose-600">{assign.error.message}</p>}
-        <Field label={t('shift', 'hr')} htmlFor="as-shift">
-          <select id="as-shift" className={selectClass} value={f.shiftId} onChange={(e) => setF((s) => ({ ...s, shiftId: e.target.value }))}>
-            <option value="">—</option>
-            {(shifts.data || []).map((s) => <option key={s._id} value={s._id}>{(locale === 'ar' ? s.name.ar || s.name.en : s.name.en || s.name.ar)} ({s.start}–{s.end})</option>)}
-          </select>
-        </Field>
+        <div role="radiogroup" aria-label={t('scheduleKind', 'hr')} className="flex gap-4 text-sm">
+          <label className="flex items-center gap-2"><input type="radio" checked={f.kind === 'shift'} onChange={() => setF((s) => ({ ...s, kind: 'shift' }))} />{t('fixedShift', 'hr')}</label>
+          <label className="flex items-center gap-2"><input type="radio" checked={f.kind === 'rotation'} disabled={!(rotations.data || []).length} onChange={() => setF((s) => ({ ...s, kind: 'rotation' }))} />{t('rotation', 'hr')}</label>
+        </div>
+        {f.kind === 'shift' ? (
+          <Field label={t('shift', 'hr')} htmlFor="as-shift">
+            <select id="as-shift" className={selectClass} value={f.shiftId} onChange={(e) => setF((s) => ({ ...s, shiftId: e.target.value }))}>
+              <option value="">—</option>
+              {(shifts.data || []).map((s) => <option key={s._id} value={s._id}>{(locale === 'ar' ? s.name.ar || s.name.en : s.name.en || s.name.ar)} ({s.start}–{s.end})</option>)}
+            </select>
+          </Field>
+        ) : (
+          <>
+            <Field label={t('rotation', 'hr')} htmlFor="as-rot">
+              <select id="as-rot" className={selectClass} value={f.rotationId} onChange={(e) => setF((s) => ({ ...s, rotationId: e.target.value }))}>
+                <option value="">—</option>
+                {(rotations.data || []).map((r) => <option key={r._id} value={r._id}>{locale === 'ar' ? r.name.ar || r.name.en : r.name.en || r.name.ar} ({t('rotationCycleDays', 'hr', { n: r.days.length })})</option>)}
+              </select>
+            </Field>
+            <Field label={t('rotationStart', 'hr')} htmlFor="as-rstart" hint={t('rotationStartHint', 'hr')} optional>
+              <input id="as-rstart" type="date" className={inputClass} value={f.rotationStart} onChange={(e) => setF((s) => ({ ...s, rotationStart: e.target.value }))} />
+            </Field>
+          </>
+        )}
         <Field label={t('location', 'hr')} htmlFor="as-loc" optional>
           <select id="as-loc" className={selectClass} value={f.workLocationId} onChange={(e) => setF((s) => ({ ...s, workLocationId: e.target.value }))}>
             <option value="">—</option>

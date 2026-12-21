@@ -1,6 +1,7 @@
 // HR item 4: attendance. Tabs: Daily board, Corrections, Import (fingerprint
 // CSV), Settings (shifts, work locations). Arabic-first, RTL-safe.
 import { useMemo, useState } from 'react';
+import { RotationsCard } from '../../components/hr/ShiftRotations';
 import { Check, Clock, Download, FileUp, LayoutGrid, MapPin, Plus, RefreshCw, Settings2, Trash2, Wrench, X } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
@@ -360,6 +361,7 @@ export function SettingsTab({ companyId }: { companyId: string }) {
           </Table>
         )}
       </Card>
+      <RotationsCard companyId={companyId} />
       {shift && <ShiftDialog companyId={companyId} shift={shift === 'new' ? null : shift} dayName={dayName} onClose={() => setShift(null)} />}
       {loc && <LocationDialog companyId={companyId} loc={loc === 'new' ? null : loc} onClose={() => setLoc(null)} />}
     </div>

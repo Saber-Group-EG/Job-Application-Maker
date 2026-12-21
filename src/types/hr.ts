@@ -349,9 +349,29 @@ export interface Correction {
   decidedByName?: string | null;
 }
 
+export interface ShiftRotation {
+  _id: string;
+  name: Bilingual;
+  /** The cycle: a shift id per day, null = day off. */
+  days: Array<string | null>;
+}
+
+export interface ScheduleDay {
+  date: string;
+  shiftId: string | null;
+  off: boolean;
+  holiday: boolean;
+  start: string | null;
+  end: string | null;
+  source: 'override' | 'rotation' | 'shift' | 'none';
+  overrideId: string | null;
+}
+
 export interface Assignment {
   _id: string;
-  shiftId: string;
+  shiftId: string | null;
+  rotationId?: string | null;
+  rotationStart?: string | null;
   workLocationId: string | null;
   effectiveFrom: string;
   effectiveTo: string | null;

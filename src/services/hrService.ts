@@ -3,7 +3,7 @@
 import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
-import type { CompanyDocRow, DocumentTypeDef, Bilingual, ChecklistTemplateItem, AnalyticsFilters, DrillQuery, DrillRow, Asset, AssetAssignment, Assignment, AttendanceAnalytics, AttendanceDay, BoardRow, CompensationRow, Correction, CycleStats, DocumentType, EmployeeDoc, Goal, Holiday, JdTemplate, JdTemplateInput, LeaveBalance, LeaveRequest, LeaveRequestInput, LeaveSetup, LeaveType, LedgerRow, LiabilityAnalytics, MyToday, OffboardingCase, OnbBoardRow, OnbTask, OnbTemplate, PayrollAdjustment, PayrollAnalytics, PayrollRun, PayrollSettingsRow, Payslip, PayslipRow, Punch, Review, ReviewAnswer, ReviewCycle, ReviewTemplate, SalaryComponent, SelfLeave, SelfRequest, Shift, TeamCalendar, WorkLocation, WorkforceAnalytics } from '../types/hr';
+import type { CompanyDocRow, DocumentTypeDef, Bilingual, ChecklistTemplateItem, AnalyticsFilters, DrillQuery, DrillRow, Asset, AssetAssignment, Assignment, AttendanceAnalytics, AttendanceDay, BoardRow, CompensationRow, Correction, CycleStats, DocumentType, EmployeeDoc, Goal, Holiday, JdTemplate, JdTemplateInput, LeaveBalance, LeaveRequest, LeaveRequestInput, LeaveSetup, LeaveType, LedgerRow, LiabilityAnalytics, MyToday, OffboardingCase, OnbBoardRow, OnbTask, OnbTemplate, PayrollAdjustment, PayrollAnalytics, PayrollRun, PayrollSettingsRow, Payslip, PayslipRow, Punch, Review, ReviewAnswer, ReviewCycle, ReviewTemplate, SalaryComponent, SelfLeave, SelfRequest, Shift, ShiftRotation, ScheduleDay, TeamCalendar, WorkLocation, WorkforceAnalytics } from '../types/hr';
 import type { JdContent, JdDraftSource, JdStarter, JdVersionList, JobDescription } from '../types/hr';
 import type { AuditEntry, ConversionPrefill, Employee, EmployeeProbation, EmployeeInput, HistoryRow, JobInput, OrgChart, Position, PositionFromJobs, PositionInput } from '../types/hr';
 
@@ -27,6 +27,8 @@ export interface EmployeeListParams {
   page?: number;
   limit?: number;
 }
+
+export type AssignBody = { employeeId: string; shiftId?: string; rotationId?: string; rotationStart?: string; workLocationId?: string | null; effectiveFrom: string };
 
 export const hrService = {
   // HR analytics (item 12): ?from=YYYY-MM&to=YYYY-MM&departmentId=
@@ -114,8 +116,15 @@ export const hrService = {
     call<{ data: WorkLocation }>(c, id ? 'patch' : 'post', id ? `/attendance/locations/${id}` : '/attendance/locations', body).then((r) => r.data),
   deleteLocation: (c: string, id: string) => call(c, 'delete', `/attendance/locations/${id}`),
   assignments: (c: string, employeeId: string) => call<{ data: Assignment[] }>(c, 'get', `/attendance/assignments/${employeeId}`).then((r) => r.data),
-  assignShift: (c: string, body: { employeeId: string; shiftId: string; workLocationId?: string | null; effectiveFrom: string }) =>
-    call(c, 'post', '/attendance/assignments', body),
+  assignShift: (c: string, body: AssignBody) => call(c, 'post', '/attendance/assignments', body),
+  rotations: (c: string) => call<{ data: ShiftRotation[] }>(c, 'get', '/attendance/rotations').then((r) => r.data),
+  saveRotation: (c: string, id: string | undefined, body: Partial<ShiftRotation>) =>
+    call<{ data: ShiftRotation }>(c, id ? 'patch' : 'post', id ? `/attendance/rotations/${id}` : '/attendance/rotations', body).then((r) => r.data),
+  deleteRotation: (c: string, id: string) => call(c, 'delete', `/attendance/rotations/${id}`),
+  schedule: (c: string, employeeId: string, from: string, to: string) =>
+    call<{ data: ScheduleDay[] }>(c, 'get', `/attendance/schedule/${employeeId}`, undefined, { from, to }).then((r) => r.data),
+  saveOverride: (c: string, body: { employeeId: string; date: string; shiftId: string | null; reason?: string }) => call(c, 'post', '/attendance/overrides', body),
+  deleteOverride: (c: string, id: string) => call(c, 'delete', `/attendance/overrides/${id}`),
   board: (c: string, date: string) =>
     call<{ data: { date: string; rows: BoardRow[]; totals: Record<string, number> } }>(c, 'get', '/attendance/board', undefined, { date }).then((r) => r.data),
   attendanceDays: (c: string, employeeId: string, from: string, to: string) =>
