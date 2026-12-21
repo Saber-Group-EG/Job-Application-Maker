@@ -3,7 +3,7 @@
 // questions, Payroll (rates and salary components, also in Payroll >
 // Settings; only for those who can see payroll). Works on the company picked in the header (?company= keeps it on
 // refresh). The "Manage" links in the change-status window open these tabs.
-import { Ban, Banknote, Building2, CalendarDays, ClipboardList, Clock, DoorOpen, FileStack, FileText, ListChecks, SlidersHorizontal, UserPlus } from 'lucide-react';
+import { Ban, Banknote, Building2, CalendarDays, ClipboardList, Clock, DoorOpen, FileStack, FileText, ListChecks, SlidersHorizontal, UserPlus, UserX } from 'lucide-react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import PageMeta from '../../../components/common/PageMeta';
 import { CompanyPickerState, useCompanyFromUrl } from '../../../components/common/CompanyPicker';
@@ -20,6 +20,7 @@ import InterviewCompanySettingsPage from './interviewCompany';
 import PayrollSettingsPanel from '../../../components/hr/PayrollSettingsPanel';
 import OffboardingSettingsPanel from '../../../components/hr/OffboardingSettings';
 import DocumentTypesPanel from '../../../components/hr/DocumentTypesPanel';
+import BlacklistPanel from '../../../components/blacklist/BlacklistPanel';
 import JdTemplatesTab from '../../../components/jobDescriptions/JdTemplatesTab';
 import { LeaveSettingsPanel } from '../../HR/LeavePage';
 import { SettingsTab as AttendanceSettingsPanel } from '../../HR/AttendancePage';
@@ -28,7 +29,7 @@ import { TemplatesTab as OnboardingTemplatesPanel } from '../../HR/OnboardingPag
 // Every setting is also reachable from the screen that uses it (abdalla's
 // rule): HR tabs here are the same panels as on the Leave, Attendance,
 // Onboarding, Offboarding and Employees pages and in the JD editor.
-export const COMPANY_SETTINGS_TABS = ['general', 'statuses', 'rejection-reasons', 'interview-questions', 'payroll', 'leave', 'shifts', 'jd-templates', 'onboarding', 'offboarding', 'documents'] as const;
+export const COMPANY_SETTINGS_TABS = ['general', 'statuses', 'rejection-reasons', 'interview-questions', 'blacklist', 'payroll', 'leave', 'shifts', 'jd-templates', 'onboarding', 'offboarding', 'documents'] as const;
 export type CompanySettingsTab = (typeof COMPANY_SETTINGS_TABS)[number];
 
 export default function CompanySettingsPage() {
@@ -47,6 +48,7 @@ export default function CompanySettingsPage() {
 
   const allowed: Record<CompanySettingsTab, boolean> = {
     general: true, statuses: true, 'rejection-reasons': true, 'interview-questions': true,
+    blacklist: hasPermission('Applicant Management', 'read'),
     payroll: canPayroll,
     leave: hasPermission('Leave Management', 'write'),
     shifts: hasPermission('Attendance Management', 'write'),
@@ -80,6 +82,7 @@ export default function CompanySettingsPage() {
           { value: 'statuses', icon: <ListChecks className="size-4" />, label: t('interviewCompany.tabStatuses', 'settings') },
           { value: 'rejection-reasons', icon: <Ban className="size-4" />, label: t('interviewCompany.tabRejectionReasons', 'settings') },
           { value: 'interview-questions', icon: <ClipboardList className="size-4" />, label: t('interviewCompany.title', 'settings') },
+          ...(allowed.blacklist ? [{ value: 'blacklist' as const, icon: <UserX className="size-4" />, label: t('blTab', 'applicants') }] : []),
           ...(canPayroll ? [{ value: 'payroll' as const, icon: <Banknote className="size-4" />, label: t('payroll', 'hr') }] : []),
           ...(allowed.leave ? [{ value: 'leave' as const, icon: <CalendarDays className="size-4" />, label: t('csLeaveHolidays', 'hr') }] : []),
           ...(allowed.shifts ? [{ value: 'shifts' as const, icon: <Clock className="size-4" />, label: t('csShifts', 'hr') }] : []),
@@ -99,6 +102,8 @@ export default function CompanySettingsPage() {
         <RejectionTab key={companyId} embedded />
       ) : active === 'interview-questions' ? (
         <InterviewCompanySettingsPage key={companyId} embedded />
+      ) : active === 'blacklist' ? (
+        <BlacklistPanel key={companyId} companyId={companyId} />
       ) : active === 'payroll' ? (
         <PayrollSettingsPanel key={companyId} companyId={companyId} />
       ) : active === 'leave' ? (

@@ -58,7 +58,7 @@ import {
 } from 'material-react-table';
 import { ThemeProvider, createTheme } from '@mui/material';
 import { Skeleton } from '@mui/material';
-import { Columns3, Copy, Flag, FileSignature, Pin, FileText, Mail, CalendarClock, RefreshCw, RotateCcw, Search, SlidersHorizontal, Star, Trash2, X, ArrowRightLeft, UserPlus, Upload } from 'lucide-react';
+import { Columns3, Copy, Flag, Ban, FileSignature, Pin, FileText, Mail, CalendarClock, RefreshCw, RotateCcw, Search, SlidersHorizontal, Star, Trash2, X, ArrowRightLeft, UserPlus, Upload } from 'lucide-react';
 import { useShortlistBasis, type ShortlistBasis } from '../../../../hooks/useShortlistScore';
 import ScoreHeader from './ScoreHeader';
 import { RangeFilterHeaderCell } from './components/RangeFilterHeaderCell';
@@ -2398,6 +2398,17 @@ export default function Applicants({
               >
                 {orig?.fullName || '-'}
               </a>
+              {orig?.blacklisted && (() => {
+                const label = orig.blacklisted.reason
+                  ? t('blacklistedFlagReason', 'applicants', { reason: orig.blacklisted.reason })
+                  : t('blacklistedFlag', 'applicants');
+                return (
+                  <span title={label} aria-label={label} className="inline-flex items-center gap-0.5 rounded bg-slate-900 px-1 py-0.5 text-[10px] font-semibold uppercase text-white dark:bg-slate-100 dark:text-slate-900">
+                    <Ban className="h-3 w-3" aria-hidden="true" />
+                    {t('blacklistedShort', 'applicants')}
+                  </span>
+                );
+              })()}
               {orig?.noShow?.total > 0 && (() => {
                 // Red flag: didn't show up before (this or another of their applications).
                 const label = orig.noShow.lastAt
@@ -3660,6 +3671,34 @@ export default function Applicants({
             {t('duplicateCount', 'applicants', { count: tableData?.duplicateCount ?? 0 })}
           </span>
         )}
+        <label className="inline-flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
+          <Ban className="size-4" aria-hidden="true" />
+          <span className="hidden lg:inline">{t('blacklistFilter', 'applicants')}</span>
+          <select
+            value={(customFilters.find((f: any) => f?.fieldId === '__blacklist') as any)?.value ?? 'show'}
+            onChange={(e) => {
+              const v = e.target.value;
+              setCustomFilters((prev: any) => {
+                const rest = prev.filter((f: any) => f?.fieldId !== '__blacklist');
+                return v === 'show'
+                  ? rest
+                  : [...rest, { fieldId: '__blacklist', value: v, type: 'select', label: t(v === 'hide' ? 'blacklistHide' : 'blacklistOnly', 'applicants') }];
+              });
+            }}
+            aria-label={t('blacklistFilter', 'applicants')}
+            className={`${filterSelectClass} h-9 !py-0`}
+          >
+            <option value="show">{t('blacklistShow', 'applicants')}</option>
+            <option value="hide">{t('blacklistHide', 'applicants')}</option>
+            <option value="only">{t('blacklistOnly', 'applicants')}</option>
+          </select>
+        </label>
+        <a
+          href={paths.companySettings.tab('blacklist')}
+          className="text-xs text-slate-500 underline-offset-2 hover:underline dark:text-slate-400"
+        >
+          {t('blManage', 'applicants')}
+        </a>
         <div className="flex-1" />
         <Button
           variant={customFilters.length > 0 ? 'secondary' : 'primary'}
