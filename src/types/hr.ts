@@ -295,6 +295,18 @@ export interface WorkLocation {
   lng: number | null;
   radiusMeters: number;
   requireLocation: boolean;
+  /** Phone/web check-ins only from these internet addresses (office Wi-Fi). */
+  requireNetwork?: boolean;
+  allowedNetworks?: string[];
+}
+
+export interface CheckinException {
+  _id: string;
+  employeeId: string | null;
+  employee: { fullName: string; fullNameAr: string } | null;
+  date: string;
+  reason: string;
+  createdByName: string;
 }
 
 export type DayStatus = 'present' | 'absent' | 'leave' | 'half_leave' | 'holiday' | 'off' | 'unscheduled' | 'upcoming';

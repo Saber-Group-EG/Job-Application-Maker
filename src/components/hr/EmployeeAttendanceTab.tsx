@@ -6,6 +6,7 @@ import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
 import { useAssignShift, useAssignments, useAttendanceDays, useCorrections, useCreateCorrection, useDecideCorrection, useLocations, useRotations, useShifts } from '../../hooks/queries/useAttendance';
 import EmployeeSchedule from './EmployeeSchedule';
+import CheckinExceptions from './CheckinExceptions';
 import { formatClock, formatDay, formatMinutes } from '../../utils/hrFormat';
 import { DayStatusBadge } from './AttendanceBits';
 import { Badge, Button, Card, Dialog, ErrorState, Field, IconButton, SkeletonRows, Table, Td, Th, inputClass, rowClass, selectClass } from '../../pages/promos/components/PromoUI';
@@ -46,6 +47,7 @@ export default function EmployeeAttendanceTab({ companyId, employeeId }: { compa
           {(assignments.data || []).some((a) => a.effectiveFrom.slice(0, 10) > today) && <div className="mt-1 text-xs text-sky-700">{t('scheduledChange', 'hr')}</div>}
         </div>
         <div className="flex gap-2">
+          {canAdmin && <CheckinExceptions companyId={companyId} employeeId={employeeId} compact />}
           {canCorrect && <Button icon={<Plus className="size-4" />} onClick={() => setCorrecting({ kind: 'add' })}>{t('addMissingPunch', 'hr')}</Button>}
           {canAdmin && <Button variant="ghost" onClick={() => window.open(`/company-settings/shifts?company=${companyId}`, '_blank', 'noopener')}>{t('manageShifts', 'hr')}</Button>}
           {canAdmin && <Button variant="primary" onClick={() => setAssigning(true)}>{t('assignShift', 'hr')}</Button>}

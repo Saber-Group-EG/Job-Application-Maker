@@ -2,6 +2,8 @@
 // CSV), Settings (shifts, work locations). Arabic-first, RTL-safe.
 import { useMemo, useState } from 'react';
 import { RotationsCard } from '../../components/hr/ShiftRotations';
+import CheckinExceptions from '../../components/hr/CheckinExceptions';
+import { hrService } from '../../services/hrService';
 import { Check, Clock, Download, FileUp, LayoutGrid, MapPin, Plus, RefreshCw, Settings2, Trash2, Wrench, X } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
@@ -87,6 +89,7 @@ function BoardTab({ companyId }: { companyId: string }) {
           {hasPermission('Attendance Management', 'write') && (
             <Button size="sm" icon={<RefreshCw className="size-4" />} onClick={() => setRecomputing(true)}>{t('recompute', 'hr')}</Button>
           )}
+          {hasPermission('Attendance Management', 'write') && <CheckinExceptions companyId={companyId} compact />}
         </div>
         {q.isError ? (
           <ErrorState error={q.error} onRetry={() => q.refetch()} />
@@ -348,7 +351,10 @@ export function SettingsTab({ companyId }: { companyId: string }) {
               {(locations.data || []).map((l) => (
                 <tr key={l._id} className={rowClass}>
                   <Td><span className="font-medium">{l.name}</span></Td>
-                  <Td>{l.requireLocation ? t('withinMeters', 'hr', { n: l.radiusMeters }) : t('locationOff', 'hr')}</Td>
+                  <Td>
+                    {l.requireLocation ? t('withinMeters', 'hr', { n: l.radiusMeters }) : t('locationOff', 'hr')}
+                    {l.requireNetwork && <div className="text-xs text-slate-500">{t('officeNetworkOnly', 'hr', { n: (l.allowedNetworks || []).length })}</div>}
+                  </Td>
                   <Td align="end">
                     <div className="flex justify-end gap-1">
                       <Button size="sm" variant="ghost" onClick={() => setLoc(l)}>{t('edit', 'hr')}</Button>
@@ -401,11 +407,22 @@ function ShiftDialog({ companyId, shift, dayName, onClose }: { companyId: string
 function LocationDialog({ companyId, loc, onClose }: { companyId: string; loc: WorkLocation | null; onClose: () => void }) {
   const { t } = useLocale();
   const save = useSaveLocation(companyId);
-  const [f, setF] = useState({ name: loc?.name || '', lat: loc?.lat != null ? String(loc.lat) : '', lng: loc?.lng != null ? String(loc.lng) : '', radius: String(loc?.radiusMeters ?? 150), require: loc?.requireLocation ?? false });
+  const [f, setF] = useState({ name: loc?.name || '', lat: loc?.lat != null ? String(loc.lat) : '', lng: loc?.lng != null ? String(loc.lng) : '', radius: String(loc?.radiusMeters ?? 150), require: loc?.requireLocation ?? false, requireNet: loc?.requireNetwork ?? false, networks: (loc?.allowedNetworks || []).join('\n') });
+  const [netErr, setNetErr] = useState<string | null>(null);
+  const networkList = f.networks.split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
+  const useThisNetwork = async () => {
+    setNetErr(null);
+    try {
+      const { ip } = await hrService.myNetwork(companyId);
+      setF((s) => ({ ...s, networks: [...new Set([...s.networks.split(/[\s,]+/).filter(Boolean), ip])].join('\n') }));
+    } catch (e) {
+      setNetErr((e as Error).message);
+    }
+  };
   const num = (v: string) => (v.trim() === '' ? null : Number(v));
   return (
     <Dialog open onClose={onClose} title={loc ? t('editLocation', 'hr') : t('addLocation', 'hr')}
-      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" loading={save.isPending} disabled={!f.name.trim() || (f.require && (num(f.lat) == null || num(f.lng) == null))} onClick={() => save.mutate({ id: loc?._id, body: { name: f.name.trim(), lat: num(f.lat), lng: num(f.lng), radiusMeters: Math.max(20, Number(f.radius) || 150), requireLocation: f.require } }, { onSuccess: onClose })}>{t('save', 'hr')}</Button></>}>
+      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" loading={save.isPending} disabled={!f.name.trim() || (f.require && (num(f.lat) == null || num(f.lng) == null)) || (f.requireNet && !networkList.length)} onClick={() => save.mutate({ id: loc?._id, body: { name: f.name.trim(), lat: num(f.lat), lng: num(f.lng), radiusMeters: Math.max(20, Number(f.radius) || 150), requireLocation: f.require, requireNetwork: f.requireNet, allowedNetworks: networkList } }, { onSuccess: onClose })}>{t('save', 'hr')}</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         {save.error && <p role="alert" className="text-sm text-rose-600 sm:col-span-2">{save.error.message}</p>}
         <div className="sm:col-span-2"><Field label={t('location', 'hr')} htmlFor="loc-name"><input id="loc-name" className={inputClass} value={f.name} onChange={(e) => setF((s) => ({ ...s, name: e.target.value }))} /></Field></div>
@@ -418,6 +435,17 @@ function LocationDialog({ companyId, loc, onClose }: { companyId: string; loc: W
             <Field label={t('radiusMeters', 'hr')} htmlFor="loc-r"><input id="loc-r" type="number" min={20} dir="ltr" className={inputClass} value={f.radius} onChange={(e) => setF((s) => ({ ...s, radius: e.target.value }))} /></Field>
             <p className="self-end text-xs text-slate-500">{t('coordsHint', 'hr')}</p>
           </>
+        )}
+        <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-4 text-sm sm:col-span-2 dark:border-slate-800"><span>{t('requireNetwork', 'hr')}</span><Switch label={t('requireNetwork', 'hr')} checked={f.requireNet} onChange={(v) => setF((s) => ({ ...s, requireNet: v }))} /></div>
+        <p className="text-xs text-slate-500 sm:col-span-2">{f.requireNet ? t('requireNetworkOn', 'hr') : t('requireNetworkOff', 'hr')}</p>
+        {f.requireNet && (
+          <div className="sm:col-span-2">
+            <Field label={t('officeNetworks', 'hr')} htmlFor="loc-nets" hint={t('officeNetworksHint', 'hr')}>
+              <textarea id="loc-nets" dir="ltr" rows={3} className={inputClass} value={f.networks} onChange={(e) => setF((s) => ({ ...s, networks: e.target.value }))} placeholder="41.33.10.5" />
+            </Field>
+            <Button size="sm" className="mt-2" onClick={() => void useThisNetwork()}>{t('useThisNetwork', 'hr')}</Button>
+            {netErr && <p className="mt-1 text-xs text-rose-600">{netErr}</p>}
+          </div>
         )}
       </div>
     </Dialog>

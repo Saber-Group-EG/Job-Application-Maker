@@ -3,7 +3,7 @@
 import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
-import type { CompanyDocRow, DocumentTypeDef, Bilingual, ChecklistTemplateItem, AnalyticsFilters, DrillQuery, DrillRow, Asset, AssetAssignment, Assignment, AttendanceAnalytics, AttendanceDay, BoardRow, CompensationRow, Correction, CycleStats, DocumentType, EmployeeDoc, Goal, Holiday, JdTemplate, JdTemplateInput, LeaveBalance, LeaveRequest, LeaveRequestInput, LeaveSetup, LeaveType, LedgerRow, LiabilityAnalytics, MyToday, OffboardingCase, OnbBoardRow, OnbTask, OnbTemplate, PayrollAdjustment, PayrollAnalytics, PayrollRun, PayrollSettingsRow, Payslip, PayslipRow, Punch, Review, ReviewAnswer, ReviewCycle, ReviewTemplate, SalaryComponent, SelfLeave, SelfRequest, Shift, ShiftRotation, ScheduleDay, TeamCalendar, WorkLocation, WorkforceAnalytics } from '../types/hr';
+import type { CompanyDocRow, DocumentTypeDef, Bilingual, ChecklistTemplateItem, AnalyticsFilters, DrillQuery, DrillRow, Asset, AssetAssignment, Assignment, AttendanceAnalytics, AttendanceDay, BoardRow, CompensationRow, Correction, CycleStats, DocumentType, EmployeeDoc, Goal, Holiday, JdTemplate, JdTemplateInput, LeaveBalance, LeaveRequest, LeaveRequestInput, LeaveSetup, LeaveType, LedgerRow, LiabilityAnalytics, MyToday, OffboardingCase, OnbBoardRow, OnbTask, OnbTemplate, PayrollAdjustment, PayrollAnalytics, PayrollRun, PayrollSettingsRow, Payslip, PayslipRow, Punch, Review, ReviewAnswer, ReviewCycle, ReviewTemplate, SalaryComponent, SelfLeave, SelfRequest, Shift, ShiftRotation, CheckinException, ScheduleDay, TeamCalendar, WorkLocation, WorkforceAnalytics } from '../types/hr';
 import type { JdContent, JdDraftSource, JdStarter, JdVersionList, JobDescription } from '../types/hr';
 import type { AuditEntry, ConversionPrefill, Employee, EmployeeProbation, EmployeeInput, HistoryRow, JobInput, OrgChart, Position, PositionFromJobs, PositionInput } from '../types/hr';
 
@@ -117,6 +117,11 @@ export const hrService = {
   deleteLocation: (c: string, id: string) => call(c, 'delete', `/attendance/locations/${id}`),
   assignments: (c: string, employeeId: string) => call<{ data: Assignment[] }>(c, 'get', `/attendance/assignments/${employeeId}`).then((r) => r.data),
   assignShift: (c: string, body: AssignBody) => call(c, 'post', '/attendance/assignments', body),
+  myNetwork: (c: string) => call<{ data: { ip: string } }>(c, 'get', '/attendance/my-network').then((r) => r.data),
+  checkinExceptions: (c: string, date: string, employeeId?: string) =>
+    call<{ data: CheckinException[] }>(c, 'get', '/attendance/exceptions', undefined, { date, ...(employeeId ? { employeeId } : {}) }).then((r) => r.data),
+  createCheckinException: (c: string, body: { employeeId: string | null; date: string; reason: string }) => call(c, 'post', '/attendance/exceptions', body),
+  deleteCheckinException: (c: string, id: string) => call(c, 'delete', `/attendance/exceptions/${id}`),
   rotations: (c: string) => call<{ data: ShiftRotation[] }>(c, 'get', '/attendance/rotations').then((r) => r.data),
   saveRotation: (c: string, id: string | undefined, body: Partial<ShiftRotation>) =>
     call<{ data: ShiftRotation }>(c, id ? 'patch' : 'post', id ? `/attendance/rotations/${id}` : '/attendance/rotations', body).then((r) => r.data),

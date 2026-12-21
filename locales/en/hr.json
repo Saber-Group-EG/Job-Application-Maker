@@ -964,5 +964,16 @@
   "scheduleKind": "Schedule type",
   "fixedShift": "Fixed shift",
   "rotationStart": "Day 1 of the cycle falls on",
-  "rotationStartHint": "Use different dates to stagger people on the same pattern. Empty = the start date."
+  "rotationStartHint": "Use different dates to stagger people on the same pattern. Empty = the start date.",
+  "anywhereToday": "Check in from anywhere today",
+  "anywhereHint": "For one day, phone and web check-ins skip the office Wi-Fi and location rules (a field visit, the internet is down). It ends at midnight.",
+  "everyone": "Everyone",
+  "anywhereReasonPh": "e.g. office internet is down",
+  "requireNetwork": "Only from the office network",
+  "requireNetworkOn": "Phone and web check-ins count only when made on the office Wi-Fi. Fingerprint imports and approved corrections always count. HR can open check-in from anywhere for a day.",
+  "requireNetworkOff": "Check-ins are accepted from any network.",
+  "officeNetworks": "Office internet addresses",
+  "officeNetworksHint": "One per line: the public address of the office connection (e.g. 41.33.10.5) or a range (41.33.10.0/24). Open this page from the office Wi-Fi and press the button below.",
+  "useThisNetwork": "Add the network I am on now",
+  "officeNetworkOnly": "Office network only ({n} address(es))"
 }
