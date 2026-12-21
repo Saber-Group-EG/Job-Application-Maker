@@ -327,6 +327,8 @@ export interface Correction {
   status: 'pending' | 'approved' | 'rejected';
   createdAt: string;
   canDecide: boolean;
+  decidedAt?: string | null;
+  decidedByName?: string | null;
 }
 
 export interface Assignment {

@@ -9,7 +9,7 @@ export const attKeys = {
   board: (c: string | null, date: string) => [...attKeys.all, 'board', c, date] as const,
   days: (c: string | null, e: string, from: string, to: string) => [...attKeys.all, 'days', c, e, from, to] as const,
   assignments: (c: string | null, e: string) => [...attKeys.all, 'assignments', c, e] as const,
-  corrections: (c: string | null, s?: string) => [...attKeys.all, 'corrections', c, s ?? null] as const,
+  corrections: (c: string | null, s?: string, e?: string) => [...attKeys.all, 'corrections', c, s ?? null, e ?? null] as const,
 };
 
 export const useShifts = (c: string | null) => useQuery({ queryKey: attKeys.shifts(c), queryFn: () => hrService.shifts(c!), enabled: !!c });
@@ -17,11 +17,11 @@ export const useLocations = (c: string | null) => useQuery({ queryKey: attKeys.l
 export const useBoard = (c: string | null, date: string) =>
   useQuery({ queryKey: attKeys.board(c, date), queryFn: () => hrService.board(c!, date), enabled: !!c, placeholderData: keepPreviousData });
 export const useAttendanceDays = (c: string | null, e: string, from: string, to: string) =>
-  useQuery({ queryKey: attKeys.days(c, e, from, to), queryFn: () => hrService.attendanceDays(c!, e, from, to), enabled: !!c && !!e });
+  useQuery({ queryKey: attKeys.days(c, e, from, to), queryFn: () => hrService.attendanceDays(c!, e, from, to), enabled: !!c && !!e, refetchOnMount: 'always' });
 export const useAssignments = (c: string | null, e: string) =>
   useQuery({ queryKey: attKeys.assignments(c, e), queryFn: () => hrService.assignments(c!, e), enabled: !!c && !!e });
-export const useCorrections = (c: string | null, s?: string) =>
-  useQuery({ queryKey: attKeys.corrections(c, s), queryFn: () => hrService.corrections(c!, s), enabled: !!c });
+export const useCorrections = (c: string | null, s?: string, employeeId?: string) =>
+  useQuery({ queryKey: attKeys.corrections(c, s, employeeId), queryFn: () => hrService.corrections(c!, s, employeeId), enabled: !!c });
 
 const useInvalidate = () => {
   const qc = useQueryClient();
@@ -39,8 +39,14 @@ export const useDeleteLocation = (c: string | null) => useM((id: string) => hrSe
 export const useAssignShift = (c: string | null) =>
   useM((body: { employeeId: string; shiftId: string; workLocationId?: string | null; effectiveFrom: string }) => hrService.assignShift(c!, body));
 export const usePunchFor = (c: string | null) => useM((body: { employeeId: string; type: 'in' | 'out'; timestamp?: string }) => hrService.punchFor(c!, body));
+// approveNow (attendance admins): the request is approved straight away, so
+// the punch shows on the employee's page without a second step.
 export const useCreateCorrection = (c: string | null) =>
-  useM((body: { employeeId: string; kind: 'add' | 'void'; type?: 'in' | 'out'; timestamp?: string; punchId?: string; reason: string }) => hrService.createCorrection(c!, body));
+  useM(async ({ approveNow, ...body }: { employeeId: string; kind: 'add' | 'void'; type?: 'in' | 'out'; timestamp?: string; punchId?: string; reason: string; approveNow?: boolean }) => {
+    const created = await hrService.createCorrection(c!, body);
+    if (approveNow && created?._id) await hrService.decideCorrection(c!, created._id, 'approve');
+    return created;
+  });
 export const useDecideCorrection = (c: string | null) => useM(({ id, action }: { id: string; action: 'approve' | 'reject' }) => hrService.decideCorrection(c!, id, action));
 export const useImportPunches = (c: string | null) => useM((csv: string) => hrService.importPunches(c!, csv));
 export const useRecompute = (c: string | null) => useM(({ from, to }: { from: string; to: string }) => hrService.recompute(c!, from, to));

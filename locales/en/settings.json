@@ -498,5 +498,7 @@
   "companySettings.description": "What this company sets up once: what new jobs start with, its statuses, rejection reasons and interview questions.",
   "companySettings.tabGeneral": "General",
   "aiFeatures.jdWriter.title": "AI Job Description Writer",
-  "aiFeatures.jdWriter.desc": "Draft a position's job description (summary, duties with time share, qualifications, competencies, KPIs) in English and Arabic, for HR to review before publishing."
+  "aiFeatures.jdWriter.desc": "Draft a position's job description (summary, duties with time share, qualifications, competencies, KPIs) in English and Arabic, for HR to review before publishing.",
+  "statusSettings.validationEmptyName": "Every status needs a name.",
+  "statusSettings.validationDuplicateName": "Two statuses are called \"{name}\". Rename or delete one of them."
 }

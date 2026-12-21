@@ -479,6 +479,31 @@ function ChangeDialog({
   );
 }
 
+// Plain words for a raw code: "job_history_updated" -> "job history updated",
+// "probation:confirm" -> "probation confirm", "managerId" -> "manager".
+const humanize = (code: string) =>
+  String(code || '')
+    .replace(/Id$/, '')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[_:.-]+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+type TFn = (key: string, ns?: string, params?: Record<string, string | number>) => string;
+const auditLabel = (t: TFn, entity: string, action: string) => {
+  const key = `audit_${entity}_${String(action).replace(/:/g, '_')}`;
+  const v = t(key, 'hr');
+  if (v !== key) return v;
+  // No sentence for this pair: "<action> <thing>", each translated if we can.
+  const a = t(`auditAction_${action.split(':').pop()}`, 'hr');
+  const e = t(`auditEntity_${entity}`, 'hr');
+  return `${a.startsWith('auditAction_') ? humanize(action) : a} ${e.startsWith('auditEntity_') ? humanize(entity) : e}`;
+};
+const fieldLabel = (t: TFn, k: string) => {
+  const v = t(`field_${k}`, 'hr');
+  return v === `field_${k}` ? humanize(k) : v;
+};
+
 function Activity({ companyId, id }: { companyId: string; id: string }) {
   const { t, locale } = useLocale();
   const { data = [], isLoading, isError, error, refetch } = useEmployeeAudit(companyId, id);
@@ -503,8 +528,8 @@ function Activity({ companyId, id }: { companyId: string; id: string }) {
               <li key={l._id} className="flex flex-col gap-1 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="text-sm text-slate-900 dark:text-white">
                   <span className="font-medium">{l.actorName || t('system', 'hr')}</span>{' '}
-                  {t(`audit_${l.entity}_${l.action}`, 'hr')}
-                  {fields.length > 0 && <span className="text-slate-500"> · {fields.map((k) => t(`field_${k}`, 'hr')).join('، ')}</span>}
+                  {auditLabel(t, l.entity, l.action)}
+                  {fields.length > 0 && <span className="text-slate-500"> · {fields.map((k) => fieldLabel(t, k)).join(locale === 'ar' ? '، ' : ', ')}</span>}
                 </div>
                 <time className="text-xs text-slate-500" dateTime={l.at}>{fmt(l.at)}</time>
               </li>

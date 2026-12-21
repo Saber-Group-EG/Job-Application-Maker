@@ -120,9 +120,10 @@ export const hrService = {
   attendanceDays: (c: string, employeeId: string, from: string, to: string) =>
     call<{ data: { days: AttendanceDay[]; punches: Punch[] } }>(c, 'get', `/attendance/days/${employeeId}`, undefined, { from, to }).then((r) => r.data),
   punchFor: (c: string, body: { employeeId: string; type: 'in' | 'out'; timestamp?: string }) => call(c, 'post', '/attendance/punch', { ...body, source: 'web' }),
-  corrections: (c: string, status?: string) => call<{ data: Correction[] }>(c, 'get', '/attendance/corrections', undefined, status ? { status } : undefined).then((r) => r.data),
+  corrections: (c: string, status?: string, employeeId?: string) =>
+    call<{ data: Correction[] }>(c, 'get', '/attendance/corrections', undefined, { ...(status ? { status } : {}), ...(employeeId ? { employeeId } : {}) }).then((r) => r.data),
   createCorrection: (c: string, body: { employeeId: string; kind: 'add' | 'void'; type?: 'in' | 'out'; timestamp?: string; punchId?: string; reason: string }) =>
-    call(c, 'post', '/attendance/corrections', body),
+    call<{ data: { _id: string } }>(c, 'post', '/attendance/corrections', body).then((r) => r.data),
   decideCorrection: (c: string, id: string, action: 'approve' | 'reject') => call(c, 'post', `/attendance/corrections/${id}/${action}`, {}),
   importPunches: (c: string, csv: string) =>
     call<{ data: { read: number; added: number; duplicates: number; errors: Array<{ row: number; message: string }> } }>(c, 'post', '/attendance/import', { csv }).then((r) => r.data),

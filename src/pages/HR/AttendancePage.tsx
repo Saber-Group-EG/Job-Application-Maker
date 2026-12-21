@@ -169,12 +169,15 @@ function CorrectionsTab({ companyId }: { companyId: string }) {
                 <Td className="max-w-xs"><span className="line-clamp-2">{c.reason}</span></Td>
                 <Td><Badge tone={c.status === 'approved' ? 'green' : c.status === 'rejected' ? 'red' : 'amber'}>{t(`leave_${c.status}`, 'hr')}</Badge></Td>
                 <Td align="end">
-                  {c.canDecide && (
+                  {c.canDecide ? (
                     <div className="flex justify-end gap-1">
-                      <IconButton label={t('approve', 'hr')} tone="success" onClick={() => decide.mutate({ id: c._id, action: 'approve' })}><Check className="size-4" /></IconButton>
-                      <IconButton label={t('reject', 'hr')} tone="danger" onClick={() => decide.mutate({ id: c._id, action: 'reject' })}><X className="size-4" /></IconButton>
+                      <IconButton label={t('approve', 'hr')} tone="success" disabled={decide.isPending} onClick={() => decide.mutate({ id: c._id, action: 'approve' })}><Check className="size-4" /></IconButton>
+                      <IconButton label={t('reject', 'hr')} tone="danger" disabled={decide.isPending} onClick={() => decide.mutate({ id: c._id, action: 'reject' })}><X className="size-4" /></IconButton>
                     </div>
-                  )}
+                  ) : c.status !== 'pending' && (c.decidedByName || c.decidedAt) ? (
+                    // Decided requests can't be decided again: say who did it and when.
+                    <span className="text-xs text-slate-500">{t('decidedByOn', 'hr', { name: c.decidedByName || '—', date: c.decidedAt ? `${formatDay(c.decidedAt, locale)} ${formatClock(c.decidedAt, locale)}` : '' })}</span>
+                  ) : null}
                 </Td>
               </tr>
             ))}

@@ -1,10 +1,10 @@
 // Employee profile > Attendance: shift and work location (effective-dated),
 // the last 30 days, the punches, and corrections (append-only).
 import { useMemo, useState } from 'react';
-import { Ban, Plus } from 'lucide-react';
+import { Ban, Check, Plus, X } from 'lucide-react';
 import { useLocale } from '../../context/LocaleContext';
 import { useAuth } from '../../context/AuthContext';
-import { useAssignShift, useAssignments, useAttendanceDays, useCreateCorrection, useLocations, useShifts } from '../../hooks/queries/useAttendance';
+import { useAssignShift, useAssignments, useAttendanceDays, useCorrections, useCreateCorrection, useDecideCorrection, useLocations, useShifts } from '../../hooks/queries/useAttendance';
 import { formatClock, formatDay, formatMinutes } from '../../utils/hrFormat';
 import { DayStatusBadge } from './AttendanceBits';
 import { Badge, Button, Card, Dialog, ErrorState, Field, IconButton, SkeletonRows, Table, Td, Th, inputClass, rowClass, selectClass } from '../../pages/promos/components/PromoUI';
@@ -47,6 +47,8 @@ export default function EmployeeAttendanceTab({ companyId, employeeId }: { compa
           {canAdmin && <Button variant="primary" onClick={() => setAssigning(true)}>{t('assignShift', 'hr')}</Button>}
         </div>
       </Card>
+
+      <PendingCorrections companyId={companyId} employeeId={employeeId} />
 
       <Card>
         <h3 className="border-b border-slate-200 p-4 text-sm font-semibold dark:border-slate-800">{t('last30Days', 'hr')}</h3>
@@ -136,19 +138,22 @@ function AssignDialog({ companyId, employeeId, onClose }: { companyId: string; e
 function CorrectionDialog({ companyId, employeeId, c, onClose }: { companyId: string; employeeId: string; c: { kind: 'add' } | { kind: 'void'; punch: Punch }; onClose: () => void }) {
   const { t, locale } = useLocale();
   const create = useCreateCorrection(companyId);
+  const { hasPermission } = useAuth();
+  const canApprove = hasPermission('Attendance Management', 'write');
+  const [approveNow, setApproveNow] = useState(true);
   const [type, setType] = useState<'in' | 'out'>('in');
   const [at, setAt] = useState(() => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16));
   const [reason, setReason] = useState('');
   const submit = () =>
     create.mutate(
       c.kind === 'add'
-        ? { employeeId, kind: 'add', type, timestamp: new Date(at).toISOString(), reason: reason.trim() }
-        : { employeeId, kind: 'void', punchId: c.punch._id, reason: reason.trim() },
+        ? { employeeId, kind: 'add', type, timestamp: new Date(at).toISOString(), reason: reason.trim(), approveNow: canApprove && approveNow }
+        : { employeeId, kind: 'void', punchId: c.punch._id, reason: reason.trim(), approveNow: canApprove && approveNow },
       { onSuccess: onClose }
     );
   return (
-    <Dialog open onClose={onClose} size="sm" title={c.kind === 'add' ? t('addMissingPunch', 'hr') : t('voidPunch', 'hr')} description={t('correctionNeedsApproval', 'hr')}
-      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={reason.trim().length < 3} loading={create.isPending} onClick={submit}>{t('submitRequest', 'hr')}</Button></>}>
+    <Dialog open onClose={onClose} size="sm" title={c.kind === 'add' ? t('addMissingPunch', 'hr') : t('voidPunch', 'hr')} description={canApprove && approveNow ? undefined : t('correctionNeedsApproval', 'hr')}
+      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={reason.trim().length < 3} loading={create.isPending} onClick={submit}>{canApprove && approveNow ? t('saveAndApprove', 'hr') : t('submitRequest', 'hr')}</Button></>}>
       <div className="space-y-4">
         {create.error && <p role="alert" className="text-sm text-rose-600">{create.error.message}</p>}
         {c.kind === 'void' ? (
@@ -165,7 +170,47 @@ function CorrectionDialog({ companyId, employeeId, c, onClose }: { companyId: st
           </>
         )}
         <Field label={t('reason', 'hr')} htmlFor="cr-reason"><input id="cr-reason" className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('correctionPlaceholder', 'hr')} /></Field>
+        {canApprove && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={approveNow} onChange={(e) => setApproveNow(e.target.checked)} />
+            {t('approveNow', 'hr')}
+          </label>
+        )}
       </div>
     </Dialog>
+  );
+}
+
+// Requests for this employee still waiting for a decision, so a punch added
+// here doesn't seem to vanish. Attendance admins decide them in place.
+function PendingCorrections({ companyId, employeeId }: { companyId: string; employeeId: string }) {
+  const { t, locale } = useLocale();
+  const q = useCorrections(companyId, 'pending', employeeId);
+  const decide = useDecideCorrection(companyId);
+  if (!q.data?.length) return null;
+  return (
+    <Card>
+      <h3 className="border-b border-slate-200 p-4 text-sm font-semibold dark:border-slate-800">{t('pendingCorrections', 'hr')}</h3>
+      {decide.error && <p role="alert" className="px-4 pt-3 text-sm text-rose-600">{decide.error.message}</p>}
+      <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+        {q.data.map((c) => (
+          <li key={c._id} className="flex flex-wrap items-center gap-3 p-4 text-sm">
+            <div className="min-w-0 flex-1">
+              {c.kind === 'add'
+                ? <>{t('addMissingPunch', 'hr')}: {t(`punch_${c.type}`, 'hr')} · <span dir="ltr">{formatDay(c.timestamp, locale)} {formatClock(c.timestamp, locale)}</span></>
+                : <>{t('voidPunch', 'hr')}{c.voidedPunch && <>: {t(`punch_${c.voidedPunch.type}`, 'hr')} · <span dir="ltr">{formatDay(c.voidedPunch.timestamp, locale)} {formatClock(c.voidedPunch.timestamp, locale)}</span></>}</>}
+              <div className="text-xs text-slate-500">{c.reason}</div>
+            </div>
+            <Badge tone="amber">{t('leave_pending', 'hr')}</Badge>
+            {c.canDecide && (
+              <div className="flex gap-1">
+                <IconButton label={t('approve', 'hr')} tone="success" disabled={decide.isPending} onClick={() => decide.mutate({ id: c._id, action: 'approve' })}><Check className="size-4" /></IconButton>
+                <IconButton label={t('reject', 'hr')} tone="danger" disabled={decide.isPending} onClick={() => decide.mutate({ id: c._id, action: 'reject' })}><X className="size-4" /></IconButton>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

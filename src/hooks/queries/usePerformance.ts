@@ -22,4 +22,24 @@ export const useSetCycleStatus = (c: string | null) => useM(({ id, status }: { i
 export const useSaveAnswers = (c: string | null) => useM(({ id, answers, submit }: { id: string; answers: ReviewAnswer[]; submit: boolean }) => hrService.saveAnswers(c!, id, answers, submit));
 export const useCalibrate = (c: string | null) => useM(({ id, score, note }: { id: string; score: number | null; note: string }) => hrService.calibrate(c!, id, score, note));
 export const useCreateGoal = (c: string | null) => useM((b: Partial<Goal> & { employeeId: string }) => hrService.createGoal(c!, b));
-export const useUpdateGoal = (c: string | null) => useM(({ id, body }: { id: string; body: Partial<Goal> & { deleted?: boolean } }) => hrService.updateGoal(c!, id, body));
+type GoalPatch = { id: string; body: Partial<Goal> & { deleted?: boolean } };
+// With employeeId the goal list changes at once (optimistic) and rolls back
+// if the save fails.
+export const useUpdateGoal = (c: string | null, employeeId?: string) => {
+  const qc = useQueryClient();
+  const key = k('goals', c, employeeId);
+  return useMutation({
+    mutationFn: ({ id, body }: GoalPatch) => hrService.updateGoal(c!, id, body),
+    onMutate: async ({ id, body }: GoalPatch) => {
+      if (!employeeId) return undefined;
+      await qc.cancelQueries({ queryKey: key });
+      const before = qc.getQueryData<Goal[]>(key);
+      if (before) {
+        qc.setQueryData<Goal[]>(key, body.deleted ? before.filter((g) => g._id !== id) : before.map((g) => (g._id === id ? { ...g, ...body } : g)));
+      }
+      return { before };
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.before) qc.setQueryData(key, ctx.before); },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['hr', 'performance'] }),
+  });
+};
