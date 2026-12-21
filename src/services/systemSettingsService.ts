@@ -18,6 +18,14 @@ export type {
   UpdateRecommendedFieldRequest,
 } from '../types/SystemSettings';
 
+// The API wraps a single field as { success, message, data }.
+const unwrapField = (
+  response: RecommendedField | { data?: RecommendedField }
+): RecommendedField =>
+  response && 'data' in response && response.data
+    ? response.data
+    : (response as RecommendedField);
+
 // ===== Base Service =====
 class SystemSettingsService {
   private async request<T>(
@@ -51,12 +59,13 @@ class SystemSettingsService {
   // ===== Recommended Fields =====
 
   async getAllRecommendedFields(): Promise<RecommendedField[]> {
-    const response = await this.request<RecommendedField[]>(
-      'get',
-      '/system-settings/recommended-fields'
-    );
+    // The API answers { success, data: [...] }; accept a bare array too.
+    const response = await this.request<
+      RecommendedField[] | { data?: RecommendedField[] }
+    >('get', '/system-settings/recommended-fields');
 
-    return Array.isArray(response) ? response : [];
+    if (Array.isArray(response)) return response;
+    return Array.isArray(response?.data) ? response.data : [];
   }
 
   async getRecommendedFieldById(fieldId: string): Promise<RecommendedField> {
@@ -71,11 +80,14 @@ class SystemSettingsService {
   async createRecommendedField(
     fieldData: CreateRecommendedFieldRequest
   ): Promise<RecommendedField> {
-    return this.request<RecommendedField>(
+    const response = await this.request<
+      RecommendedField | { data?: RecommendedField }
+    >(
       'post',
       '/system-settings/recommended-fields',
       fieldData
     );
+    return unwrapField(response);
   }
 
   async updateRecommendedField(
@@ -84,11 +96,14 @@ class SystemSettingsService {
   ): Promise<RecommendedField> {
     const encodedId = encodeURIComponent(fieldId);
 
-    return this.request<RecommendedField>(
+    const response = await this.request<
+      RecommendedField | { data?: RecommendedField }
+    >(
       'put',
       `/system-settings/recommended-fields/${encodedId}`,
       fieldData
     );
+    return unwrapField(response);
   }
 
   async deleteRecommendedField(fieldId: string): Promise<void> {
