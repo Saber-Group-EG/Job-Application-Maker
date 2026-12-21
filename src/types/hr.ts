@@ -179,12 +179,17 @@ export type Bilingual = { en: string; ar: string };
 
 export interface LeaveType {
   _id: string;
-  code: 'annual' | 'sick' | 'casual' | 'unpaid' | 'maternity' | 'custom';
+  code: 'annual' | 'sick' | 'casual' | 'unpaid' | 'maternity' | 'permission' | 'custom';
   name: Bilingual;
   paid: boolean;
   requiresAttachment: boolean;
   allowNegative: boolean;
   halfDayAllowed: boolean;
+  /** 'hours': a short permission inside one working day, limited per month. */
+  unit?: 'days' | 'hours';
+  hoursPerMonth?: number | null;
+  timesPerMonth?: number | null;
+  maxHoursPerRequest?: number | null;
   accrual: { method: 'annual_grant' | 'monthly' | 'none'; daysPerYear: number };
   carryOverCap: number | null;
   confirmed: boolean;
@@ -214,6 +219,10 @@ export interface LeaveRequest {
   endDate: string;
   halfDay: 'am' | 'pm' | null;
   days: number;
+  unit?: 'days' | 'hours';
+  startTime?: string | null;
+  endTime?: string | null;
+  hours?: number;
   reason: string;
   attachment: { url: string; name: string } | null;
   status: LeaveStatus;
@@ -230,6 +239,10 @@ export interface LeaveRequestInput {
   startDate: string;
   endDate?: string;
   halfDay?: 'am' | 'pm' | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  /** HR recording someone else's leave: approve it as it is saved. */
+  approveNow?: boolean;
   reason?: string;
   attachment?: { url: string; name: string } | null;
 }
@@ -240,6 +253,11 @@ export interface LeaveBalance {
   balance: number;
   pending: number;
   available: number;
+  unit?: 'hours';
+  hoursUsed?: number;
+  timesUsed?: number;
+  hoursPerMonth?: number | null;
+  timesPerMonth?: number | null;
 }
 
 export interface LedgerRow {
@@ -487,9 +505,9 @@ export interface EmployeeDoc {
 
 // ---------- self-service ----------
 export interface SelfLeave {
-  types: Array<{ _id: string; name: Bilingual; requiresAttachment: boolean; halfDayAllowed: boolean; tracked: boolean }>;
+  types: Array<{ _id: string; name: Bilingual; requiresAttachment: boolean; halfDayAllowed: boolean; tracked: boolean; unit?: 'days' | 'hours'; hoursPerMonth?: number | null; timesPerMonth?: number | null; maxHoursPerRequest?: number | null }>;
   balances: Array<{ leaveTypeId: string; balance: number; pending: number; available: number }>;
-  requests: Array<{ _id: string; leaveTypeId: string; startDate: string; endDate: string; halfDay: 'am' | 'pm' | null; days: number; reason: string; status: LeaveStatus; step: 'manager' | 'hr' | null; canCancel: boolean }>;
+  requests: Array<{ _id: string; leaveTypeId: string; startDate: string; endDate: string; halfDay: 'am' | 'pm' | null; days: number; unit?: 'days' | 'hours'; startTime?: string | null; endTime?: string | null; hours?: number; reason: string; status: LeaveStatus; step: 'manager' | 'hr' | null; canCancel: boolean }>;
 }
 export interface SelfRequest {
   _id: string;

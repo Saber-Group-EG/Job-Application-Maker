@@ -144,8 +144,9 @@ export function RequestsTab({ companyId, setup, inbox, employeeId }: { companyId
                     {formatDay(r.startDate, locale)}
                     {r.endDate.slice(0, 10) !== r.startDate.slice(0, 10) && <> – {formatDay(r.endDate, locale)}</>}
                     {r.halfDay && <span className="ms-1 text-xs text-slate-500">({t(`half_${r.halfDay}`, 'hr')})</span>}
+                    {r.unit === 'hours' && <span className="ms-1 text-xs text-slate-500" dir="ltr">{r.startTime}–{r.endTime}</span>}
                   </Td>
-                  <Td><span dir="ltr">{r.days}</span></Td>
+                  <Td><span dir="ltr">{r.unit === 'hours' ? t('hoursShort', 'hr', { n: r.hours ?? 0 }) : r.days}</span></Td>
                   <Td>
                     <Badge tone={STATUS_TONE[r.status]}>{t(`leave_${r.status}`, 'hr')}</Badge>
                     {r.status === 'pending' && r.step && <div className="mt-1 text-xs text-slate-500">{t(`waiting_${r.step}`, 'hr')}</div>}
@@ -214,13 +215,17 @@ export function NewRequestDialog({ companyId, setup, onClose, employeeId: fixedE
   const create = useCreateLeaveRequest(companyId);
   const { data: people } = useEmployees(fixedEmployee ? null : companyId, { limit: 200, status: 'active,on_leave' });
   const types = setup.types.filter((x) => x.active);
-  const [f, setF] = useState({ employeeId: fixedEmployee || '', leaveTypeId: types[0]?._id || '', startDate: todayKey(), endDate: todayKey(), halfDay: '', reason: '' });
+  const { hasPermission } = useAuth();
+  const isLeaveAdmin = hasPermission('Leave Management', 'write');
+  const [f, setF] = useState({ employeeId: fixedEmployee || '', leaveTypeId: types[0]?._id || '', startDate: todayKey(), endDate: todayKey(), halfDay: '', reason: '', startTime: '15:00', endTime: '17:00', approveNow: false });
   const [file, setFile] = useState<{ url: string; name: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const type = types.find((x) => x._id === f.leaveTypeId);
-  const single = f.startDate === f.endDate;
+  const hourly = type?.unit === 'hours';
+  const single = hourly || f.startDate === f.endDate;
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
+  const pastDates = (hourly ? f.startDate : f.endDate) < todayKey();
 
   const onFile = async (fl: File | undefined) => {
     if (!fl) return;
@@ -240,8 +245,10 @@ export function NewRequestDialog({ companyId, setup, onClose, employeeId: fixedE
     if (type?.requiresAttachment && !file) return setErr(t('attachmentRequired', 'hr'));
     create.mutate(
       {
-        employeeId: f.employeeId, leaveTypeId: f.leaveTypeId, startDate: f.startDate, endDate: f.endDate,
-        halfDay: single && f.halfDay ? (f.halfDay as 'am' | 'pm') : null, reason: f.reason.trim(), attachment: file,
+        employeeId: f.employeeId, leaveTypeId: f.leaveTypeId, startDate: f.startDate, endDate: hourly ? f.startDate : f.endDate,
+        halfDay: !hourly && single && f.halfDay ? (f.halfDay as 'am' | 'pm') : null, reason: f.reason.trim(), attachment: file,
+        ...(hourly ? { startTime: f.startTime, endTime: f.endTime } : {}),
+        ...(isLeaveAdmin && f.approveNow ? { approveNow: true } : {}),
       },
       { onSuccess: onClose }
     );
@@ -278,13 +285,33 @@ export function NewRequestDialog({ companyId, setup, onClose, employeeId: fixedE
             </select>
           </Field>
         </div>
-        <Field label={t('from', 'hr')} htmlFor="lr-from">
+        <Field label={hourly ? t('date', 'hr') : t('from', 'hr')} htmlFor="lr-from">
           <input id="lr-from" type="date" className={inputClass} value={f.startDate} onChange={(e) => setF((s) => ({ ...s, startDate: e.target.value, endDate: s.endDate < e.target.value ? e.target.value : s.endDate }))} />
         </Field>
-        <Field label={t('to', 'hr')} htmlFor="lr-to">
-          <input id="lr-to" type="date" min={f.startDate} className={inputClass} value={f.endDate} onChange={set('endDate')} />
-        </Field>
-        {single && type?.halfDayAllowed && (
+        {hourly ? (
+          <div className="grid grid-cols-2 gap-2">
+            <Field label={t('permitFrom', 'hr')} htmlFor="lr-tfrom">
+              <input id="lr-tfrom" type="time" step={900} dir="ltr" className={inputClass} value={f.startTime} onChange={set('startTime')} />
+            </Field>
+            <Field label={t('permitTo', 'hr')} htmlFor="lr-tto">
+              <input id="lr-tto" type="time" step={900} dir="ltr" className={inputClass} value={f.endTime} onChange={set('endTime')} />
+            </Field>
+          </div>
+        ) : (
+          <Field label={t('to', 'hr')} htmlFor="lr-to">
+            <input id="lr-to" type="date" min={f.startDate} className={inputClass} value={f.endDate} onChange={set('endDate')} />
+          </Field>
+        )}
+        {hourly && (
+          <p className="text-xs text-slate-500 sm:col-span-2">
+            {[
+              type?.maxHoursPerRequest != null && t('permitMaxEach', 'hr', { n: type.maxHoursPerRequest }),
+              type?.timesPerMonth != null && t('permitTimesMonth', 'hr', { n: type.timesPerMonth }),
+              type?.hoursPerMonth != null && t('permitHoursMonth', 'hr', { n: type.hoursPerMonth }),
+            ].filter(Boolean).join(' · ') || t('permitNoLimit', 'hr')}
+          </p>
+        )}
+        {!hourly && single && type?.halfDayAllowed && (
           <Field label={t('halfDay', 'hr')} htmlFor="lr-half" optional>
             <select id="lr-half" className={selectClass} value={f.halfDay} onChange={set('halfDay')}>
               <option value="">{t('fullDay', 'hr')}</option>
@@ -305,7 +332,16 @@ export function NewRequestDialog({ companyId, setup, onClose, employeeId: fixedE
             {file && <p className="text-xs text-emerald-700">{file.name}</p>}
           </Field>
         </div>
-        <p className="text-xs text-slate-500 sm:col-span-2">{t('workingDaysNote', 'hr')}</p>
+        {isLeaveAdmin && (
+          <label className="flex items-start gap-2 text-sm sm:col-span-2">
+            <input type="checkbox" className="mt-0.5" checked={f.approveNow || pastDates} disabled={pastDates} onChange={(e) => setF((s) => ({ ...s, approveNow: e.target.checked }))} />
+            <span>
+              {t('leaveApproveNow', 'hr')}
+              <span className="block text-xs text-slate-500">{pastDates ? t('leavePastApproved', 'hr') : t('leaveApproveNowHint', 'hr')}</span>
+            </span>
+          </label>
+        )}
+        {!hourly && <p className="text-xs text-slate-500 sm:col-span-2">{t('workingDaysNote', 'hr')}</p>}
       </div>
     </Dialog>
   );
@@ -442,7 +478,15 @@ function SettingsTab({ companyId, setup }: { companyId: string; setup: LeaveSetu
                   <span className="font-medium">{typeName(x, locale)}</span>
                   {!x.confirmed && <span className="ms-2"><Badge tone="amber">{t('toConfirm', 'hr')}</Badge></span>}
                 </Td>
-                <Td>{x.accrual.method === 'none' ? t('noBalance', 'hr') : t(`accrual_${x.accrual.method}`, 'hr', { days: x.accrual.daysPerYear })}</Td>
+                <Td>
+                  {x.unit === 'hours'
+                    ? [
+                        t('permitUnit', 'hr'),
+                        x.timesPerMonth != null && t('permitTimesMonth', 'hr', { n: x.timesPerMonth }),
+                        x.hoursPerMonth != null && t('permitHoursMonth', 'hr', { n: x.hoursPerMonth }),
+                      ].filter(Boolean).join(' · ')
+                    : x.accrual.method === 'none' ? t('noBalance', 'hr') : t(`accrual_${x.accrual.method}`, 'hr', { days: x.accrual.daysPerYear })}
+                </Td>
                 <Td>{x.carryOverCap == null ? t('keepAll', 'hr') : t('upToDays', 'hr', { days: x.carryOverCap })}</Td>
                 <Td className="text-xs text-slate-500">
                   {[x.paid ? t('paid', 'hr') : t('unpaid', 'hr'), x.requiresAttachment && t('needsAttachment', 'hr'), x.allowNegative && t('canGoNegative', 'hr')].filter(Boolean).join(' · ')}
@@ -524,7 +568,13 @@ function LeaveTypeDialog({ companyId, type, onClose }: { companyId: string; type
     ar: type?.name.ar || '', en: type?.name.en || '', paid: type?.paid ?? true, requiresAttachment: type?.requiresAttachment ?? false,
     allowNegative: type?.allowNegative ?? false, halfDayAllowed: type?.halfDayAllowed ?? true, method: type?.accrual.method || 'annual_grant',
     daysPerYear: String(type?.accrual.daysPerYear ?? 0), carryCap: type?.carryOverCap == null ? '' : String(type.carryOverCap), active: type?.active ?? true,
+    unit: type?.unit || 'days',
+    hoursPerMonth: type?.hoursPerMonth == null ? '' : String(type.hoursPerMonth),
+    timesPerMonth: type?.timesPerMonth == null ? '' : String(type.timesPerMonth),
+    maxHoursPerRequest: type?.maxHoursPerRequest == null ? '' : String(type.maxHoursPerRequest),
   });
+  const hourly = f.unit === 'hours';
+  const numOrNull = (v: string) => (v.trim() === '' ? null : Math.max(0, Number(v) || 0));
   const toggle = (k: 'paid' | 'requiresAttachment' | 'allowNegative' | 'halfDayAllowed' | 'active') => (v: boolean) => setF((s) => ({ ...s, [k]: v }));
   const submit = () =>
     save.mutate(
@@ -532,9 +582,13 @@ function LeaveTypeDialog({ companyId, type, onClose }: { companyId: string; type
         id: type?._id,
         body: {
           name: { ar: f.ar.trim(), en: f.en.trim() }, paid: f.paid, requiresAttachment: f.requiresAttachment, allowNegative: f.allowNegative,
-          halfDayAllowed: f.halfDayAllowed, active: f.active,
-          accrual: { method: f.method as LeaveType['accrual']['method'], daysPerYear: Number(f.daysPerYear) || 0 },
-          carryOverCap: f.carryCap === '' ? null : Math.max(0, Number(f.carryCap) || 0),
+          halfDayAllowed: hourly ? false : f.halfDayAllowed, active: f.active,
+          unit: f.unit as 'days' | 'hours',
+          hoursPerMonth: hourly ? numOrNull(f.hoursPerMonth) : null,
+          timesPerMonth: hourly ? numOrNull(f.timesPerMonth) : null,
+          maxHoursPerRequest: hourly ? numOrNull(f.maxHoursPerRequest) : null,
+          accrual: hourly ? { method: 'none', daysPerYear: 0 } : { method: f.method as LeaveType['accrual']['method'], daysPerYear: Number(f.daysPerYear) || 0 },
+          carryOverCap: hourly || f.carryCap === '' ? null : Math.max(0, Number(f.carryCap) || 0),
         },
       },
       { onSuccess: onClose }
@@ -551,17 +605,38 @@ function LeaveTypeDialog({ companyId, type, onClose }: { companyId: string; type
         {save.error && <p role="alert" className="text-sm text-rose-600 sm:col-span-2">{save.error.message}</p>}
         <Field label={t('titleAr', 'hr')} htmlFor="lt-ar"><input id="lt-ar" dir="rtl" className={inputClass} value={f.ar} onChange={(e) => setF((s) => ({ ...s, ar: e.target.value }))} /></Field>
         <Field label={t('titleEn', 'hr')} htmlFor="lt-en"><input id="lt-en" dir="ltr" className={inputClass} value={f.en} onChange={(e) => setF((s) => ({ ...s, en: e.target.value }))} /></Field>
-        <Field label={t('accrualMethod', 'hr')} htmlFor="lt-method">
+        <div className="sm:col-span-2">
+          <Field label={t('leaveUnit', 'hr')} htmlFor="lt-unit" hint={hourly ? t('leaveUnitHoursHint', 'hr') : undefined}>
+            <select id="lt-unit" className={selectClass} value={f.unit} onChange={(e) => setF((s) => ({ ...s, unit: e.target.value as 'days' | 'hours' }))}>
+              <option value="days">{t('unitDays', 'hr')}</option>
+              <option value="hours">{t('unitHours', 'hr')}</option>
+            </select>
+          </Field>
+        </div>
+        {hourly && (
+          <>
+            <Field label={t('permitTimesField', 'hr')} htmlFor="lt-times" optional hint={t('blankNoLimit', 'hr')}>
+              <input id="lt-times" type="number" min={0} dir="ltr" className={inputClass} value={f.timesPerMonth} onChange={(e) => setF((s) => ({ ...s, timesPerMonth: e.target.value }))} />
+            </Field>
+            <Field label={t('permitHoursField', 'hr')} htmlFor="lt-hours" optional hint={t('blankNoLimit', 'hr')}>
+              <input id="lt-hours" type="number" min={0} step="0.25" dir="ltr" className={inputClass} value={f.hoursPerMonth} onChange={(e) => setF((s) => ({ ...s, hoursPerMonth: e.target.value }))} />
+            </Field>
+            <Field label={t('permitMaxField', 'hr')} htmlFor="lt-max" optional hint={t('blankNoLimit', 'hr')}>
+              <input id="lt-max" type="number" min={0} step="0.25" dir="ltr" className={inputClass} value={f.maxHoursPerRequest} onChange={(e) => setF((s) => ({ ...s, maxHoursPerRequest: e.target.value }))} />
+            </Field>
+          </>
+        )}
+        {!hourly && <Field label={t('accrualMethod', 'hr')} htmlFor="lt-method">
           <select id="lt-method" className={selectClass} value={f.method} onChange={(e) => setF((s) => ({ ...s, method: e.target.value as typeof s.method }))}>
             <option value="annual_grant">{t('method_annual_grant', 'hr')}</option>
             <option value="monthly">{t('method_monthly', 'hr')}</option>
             <option value="none">{t('method_none', 'hr')}</option>
           </select>
-        </Field>
-        {f.method !== 'none' && (
+        </Field>}
+        {!hourly && f.method !== 'none' && (
           <Field label={t('daysPerYear', 'hr')} htmlFor="lt-days"><input id="lt-days" type="number" min={0} step="0.5" dir="ltr" className={inputClass} value={f.daysPerYear} onChange={(e) => setF((s) => ({ ...s, daysPerYear: e.target.value }))} /></Field>
         )}
-        {f.method !== 'none' && (
+        {!hourly && f.method !== 'none' && (
           <Field label={t('carryOverCap', 'hr')} htmlFor="lt-carry" optional hint={t('carryOverHint', 'hr')}>
             <input id="lt-carry" type="number" min={0} dir="ltr" className={inputClass} value={f.carryCap} onChange={(e) => setF((s) => ({ ...s, carryCap: e.target.value }))} />
           </Field>
@@ -570,7 +645,7 @@ function LeaveTypeDialog({ companyId, type, onClose }: { companyId: string; type
           <div className="flex items-center justify-between gap-3 text-sm"><span>{t('paid', 'hr')}</span><Switch label={t('paid', 'hr')} checked={f.paid} onChange={toggle('paid')} /></div>
           <div className="flex items-center justify-between gap-3 text-sm"><span>{t('needsAttachment', 'hr')}</span><Switch label={t('needsAttachment', 'hr')} checked={f.requiresAttachment} onChange={toggle('requiresAttachment')} /></div>
           <div className="flex items-center justify-between gap-3 text-sm"><span>{t('canGoNegative', 'hr')}</span><Switch label={t('canGoNegative', 'hr')} checked={f.allowNegative} onChange={toggle('allowNegative')} /></div>
-          <div className="flex items-center justify-between gap-3 text-sm"><span>{t('halfDayAllowed', 'hr')}</span><Switch label={t('halfDayAllowed', 'hr')} checked={f.halfDayAllowed} onChange={toggle('halfDayAllowed')} /></div>
+          {!hourly && <div className="flex items-center justify-between gap-3 text-sm"><span>{t('halfDayAllowed', 'hr')}</span><Switch label={t('halfDayAllowed', 'hr')} checked={f.halfDayAllowed} onChange={toggle('halfDayAllowed')} /></div>}
           <div className="flex items-center justify-between gap-3 text-sm"><span>{t('typeActive', 'hr')}</span><Switch label={t('typeActive', 'hr')} checked={f.active} onChange={toggle('active')} /></div>
         </div>
       </div>

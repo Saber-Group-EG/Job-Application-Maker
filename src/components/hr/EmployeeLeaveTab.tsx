@@ -21,7 +21,7 @@ export default function EmployeeLeaveTab({ companyId, employeeId }: { companyId:
   if (setup.isError || bal.isError) return <Card><ErrorState error={setup.error || bal.error} onRetry={() => { void setup.refetch(); void bal.refetch(); }} /></Card>;
   if (!setup.data || !bal.data) return <Card><table className="w-full"><tbody><SkeletonRows rows={4} cols={4} /></tbody></table></Card>;
 
-  const shown = bal.data.balances.filter((b) => typeById[b.leaveTypeId]?.active !== false && (b.tracked || b.balance !== 0 || b.pending > 0));
+  const shown = bal.data.balances.filter((b) => typeById[b.leaveTypeId]?.active !== false && (b.tracked || b.unit === 'hours' || b.balance !== 0 || b.pending > 0));
 
   return (
     <div className="space-y-6">
@@ -33,10 +33,21 @@ export default function EmployeeLeaveTab({ companyId, employeeId }: { companyId:
         {shown.map((b) => (
           <Card key={b.leaveTypeId} className="p-4">
             <div className="text-xs text-slate-500">{typeName(typeById[b.leaveTypeId], locale)}</div>
-            <div className="mt-1 text-2xl font-semibold" dir="ltr">{b.tracked ? b.available : b.balance === 0 ? '—' : -b.balance}</div>
-            <div className="mt-1 text-xs text-slate-500">
-              {b.tracked ? t('availableOf', 'hr', { balance: b.balance, pending: b.pending }) : t('takenSoFar', 'hr')}
-            </div>
+            {b.unit === 'hours' ? (
+              <>
+                <div className="mt-1 text-2xl font-semibold" dir="ltr">{b.hoursPerMonth != null ? `${b.hoursUsed ?? 0} / ${b.hoursPerMonth}` : b.hoursUsed ?? 0}</div>
+                <div className="mt-1 text-xs text-slate-500">
+                  {t('permitUsedThisMonth', 'hr', { times: b.timesUsed ?? 0 })}{b.timesPerMonth != null ? ` / ${b.timesPerMonth}` : ''}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="mt-1 text-2xl font-semibold" dir="ltr">{b.tracked ? b.available : b.balance === 0 ? '—' : -b.balance}</div>
+                <div className="mt-1 text-xs text-slate-500">
+                  {b.tracked ? t('availableOf', 'hr', { balance: b.balance, pending: b.pending }) : t('takenSoFar', 'hr')}
+                </div>
+              </>
+            )}
           </Card>
         ))}
       </div>

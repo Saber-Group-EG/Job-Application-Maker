@@ -145,8 +145,8 @@ function MyLeaveTab({ companyId }: { companyId: string }) {
             {q.data.requests.map((r) => (
               <tr key={r._id} className={rowClass}>
                 <Td>{leaveTypeName(typeById[r.leaveTypeId], locale)}</Td>
-                <Td>{formatDay(r.startDate, locale)}{r.endDate.slice(0, 10) !== r.startDate.slice(0, 10) && <> – {formatDay(r.endDate, locale)}</>}</Td>
-                <Td><span dir="ltr">{r.days}</span></Td>
+                <Td>{formatDay(r.startDate, locale)}{r.endDate.slice(0, 10) !== r.startDate.slice(0, 10) && <> – {formatDay(r.endDate, locale)}</>}{r.unit === 'hours' && <span className="ms-1 text-xs text-slate-500" dir="ltr">{r.startTime}–{r.endTime}</span>}</Td>
+                <Td><span dir="ltr">{r.unit === 'hours' ? t('hoursShort', 'hr', { n: r.hours ?? 0 }) : r.days}</span></Td>
                 <Td><Badge tone={r.status === 'approved' ? 'green' : r.status === 'pending' ? 'amber' : r.status === 'rejected' ? 'red' : 'slate'}>{t(`leave_${r.status}`, 'hr')}</Badge>{r.status === 'pending' && r.step && <div className="mt-1 text-xs text-slate-500">{t(`waiting_${r.step}`, 'hr')}</div>}</Td>
                 <Td align="end">{r.canCancel && <Button size="sm" variant="ghost" loading={cancel.isPending} onClick={() => cancel.mutate(r._id)}>{t('cancelRequest', 'hr')}</Button>}</Td>
               </tr>
@@ -159,22 +159,30 @@ function MyLeaveTab({ companyId }: { companyId: string }) {
   );
 }
 
-function MyLeaveDialog({ companyId, types, onClose }: { companyId: string; types: Array<{ _id: string; name: { en: string; ar: string }; requiresAttachment: boolean; halfDayAllowed: boolean }>; onClose: () => void }) {
+function MyLeaveDialog({ companyId, types, onClose }: { companyId: string; types: Array<{ _id: string; name: { en: string; ar: string }; requiresAttachment: boolean; halfDayAllowed: boolean; unit?: 'days' | 'hours' }>; onClose: () => void }) {
   const { t, locale } = useLocale();
   const create = useRequestMyLeave(companyId);
-  const [f, setF] = useState({ leaveTypeId: types[0]?._id || '', startDate: todayKey(), endDate: todayKey(), halfDay: '', reason: '' });
+  const [f, setF] = useState({ leaveTypeId: types[0]?._id || '', startDate: todayKey(), endDate: todayKey(), halfDay: '', reason: '', startTime: '15:00', endTime: '17:00' });
   const type = types.find((x) => x._id === f.leaveTypeId);
-  const single = f.startDate === f.endDate;
+  const hourly = type?.unit === 'hours';
+  const single = hourly || f.startDate === f.endDate;
   return (
     <Dialog open onClose={onClose} title={t('newLeaveRequest', 'hr')}
-      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" loading={create.isPending} disabled={!!type?.requiresAttachment} onClick={() => create.mutate({ leaveTypeId: f.leaveTypeId, startDate: f.startDate, endDate: f.endDate, halfDay: single && f.halfDay ? (f.halfDay as 'am' | 'pm') : null, reason: f.reason.trim() }, { onSuccess: onClose })}>{t('submitRequest', 'hr')}</Button></>}>
+      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" loading={create.isPending} disabled={!!type?.requiresAttachment} onClick={() => create.mutate({ leaveTypeId: f.leaveTypeId, startDate: f.startDate, endDate: hourly ? f.startDate : f.endDate, halfDay: !hourly && single && f.halfDay ? (f.halfDay as 'am' | 'pm') : null, reason: f.reason.trim(), ...(hourly ? { startTime: f.startTime, endTime: f.endTime } : {}) }, { onSuccess: onClose })}>{t('submitRequest', 'hr')}</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormError message={create.error?.message} className="sm:col-span-2" />
         <div className="sm:col-span-2"><Field label={t('leaveType', 'hr')} htmlFor="ml-type"><select id="ml-type" className={selectClass} value={f.leaveTypeId} onChange={(e) => setF((s) => ({ ...s, leaveTypeId: e.target.value }))}>{types.map((x) => <option key={x._id} value={x._id}>{leaveTypeName(x, locale)}</option>)}</select></Field></div>
         {type?.requiresAttachment && <p className="text-xs text-amber-700 sm:col-span-2">{t('attachmentViaHr', 'hr')}</p>}
         <Field label={t('from', 'hr')} htmlFor="ml-from"><input id="ml-from" type="date" className={inputClass} value={f.startDate} onChange={(e) => setF((s) => ({ ...s, startDate: e.target.value, endDate: s.endDate < e.target.value ? e.target.value : s.endDate }))} /></Field>
-        <Field label={t('to', 'hr')} htmlFor="ml-to"><input id="ml-to" type="date" min={f.startDate} className={inputClass} value={f.endDate} onChange={(e) => setF((s) => ({ ...s, endDate: e.target.value }))} /></Field>
-        {single && type?.halfDayAllowed && (
+        {hourly ? (
+          <div className="grid grid-cols-2 gap-2">
+            <Field label={t('permitFrom', 'hr')} htmlFor="ml-tfrom"><input id="ml-tfrom" type="time" step={900} dir="ltr" className={inputClass} value={f.startTime} onChange={(e) => setF((s) => ({ ...s, startTime: e.target.value }))} /></Field>
+            <Field label={t('permitTo', 'hr')} htmlFor="ml-tto"><input id="ml-tto" type="time" step={900} dir="ltr" className={inputClass} value={f.endTime} onChange={(e) => setF((s) => ({ ...s, endTime: e.target.value }))} /></Field>
+          </div>
+        ) : (
+          <Field label={t('to', 'hr')} htmlFor="ml-to"><input id="ml-to" type="date" min={f.startDate} className={inputClass} value={f.endDate} onChange={(e) => setF((s) => ({ ...s, endDate: e.target.value }))} /></Field>
+        )}
+        {!hourly && single && type?.halfDayAllowed && (
           <Field label={t('halfDay', 'hr')} htmlFor="ml-half" optional><select id="ml-half" className={selectClass} value={f.halfDay} onChange={(e) => setF((s) => ({ ...s, halfDay: e.target.value }))}><option value="">{t('fullDay', 'hr')}</option><option value="am">{t('half_am', 'hr')}</option><option value="pm">{t('half_pm', 'hr')}</option></select></Field>
         )}
         <div className="sm:col-span-2"><Field label={t('reason', 'hr')} htmlFor="ml-reason" optional><textarea id="ml-reason" className={textareaClass} value={f.reason} onChange={(e) => setF((s) => ({ ...s, reason: e.target.value }))} /></Field></div>

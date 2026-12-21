@@ -184,7 +184,7 @@ export const hrService = {
   me: (c: string) => call<{ data: Employee | null }>(c, 'get', '/me').then((r) => r.data),
   updateMe: (c: string, body: { phone?: string; address?: string; emergencyContact?: { name: string; relation: string; phone: string } }) => call(c, 'patch', '/me', body),
   myLeave: (c: string) => call<{ data: SelfLeave }>(c, 'get', '/me/leave').then((r) => r.data),
-  requestMyLeave: (c: string, body: { leaveTypeId: string; startDate: string; endDate: string; halfDay: 'am' | 'pm' | null; reason: string; attachment?: { url: string; name: string } | null }) =>
+  requestMyLeave: (c: string, body: { leaveTypeId: string; startDate: string; endDate: string; halfDay: 'am' | 'pm' | null; reason: string; attachment?: { url: string; name: string } | null; startTime?: string; endTime?: string }) =>
     call(c, 'post', '/me/leave', body),
   cancelMyLeave: (c: string, id: string) => call(c, 'post', `/me/leave/${id}/cancel`, {}),
   myRequests: (c: string) => call<{ data: SelfRequest[] }>(c, 'get', '/me/requests').then((r) => r.data),
