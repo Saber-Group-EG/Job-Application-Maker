@@ -1194,7 +1194,7 @@ export function EditorShell({
         <div className="order-2 w-full min-w-0 xl:order-1 xl:flex-1">
           <div className="overflow-x-auto pb-10">{children}</div>
         </div>
-        <aside className="order-1 w-full shrink-0 space-y-4 xl:order-2 xl:w-80">
+        <aside className="order-1 w-full min-w-0 shrink-0 space-y-4 xl:order-2 xl:w-[24rem] 2xl:w-[26rem]">
           {side}
         </aside>
       </div>

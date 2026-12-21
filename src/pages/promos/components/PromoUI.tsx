@@ -4,6 +4,7 @@
 // screen looks and behaves the same.
 import { useEffect, useRef, useState } from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useMoreToScroll } from '../../../hooks/useMoreToScroll';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -302,8 +303,9 @@ export function Table({
   minWidth?: number;
   busy?: boolean;
 }) {
+  const [box, mask] = useMoreToScroll();
   return (
-    <div className="overflow-x-auto" aria-busy={busy || undefined}>
+    <div ref={box} className="overflow-x-auto" aria-busy={busy || undefined} style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}>
       {/* The first column stays in place when the table scrolls sideways
           (on the page's start side: the right in Arabic). */}
       <table

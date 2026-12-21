@@ -12,6 +12,23 @@ export const paths = {
 
   reports: '/reports',
 
+  hr: {
+    employees: '/employees',
+    employee: (id: string) => `/employees/${id}`,
+    orgChart: '/org-chart',
+    leave: '/leave',
+    attendance: '/attendance',
+    payroll: '/payroll',
+    onboarding: '/onboarding',
+    me: '/me',
+    performance: '/performance',
+    assets: '/assets',
+    documents: '/documents',
+    offboarding: '/offboarding',
+    requests: '/hr-requests',
+    analytics: '/hr-analytics',
+  },
+
   landing: {
     home: '/',
     about: '/about',

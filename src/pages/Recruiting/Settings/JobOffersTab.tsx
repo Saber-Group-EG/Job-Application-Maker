@@ -21,6 +21,7 @@ import type { BadgeTone } from '../../../components/ui/kit';
 import SettingsSection from './components/SettingsSection';
 import { TemplateCard as TemplateTile, TemplateGrid } from './components/TemplateLibrary';
 import SectionTemplatesPanel from '../../../components/settings/SectionTemplatesPanel';
+import OfferStatusLabelsPanel from '../../../components/settings/OfferStatusLabelsPanel';
 import { useCompanies, useUpdateOfferSectionTemplates } from '../../../hooks/queries/useCompanies';
 import type { SectionTemplate } from '../../../types/companies';
 import { formatAmount } from '../../../utils/money';
@@ -208,6 +209,11 @@ export default function OfferTemplatesTab({
         canEdit={canEdit}
         onSave={handleSaveSections}
         isSaving={updateOfferSections.isPending}
+      />
+      <OfferStatusLabelsPanel
+        settingsId={settingsId}
+        labels={selectedCompany?.settings?.offerStatusLabels}
+        canEdit={canEdit}
       />
     </SettingsSection>
   );

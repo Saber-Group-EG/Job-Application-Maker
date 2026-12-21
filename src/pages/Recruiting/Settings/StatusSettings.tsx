@@ -217,16 +217,17 @@ const getContrastColor = (hex: string | undefined): string => {
 };
 
 // Check if status is locked (only color can be changed)
-const isLockedStatus = (statusKey: string): boolean => {
+// Decided by the row's statusKey, which only the built-in rows carry (set when
+// the statuses load), never by a name typed into a new row.
+const isLockedStatus = (statusKey?: string): boolean => {
   const lockedKeys = ['interview', 'rejected', 'trashed'];
-  return lockedKeys.includes(statusKey?.toLowerCase());
+  return !!statusKey && lockedKeys.includes(statusKey.toLowerCase());
 };
 
 // For backward compatibility
-const isStaticStatus = (statusKey: string): boolean => {
-  const staticKeys = ['interview', 'rejected', 'trashed'];
-  return staticKeys.includes(statusKey?.toLowerCase());
-};
+const isStaticStatus = (statusKey?: string): boolean => isLockedStatus(statusKey);
+
+const SYSTEM_STATUS_KEYS = ['pending', 'approved', 'interview', 'interviewed', 'rejected', 'trashed'];
 
 // Sortable Status Item Component
 function SortableStatusItem({
@@ -375,7 +376,7 @@ function SortableStatusItem({
 
         {(() => {
           // The rejected status keeps its reasons in the Rejection Reasons tab.
-          const isRejected = (status.statusKey || status.name).toLowerCase() === 'rejected';
+          const isRejected = status.statusKey === 'rejected';
           const n = status.reasons?.length ?? 0;
           const label = isRejected
             ? t('statusSettings.reasonsInRejectionTab', 'settings')
@@ -483,8 +484,21 @@ export default function StatusLabelsSettings({
     const fromSettings = payload?.settings?.statuses;
     
     if (Array.isArray(fromSettings) && fromSettings.length > 0) {
-      return fromSettings.map((s: any) => {
-        const statusKey = s.statusKey || s.name?.toLowerCase();
+      // Only the built-in row itself is a system status. A row the company
+      // added later with the same name (e.g. "Rejected") is an ordinary,
+      // editable and deletable status, so it can never get stuck as locked.
+      const builtInAt = new Map<string, number>();
+      fromSettings.forEach((s: any, i: number) => {
+        const n = String(s?.name ?? '').trim();
+        const key = n.toLowerCase();
+        if (!SYSTEM_STATUS_KEYS.includes(key)) return;
+        const prev = builtInAt.get(key);
+        // Exact built-in spelling wins over a later "Rejected"-style copy.
+        if (prev === undefined || (n === key && String(fromSettings[prev]?.name ?? '').trim() !== key)) builtInAt.set(key, i);
+      });
+      return fromSettings.map((s: any, i: number) => {
+        const nameKey = String(s?.name ?? '').trim().toLowerCase();
+        const statusKey = builtInAt.get(nameKey) === i ? nameKey : undefined;
         const isLocked = isLockedStatus(statusKey);
 
         return {
@@ -496,7 +510,7 @@ export default function StatusLabelsSettings({
               s?.text_color ??
               getContrastColor(s?.color ?? '#94a3b8')
           ),
-          description: isLocked
+          description: isLocked && statusKey
             ? t(STATUS_DESC_LOCALE_KEYS[statusKey] || '', 'settings')
             : String(s?.description ?? ''),
           isDefault: !!s?.isDefault,
@@ -689,13 +703,29 @@ export default function StatusLabelsSettings({
       return;
     }
 
+    // Names must be filled in and different from each other (applicants
+    // point at a status by its name).
+    const seenNames = new Set<string>();
+    for (const s of statuses) {
+      const n = String(s.name ?? '').trim().toLowerCase();
+      if (!n) {
+        Swal.fire(t('commonValidation', 'settings'), t('statusSettings.validationEmptyName', 'settings'), 'warning');
+        return;
+      }
+      if (seenNames.has(n)) {
+        Swal.fire(t('commonValidation', 'settings'), t('statusSettings.validationDuplicateName', 'settings', { name: String(s.name).trim() }), 'warning');
+        return;
+      }
+      seenNames.add(n);
+    }
+
     const payload: CompanyStatus[] = statuses.map((s) => ({
       ...(s._id ? { _id: s._id } : {}),
       name: String(s.name ?? '').trim(),
-      ...(isLockedStatus(s.statusKey || s.name) ? { label: String(s.label ?? '').trim() } : {}),
+      ...(isLockedStatus(s.statusKey) ? { label: String(s.label ?? '').trim() } : {}),
       color: s.color,
       textColor: s.textColor,
-      description: isStaticStatus(s.statusKey || s.name)
+      description: isStaticStatus(s.statusKey)
         ? ''
         : String(s.description ?? '').trim(),
       isDefault: !!s.isDefault,
@@ -747,7 +777,7 @@ export default function StatusLabelsSettings({
   }, [selectedCompanyId, statuses, noShow, selectedCompany, updateMutation, queryClient]);
 
   const isLocked = useCallback((status: LeadStatus) => {
-    return isLockedStatus(status.statusKey || status.name);
+    return isLockedStatus(status.statusKey);
   }, []);
 
   // Set up sensors for drag and drop
@@ -898,9 +928,9 @@ export default function StatusLabelsSettings({
               <div ref={listRef} className="space-y-2">
                 {statuses.map((status, index) => {
                   const locked = isLocked(status);
-                  const isStatic = checkIsStatic(status.statusKey || status.name);
+                  const isStatic = !!status.statusKey && checkIsStatic(status.statusKey);
                   const staticDescription = isStatic
-                    ? getDescription(status.statusKey || status.name)
+                    ? getDescription(status.statusKey!)
                     : null;
 
                   return (

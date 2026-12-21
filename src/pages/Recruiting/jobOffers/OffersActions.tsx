@@ -21,7 +21,7 @@ import { useSendEmail } from '../../../hooks/queries/useSendEmail';
 import { useUpdateJobOffer } from '../../../hooks/queries/useJobOffers';
 import { useAuth } from '../../../context/AuthContext';
 import { useLocale } from '../../../context/LocaleContext';
-import { downloadJobOfferAsPdf } from '../../../utils/jobOfferPdfGenerator';
+import { downloadJobOfferAsPdf, resolveOfferForPrint } from '../../../utils/jobOfferPdfGenerator';
 import { Button, Dialog, Field, IconButton, Segmented, selectClass } from '../../../components/ui/kit';
 import { PdfDownloadButton } from '../../../components/documents/DocumentUi';
 import Swal from '../../../utils/swal';
@@ -40,6 +40,10 @@ function offerToFormLike(offer: JobOffer) {
         : { en: offer.workHours ?? '', ar: '' },
     salaryBasic: offer.salary.basic ?? '',
     salaryCurrency: offer.salary.currency ?? 'EGP',
+    salaryPeriod: offer.salary.period ?? 'monthly',
+    startDate: offer.startDate ? String(offer.startDate).slice(0, 10) : '',
+    probationMonths: offer.probationMonths ?? '',
+    labels: offer.labels ?? {},
     commissions: offer.commissions.map((c) => ({
       _id: '',
       label: {
@@ -112,7 +116,9 @@ export function ResendModal({
     if (!applicant?.email || !resolvedSender) return;
 
     const now = new Date();
-    const formLike = offerToFormLike(offer);
+    // A sent offer is resent exactly as it went out, with its JD version.
+    const printable = await resolveOfferForPrint(offer);
+    const formLike = offerToFormLike(printable.offer);
 
     await sendEmailMutation.mutateAsync({
       company: companyId,
@@ -127,7 +133,8 @@ export function ResendModal({
       html: buildOfferHtml(
         formLike,
         applicant.fullName ?? 'Applicant',
-        emailLang
+        emailLang,
+        printable.jobDescription
       ),
       ...(offer.applicantId?.jobPositionId?._id
         ? {

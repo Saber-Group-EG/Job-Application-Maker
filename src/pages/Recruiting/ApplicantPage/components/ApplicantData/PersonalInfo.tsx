@@ -6,6 +6,7 @@ import { toPlainString } from '../../../../../utils/strings';
 import { useLocale } from '../../../../../context/LocaleContext';
 import { useQuery } from '@tanstack/react-query';
 import { applicantsService } from '../../../../../services/applicantsService';
+import ApplicantBlacklistControl from '../../../../../components/blacklist/ApplicantBlacklistControl';
 import { applicantsKeys, useNoShowHistory } from '../../../../../hooks/queries/useApplicants';
 import { Flag } from 'lucide-react';
 import { statusLabel } from '../../../../../utils/statusLabel';
@@ -181,6 +182,8 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({
               ? toPlainString(data.jobPositionId?.title)
               : null) || t('positionAppliedFor', 'personalInfo')}
           </p>
+
+          <ApplicantBlacklistControl applicantId={applicantId} />
 
           <div className="grid grid-cols-3 gap-3 mt-3 mb-3 sm:flex sm:items-center sm:justify-center sm:gap-3">
             <button

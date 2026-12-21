@@ -231,7 +231,7 @@ export default function Departments() {
                 <thead>
                   <tr>
                     <Th>{t("colDepartment", "companies")}</Th>
-                    <Th>{t("deptCompany", "companies")}</Th>
+                    {companyOptions.length > 1 && <Th>{t("deptCompany", "companies")}</Th>}
                     <Th>{t("colDescription", "companies")}</Th>
                     <Th align="end">
                       <span className="sr-only">{t("colActions", "companies")}</span>
@@ -253,6 +253,7 @@ export default function Departments() {
                             </p>
                           )}
                         </Td>
+                        {companyOptions.length > 1 && (
                         <Td>
                           <Link
                             to={`/company/${cid}`}
@@ -261,6 +262,7 @@ export default function Departments() {
                             {companyLabel(cid)}
                           </Link>
                         </Td>
+                        )}
                         <Td className="max-w-md">
                           <p className="line-clamp-2 text-slate-500 dark:text-slate-400">
                             {desc || t("noOverview", "companies")}

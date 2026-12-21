@@ -496,5 +496,9 @@
   "subscription.page": "صفحة",
   "companySettings.title": "إعدادات الشركة",
   "companySettings.description": "ما تضبطه الشركة مرة واحدة: ما تبدأ به الوظائف الجديدة، وحالاتها، وأسباب الرفض، وأسئلة المقابلات.",
-  "companySettings.tabGeneral": "عام"
+  "companySettings.tabGeneral": "عام",
+  "aiFeatures.jdWriter.title": "كاتب الوصف الوظيفي بالذكاء الاصطناعي",
+  "aiFeatures.jdWriter.desc": "صياغة الوصف الوظيفي للوظيفة (الملخص والمهام ونسبة وقت كل منها والمؤهلات والكفاءات ومؤشرات الأداء) بالعربية والإنجليزية، لتراجعه الموارد البشرية قبل النشر.",
+  "statusSettings.validationEmptyName": "كل حالة تحتاج إلى اسم.",
+  "statusSettings.validationDuplicateName": "هناك حالتان باسم \"{name}\". غيّر اسم إحداهما أو احذفها."
 }

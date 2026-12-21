@@ -4,7 +4,8 @@
 // applies), drawn once with html2canvas, then cut into pages. Page breaks
 // fall between lines of text, never through one: every text line, image and
 // block marked data-keep is an "atom" that cannot be split, and a heading
-// marked data-keep-next stays with the first line after it.
+// marked data-keep-next stays with the first line after it; a block marked
+// data-page-break starts a new page.
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 
@@ -111,6 +112,11 @@ export const downloadLetterPdf = async (html: string, filename: string): Promise
     const widthPx = root.getBoundingClientRect().width;
     const heightPx = root.getBoundingClientRect().height;
     const atoms = collectAtoms(root);
+    // Blocks marked data-page-break start on a new page (e.g. an annex).
+    const rootTop = root.getBoundingClientRect().top;
+    const forcedBreaks = Array.from(root.querySelectorAll('[data-page-break]')).map(
+      (el) => el.getBoundingClientRect().top - rootTop
+    );
     // Stop at the last line of content: the letter's bottom padding alone
     // used to spill onto an empty last page.
     const contentBottom = atoms.reduce((max, a) => Math.max(max, a.bottom), 0);
@@ -135,7 +141,9 @@ export const downloadLetterPdf = async (html: string, filename: string): Promise
     while (start < lastPx - 1) {
       const topMm = page === 0 ? 0 : MARGIN_TOP;
       const availPx = (A4_H - topMm - MARGIN_BOTTOM) / mmPerPx;
-      const end = start + availPx >= lastPx ? lastPx : findBreak(atoms, start, start + availPx);
+      let end = start + availPx >= lastPx ? lastPx : findBreak(atoms, start, start + availPx);
+      const forced = forcedBreaks.find((y) => y > start + 1 && y < end - 1);
+      if (forced !== undefined) end = forced;
 
       const sliceH = Math.max(1, Math.round((end - start) * canvasPerPx));
       const slice = document.createElement('canvas');

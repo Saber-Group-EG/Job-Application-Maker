@@ -31,7 +31,8 @@ import Swal from '../../../utils/swal';
 import { useOpenContractEditor, useOpenOfferEditor } from '../documentEditor/editorNavigation';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { Badge, Button, Card, EmptyState, IconButton, PageShell, Pagination, SearchInput, StatStrip, TabBar, focusRing, ErrorState } from '../../../components/ui/kit';
-import { OFFER_STATUS_TONE, WORK_TYPE_TONE, offerStatusKey, workTypeKey } from './offerMeta';
+import { OFFER_STATUS_TONE, WORK_TYPE_TONE, workTypeKey } from './offerMeta';
+import { useOfferStatusName } from '../../../hooks/useOfferStatusName';
 import { useLocale } from '../../../context/LocaleContext';
 import PageMeta from '../../../components/common/PageMeta';
 import { OfferDetail } from './OfferDetail';
@@ -66,6 +67,7 @@ const STATUS_OPTIONS: Array<{
 export default function JobOffersPage() {
   const { hasPermission } = useAuth();
   const { t, locale } = useLocale();
+  const statusName = useOfferStatusName();
   const queryClient = useQueryClient();
   const { data: companies = [] } = useCompanies(); // ← full objects, not just IDs
 
@@ -326,7 +328,7 @@ export default function JobOffersPage() {
               icon: <opt.icon className="size-4" />,
               label: (
                 <>
-                  {t(opt.label, 'jobOffers')}
+                  {opt.key !== 'all' && selectedCompanyId ? statusName(opt.key as OfferStatus, selectedCompanyId) : t(opt.label, 'jobOffers')}
                   <span className="rounded-full bg-slate-100 px-1.5 text-xs tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                     {getStatusCount(opt.key)}
                   </span>
@@ -404,7 +406,7 @@ export default function JobOffersPage() {
                       </div>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1.5">
-                      <Badge tone={OFFER_STATUS_TONE[offer.status]}>{t(offerStatusKey(offer.status), 'jobOffers')}</Badge>
+                      <Badge tone={OFFER_STATUS_TONE[offer.status]}>{statusName(offer.status, (offer.companyId as { _id?: string } | null)?._id)}</Badge>
                       <span className="text-xs text-slate-400">
                         {new Date(offer.createdAt).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US', { month: 'short', day: '2-digit' })}
                       </span>

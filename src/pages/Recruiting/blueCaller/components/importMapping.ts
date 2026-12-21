@@ -7,40 +7,85 @@ export const BASE_FIELDS = ['fullName', 'email', 'phone', 'address', 'birthDate'
 export type BaseField = (typeof BASE_FIELDS)[number];
 export type ColumnMap = Record<string, BaseField | ''>;
 
-/** A header compared without case, spaces, punctuation or a BOM. Also the saved-map key. */
+/**
+ * A header compared without case, spaces, punctuation, a BOM or the invisible
+ * direction marks Arabic spreadsheets carry; Arabic letter forms are unified
+ * (أ/إ/آ -> ا, ة -> ه, ى -> ي). Also the saved-map key.
+ */
 export const headerKey = (h: string) =>
   String(h ?? '')
-    .replace(/^﻿/, '')
+    .replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff\u0640]/g, '')
     .toLowerCase()
-    .replace(/[\s_\-.:/\\()[\]$#*'"]+/g, '');
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[\s_\-.:/\\()[\]$#*'"،,|]+/g, '');
 
-// Common names for each field in English and Arabic.
+// Common names for each field in English and Arabic (as headerKey writes them).
 const SYNONYMS: Record<BaseField, string[]> = {
-  fullName: ['fullname', 'name', 'applicantname', 'candidatename', 'الاسم', 'الاسمبالكامل', 'الاسمالكامل', 'اسمالمتقدم'],
-  email: ['email', 'emailaddress', 'mail', 'البريدالالكتروني', 'البريدالإلكتروني', 'الايميل', 'الإيميل', 'البريد'],
-  phone: ['phone', 'phonenumber', 'mobile', 'mobilenumber', 'tel', 'telephone', 'whatsapp', 'الهاتف', 'رقمالهاتف', 'الموبايل', 'رقمالموبايل', 'الجوال', 'التليفون', 'واتساب'],
-  address: ['address', 'location', 'city', 'area', 'العنوان', 'المدينة', 'المنطقة'],
+  fullName: ['fullname', 'name', 'applicantname', 'candidatename', 'employeename', 'الاسم', 'الاسمبالكامل', 'الاسمالكامل', 'اسمالمتقدم', 'الاسمرباعي', 'الاسمالرباعي', 'اسم'],
+  email: ['email', 'emailaddress', 'mail', 'البريدالالكتروني', 'الايميل', 'البريد', 'ايميل'],
+  phone: ['phone', 'phonenumber', 'mobile', 'mobilenumber', 'tel', 'telephone', 'whatsapp', 'الهاتف', 'رقمالهاتف', 'الموبايل', 'رقمالموبايل', 'الجوال', 'التليفون', 'واتساب', 'رقمالتليفون', 'موبايل'],
+  address: ['address', 'location', 'city', 'area', 'العنوان', 'المدينه', 'المنطقه', 'السكن', 'محلالاقامه'],
   birthDate: ['birthdate', 'dateofbirth', 'dob', 'birthday', 'تاريخالميلاد'],
   gender: ['gender', 'sex', 'النوع', 'الجنس'],
-  expectedSalary: ['expectedsalary', 'salary', 'expectedpay', 'الراتبالمتوقع', 'الراتب'],
-  jobPosition: ['jobposition', 'job', 'position', 'jobtitle', 'title', 'jobcode', 'الوظيفة', 'المسمىالوظيفي'],
+  expectedSalary: ['expectedsalary', 'salary', 'expectedpay', 'الراتبالمتوقع', 'الراتب', 'المرتبالمتوقع'],
+  jobPosition: [
+    'jobposition', 'job', 'position', 'jobtitle', 'title', 'jobcode', 'jobname', 'jobrole', 'role', 'vacancy',
+    'appliedposition', 'positionappliedfor', 'appliedfor', 'appliedjob', 'jobappliedfor', 'positiontitle',
+    'الوظيفه', 'المسميالوظيفي', 'الوظيفهالمتقدمعليها', 'الوظيفهالمطلوبه', 'المسمي', 'وظيفه',
+  ],
 };
 
-/** Each sheet column -> field: the company's saved choice, else a known name, else ''. */
+// A header that names the field in a longer way ("Job Title (EN)", "Applicant
+// full name", "رقم موبايل المتقدم"), tried only when no header matches exactly.
+const CONTAINS: Array<[BaseField, RegExp]> = [
+  ['jobPosition', /job|position|vacanc|وظيف|مسمي/],
+  ['email', /mail|بريد|ايميل/],
+  ['phone', /phone|mobile|whatsapp|هاتف|موبايل|جوال|تليفون|واتس/],
+  ['birthDate', /birth|ميلاد/],
+  ['gender', /gender|جنس|النوع/],
+  ['expectedSalary', /salary|راتب|مرتب/],
+  ['address', /address|city|عنوان|مدينه|سكن/],
+  ['fullName', /name|اسم/],
+];
+
+// Every row needs these, so a header that clearly names one is never left
+// unmapped because of an earlier "don't import" choice.
+const REQUIRED: ReadonlySet<BaseField> = new Set(['fullName', 'email', 'phone', 'address', 'birthDate', 'gender', 'jobPosition']);
+
+/**
+ * Each sheet column -> field: the template's own names, the company's saved
+ * choice, a known name, then a header that contains a field's name; else ''.
+ */
 export function autoMap(headers: string[], saved: Record<string, string> = {}): ColumnMap {
   const out: ColumnMap = {};
   const used = new Set<string>();
+  const exact = (key: string) => BASE_FIELDS.find((f) => SYNONYMS[f].includes(key));
+  const pending: string[] = [];
   for (const h of headers) {
     const key = headerKey(h);
     if ((BASE_FIELDS as readonly string[]).includes(h)) {
       out[h] = h as BaseField; // the template's own column names
-    } else if (key in saved) {
+    } else if (key in saved && (saved[key] || !REQUIRED.has(exact(key) as BaseField))) {
       out[h] = (saved[key] || '') as BaseField | '';
     } else {
-      const hit = BASE_FIELDS.find((f) => SYNONYMS[f].includes(key));
-      out[h] = hit && !used.has(hit) ? hit : '';
+      const hit = exact(key);
+      if (hit && !used.has(hit)) out[h] = hit;
+      else {
+        out[h] = '';
+        if (!(key in saved)) pending.push(h);
+      }
     }
     if (out[h]) used.add(out[h]);
+  }
+  for (const h of pending) {
+    const key = headerKey(h);
+    const hit = CONTAINS.find(([f, re]) => !used.has(f) && re.test(key));
+    if (hit) {
+      out[h] = hit[0];
+      used.add(hit[0]);
+    }
   }
   return out;
 }

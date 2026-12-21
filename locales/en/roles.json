@@ -94,5 +94,16 @@
   "previewActionWrite": "Write",
   "previewActionCreate": "Create",
   "previewActionUpdate": "Update",
-  "previewActionDelete": "Delete"
+  "previewActionDelete": "Delete",
+  "rolesFormCompanyLabel": "Company",
+  "rolesFormCompanyHintSuper": "Leave it on \"Shared\" for a role every company can use.",
+  "rolesFormCompanyShared": "Shared (all companies)",
+  "rolesFormCompanyPick": "Choose a company",
+  "rolesFormCompanyRequired": "Choose the company this role is for.",
+  "rolesAssignedOnlyLabel": "Only the applicants they interview",
+  "rolesAssignedOnlyHint": "People with this role only see applicants they're the interviewer for, and only work on their own interviews.",
+  "rolesAssignedOnlyBadge": "Own interviews only",
+  "rolesSharedRole": "Shared role",
+  "rolesCompanyRole": "Company role",
+  "rolesSharedReadOnly": "This shared role is kept by the platform team. To change it, create a role for your company."
 }

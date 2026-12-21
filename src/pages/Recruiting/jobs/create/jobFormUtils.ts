@@ -26,6 +26,7 @@ import { toHiringDay } from '../../../../utils/hiringDates';
 export const emptyJobForm = (companyId = ''): JobForm => ({
   companyId,
   departmentId: '',
+  positionId: '',
   jobCode: '',
   title: '',
   titleAr: '',
@@ -188,6 +189,7 @@ export function duplicateJobToForm(job: JobPosition): JobForm {
   return {
     companyId: '',
     departmentId: refId(job.departmentId),
+    positionId: refId(job.positionId),
     jobCode: '',
     title: typeof job.title === 'object' ? (job.title.en ?? '') : (job.title ?? ''),
     titleAr: typeof job.title === 'object' && job.title.ar ? job.title.ar : '',
@@ -229,6 +231,7 @@ export function editJobToForm(job: JobPosition): JobForm {
   return {
     companyId: refId(job.companyId),
     departmentId: refId(job.departmentId),
+    positionId: refId(job.positionId),
     jobCode: job.jobCode || '',
     title: (typeof job.title === 'object' && job.title?.en) || (typeof job.title === 'string' ? job.title : ''),
     titleAr: (typeof job.title === 'object' && job.title?.ar) || '',
@@ -489,6 +492,7 @@ export function buildJobPayload(
   payload.title = makeBilingualObject(form.title, form.titleAr);
   payload.description = makeBilingualObject(form.description, form.descriptionAr);
   payload.departmentId = form.departmentId || '';
+  payload.positionId = form.positionId || null;
   payload.termsAndConditions = form.termsAndConditions
     .filter((term, idx) => term.trim() || (form.bilingual && form.termsAndConditionsAr[idx]?.trim()))
     .map((t, idx) => makeBilingualObject(t, form.termsAndConditionsAr[idx] || t));

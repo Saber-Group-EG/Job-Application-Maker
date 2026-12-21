@@ -53,6 +53,27 @@ const T = {
   forCompany: { en: 'For the Company', ar: 'عن الشركة' },
   authorizedSignatory: { en: 'Authorized Signatory', ar: 'المفوض بالتوقيع' },
   employeeSignature: { en: 'Employee', ar: 'الموظف' },
+  // Offer: pay period and the Job Description annex
+  per_monthly: { en: 'per month', ar: 'شهريًا' },
+  per_annual: { en: 'per year', ar: 'سنويًا' },
+  per_weekly: { en: 'per week', ar: 'أسبوعيًا' },
+  per_daily: { en: 'per day', ar: 'يوميًا' },
+  per_hourly: { en: 'per hour', ar: 'في الساعة' },
+  jdAnnex: { en: 'Annex: Job Description', ar: 'ملحق: الوصف الوظيفي' },
+  jdVersion: { en: 'Version', ar: 'الإصدار' },
+  jdGrade: { en: 'Grade', ar: 'الدرجة' },
+  jdSummary: { en: 'Job Summary', ar: 'ملخص الوظيفة' },
+  jdDuties: { en: 'Essential Duties', ar: 'المهام الأساسية' },
+  jdQualifications: { en: 'Qualifications', ar: 'المؤهلات' },
+  jdEducation: { en: 'Education', ar: 'التعليم' },
+  jdExperience: { en: 'Experience', ar: 'الخبرة' },
+  jdSkills: { en: 'Knowledge and Skills', ar: 'المعارف والمهارات' },
+  jdCertifications: { en: 'Licenses and Certifications', ar: 'التراخيص والشهادات' },
+  jdCompetencies: { en: 'Competencies', ar: 'الجدارات' },
+  jdSupervisory: { en: 'Supervisory Responsibility', ar: 'المسؤولية الإشرافية' },
+  jdWorkingConditions: { en: 'Working Conditions', ar: 'ظروف العمل' },
+  jdKpis: { en: 'Performance Measures', ar: 'مؤشرات قياس الأداء' },
+  jdMarginal: { en: 'marginal', ar: 'ثانوية' },
 } satisfies Record<string, Record<DocLang, string>>;
 
 export type LetterKey = keyof typeof T;

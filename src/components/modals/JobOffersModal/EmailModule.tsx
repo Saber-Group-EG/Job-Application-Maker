@@ -8,6 +8,10 @@ import {
 import { useCompanies } from '../../../hooks/queries';
 import { Company } from '../../../types';
 import { FormState } from './JobOffersModal';
+import type { JobDescription } from '../../../types/hr';
+import { jdEmailHtml } from '../../../utils/jobDescriptionDoc';
+import { formatLetterDate, letterText, type LetterKey } from '../../../utils/offerLetter';
+import { useOfferJobDescription } from '../../../hooks/queries/useJobDescriptions';
 import { getConnectedGmail } from '../../../hooks/useConnectedGmailSender';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -92,7 +96,9 @@ export function groupApplicantsByCompany(
 export function buildOfferHtml(
   form: FormState,
   recipientName: string,
-  lang: 'en' | 'ar' = 'en'
+  lang: 'en' | 'ar' = 'en',
+  /** The JD version that goes with the offer, added as an annex. */
+  jobDescription: JobDescription | null = null
 ): string {
   const isAr = lang === 'ar';
   const dir = isAr ? 'rtl' : 'ltr';
@@ -114,6 +120,9 @@ export function buildOfferHtml(
     department: isAr ? 'القسم' : 'Department',
     reportingTo: isAr ? 'يتبع إلى' : 'Reporting To',
     basicSalary: isAr ? 'الراتب الأساسي' : 'Basic Salary',
+    startDate: isAr ? 'تاريخ بدء العمل' : 'Start Date',
+    probation: isAr ? 'فترة الاختبار' : 'Probation',
+    months: isAr ? 'شهر' : 'month(s)',
     commission: isAr ? 'هيكل العمولات' : 'Commission Structure',
     closing: isAr
       ? 'يرجى المراجعة والرد في أقرب وقت ممكن.'
@@ -135,6 +144,8 @@ export function buildOfferHtml(
   const extraRows = [
     [labels.department, pickBi(form.department)],
     [labels.reportingTo, pickBi(form.reportingTo)],
+    [labels.startDate, form.startDate ? formatLetterDate(form.startDate, lang) : ''],
+    [labels.probation, form.probationMonths ? `${form.probationMonths} ${labels.months}` : ''],
   ]
     .filter(([, value]) => value)
     .map(
@@ -190,7 +201,7 @@ export function buildOfferHtml(
         <tr>
           <td style="padding:10px 12px;font-weight:600;background:#f8fafc;border:1px solid #e2e8f0">${labels.basicSalary}</td>
           <td style="padding:10px 12px;border:1px solid #e2e8f0">
-            ${Number(form.salaryBasic).toLocaleString()} ${form.salaryCurrency}
+            ${Number(form.salaryBasic).toLocaleString()} ${form.salaryCurrency}${form.salaryPeriod ? ` ${letterText(`per_${form.salaryPeriod}` as LetterKey, lang)}` : ''}
           </td>
         </tr>`
             : ''
@@ -234,6 +245,7 @@ export function buildOfferHtml(
 
 
       <p style="margin:32px 0 0;font-size:14px;color:#374151">${labels.closing}</p>
+      ${jobDescription ? jdEmailHtml(jobDescription, lang, form.labels) : ''}
     </div>
   </div>
 </body>
@@ -266,6 +278,8 @@ export function useJobOfferEmail({
   const { locale } = useLocale();
   const sendEmailMutation = useSendEmail();
   const sendBatchEmailMutation = useSendBatchEmail();
+  // The JD version the offer points at goes in the email as an annex.
+  const { data: offerJd } = useOfferJobDescription(form.jobDescriptionId);
 
   const { data: companies } = useCompanies(
     propCompany ? [propCompany] : undefined
@@ -313,7 +327,8 @@ export function useJobOfferEmail({
       html: buildOfferHtml(
         form,
         recipient.fullName ?? 'Applicant',
-        form.emailLang
+        form.emailLang,
+        offerJd ?? null
       ),
       ...(recipient.jobPositionId
         ? { jobPosition: recipient.jobPositionId._id }
@@ -335,7 +350,7 @@ export function useJobOfferEmail({
             to: a.email!,
             from,
             subject: `Job Offer – ${positionLabel}`,
-            html: buildOfferHtml(form, a.fullName, form.emailLang),
+            html: buildOfferHtml(form, a.fullName, form.emailLang, offerJd ?? null),
             applicant: a._id,
             ...(a.jobPositionId
               ? { jobPosition: a.jobPositionId._id }

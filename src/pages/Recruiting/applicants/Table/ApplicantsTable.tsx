@@ -1,5 +1,9 @@
 import { describeError } from '../../../../lib/userErrors';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useMoreToScroll } from '../../../../hooks/useMoreToScroll';
+
+// Five-digit applicant numbers plus the cell's padding.
+const APPLICANT_NO_MIN_WIDTH = 72;
 import { useLocation, useParams } from 'react-router-dom';
 import { useNavigate } from 'react-router';
 import Swal from '../../../../utils/swal';
@@ -54,7 +58,7 @@ import {
 } from 'material-react-table';
 import { ThemeProvider, createTheme } from '@mui/material';
 import { Skeleton } from '@mui/material';
-import { Copy, Flag, FileSignature, Pin, FileText, Mail, CalendarClock, RefreshCw, RotateCcw, Search, SlidersHorizontal, Star, Trash2, X, ArrowRightLeft, UserPlus, Upload } from 'lucide-react';
+import { Columns3, Copy, Flag, Ban, FileSignature, Pin, FileText, Mail, CalendarClock, RefreshCw, RotateCcw, Search, SlidersHorizontal, Star, Trash2, X, ArrowRightLeft, UserPlus, Upload } from 'lucide-react';
 import { useShortlistBasis, type ShortlistBasis } from '../../../../hooks/useShortlistScore';
 import ScoreHeader from './ScoreHeader';
 import { RangeFilterHeaderCell } from './components/RangeFilterHeaderCell';
@@ -675,13 +679,18 @@ export default function Applicants({
   const [excludeModes] = useState<Record<string, boolean>>({});
 
   const openOfferEditor = useOpenOfferEditor();
+
+
   const openContractEditor = useOpenContractEditor();
 
   // A single scoped company makes the company column redundant.
+  const { isMultiCompany } = useCompanyFilter();
   const showCompanyColumn = useMemo(() => {
+    // One company: no Company column or filter anywhere.
+    if (!isMultiCompany) return false;
     if (!companyScopeIds) return true;
     return companyScopeIds.length > 1;
-  }, [companyScopeIds]);
+  }, [companyScopeIds, isMultiCompany]);
 
   const [globalFilter, setGlobalFilter] = useState('');
   const [shortlistBasis, setShortlistBasis] = useShortlistBasis();
@@ -1241,6 +1250,29 @@ export default function Applicants({
     applicants: knownRows as any[],
     allCompaniesRaw,
   });
+  // One applicant picked: open the editor exactly as from their page (prefilled
+
+  // from them and their job), not as a bulk offer for one person.
+
+  const singleDocTarget = selectedApplicants.length === 1
+
+    ? {
+
+        applicantId: String(selectedApplicants[0]._id),
+
+        companyId: selectedApplicantCompanyId!,
+
+        jobPositionId: (() => {
+
+          const j = (selectedApplicants[0] as { jobPositionId?: unknown }).jobPositionId;
+
+          return typeof j === 'string' ? j : (j as { _id?: string } | null | undefined)?._id || null;
+
+        })(),
+
+      }
+
+    : null;
 
   const selectedTrashedApplicants = useMemo(() => {
     if (!selectedApplicantIds.length) return [];
@@ -1430,12 +1462,13 @@ export default function Applicants({
 
   const columnSizeConfig = useMemo(
     () => ({
-      applicantNo: isLaptopViewport ? 56 : 80,
+      // Room for five-digit numbers and the whole header.
+      applicantNo: isLaptopViewport ? 76 : 88,
       // Room for the header and its pin button.
       profilePhoto: isLaptopViewport ? 76 : 88,
       fullName: isLaptopViewport ? 160 : 220,
       email: isLaptopViewport ? 200 : 280,
-      phone: isLaptopViewport ? 128 : 150,
+      phone: isLaptopViewport ? 144 : 156,
       address: isLaptopViewport ? 160 : 220,
       gender: isLaptopViewport ? 96 : 116,
       source: isLaptopViewport ? 96 : 120,
@@ -1443,8 +1476,10 @@ export default function Applicants({
       jobPositionId: isLaptopViewport ? 180 : 240,
       departmentId: isLaptopViewport ? 130 : 170,
       expectedSalary: isLaptopViewport ? 150 : 180,
-      sscore: isLaptopViewport ? 180 : 200,
-      aiMatchScore: isLaptopViewport ? 160 : 180,
+      // The header ("Requirements score", star, pin, filter) on one line.
+      sscore: isLaptopViewport ? 190 : 200,
+      aiMatchScore: isLaptopViewport ? 170 : 180,
+      rejectionReasons: isLaptopViewport ? 170 : 200,
       status: isLaptopViewport ? 190 : 240,
       submittedAt: isLaptopViewport ? 88 : 110,
       lastComment: isLaptopViewport ? 200 : 280,
@@ -1468,12 +1503,20 @@ export default function Applicants({
       departmentId: columnSizeConfig.departmentId,
       expectedSalary: columnSizeConfig.expectedSalary,
       sscore: columnSizeConfig.sscore,
+      aiMatchScore: columnSizeConfig.aiMatchScore,
+      rejectionReasons: columnSizeConfig.rejectionReasons,
       status: columnSizeConfig.status,
       submittedAt: columnSizeConfig.submittedAt,
       lastComment: columnSizeConfig.lastComment,
       actions: columnSizeConfig.actions,
     };
-    return { ...defaults, ...layout.columnSizing };
+    const merged: Record<string, number> = { ...defaults, ...layout.columnSizing };
+    // A width saved before the ID column was widened (or dragged too narrow)
+    // would cut five-digit numbers to "10…": never below what they need.
+    merged.applicantNo = Math.max(merged.applicantNo || 0, APPLICANT_NO_MIN_WIDTH);
+    // Same for a whole mobile number and the score headers.
+    for (const k of ['phone', 'sscore', 'aiMatchScore'] as const) merged[k] = Math.max(merged[k] || 0, columnSizeConfig[k]);
+    return merged;
   }, [columnSizeConfig, layout.columnSizing, selectColumnWidth]);
 
   const getApplicantHref = useCallback((row: any) => {
@@ -2227,6 +2270,7 @@ export default function Applicants({
           ? t('id', 'applicants')
           : t('applicantNo', 'applicants'),
         size: columnSizeConfig.applicantNo,
+        minSize: APPLICANT_NO_MIN_WIDTH,
         enableColumnFilter: false,
         enableSorting: !duplicatesOnlyEnabled,
         sortingFn: (rowA, rowB, columnId) => {
@@ -2354,6 +2398,17 @@ export default function Applicants({
               >
                 {orig?.fullName || '-'}
               </a>
+              {orig?.blacklisted && (() => {
+                const label = orig.blacklisted.reason
+                  ? t('blacklistedFlagReason', 'applicants', { reason: orig.blacklisted.reason })
+                  : t('blacklistedFlag', 'applicants');
+                return (
+                  <span title={label} aria-label={label} className="inline-flex items-center gap-0.5 rounded bg-slate-900 px-1 py-0.5 text-[10px] font-semibold uppercase text-white dark:bg-slate-100 dark:text-slate-900">
+                    <Ban className="h-3 w-3" aria-hidden="true" />
+                    {t('blacklistedShort', 'applicants')}
+                  </span>
+                );
+              })()}
               {orig?.noShow?.total > 0 && (() => {
                 // Red flag: didn't show up before (this or another of their applications).
                 const label = orig.noShow.lastAt
@@ -2469,7 +2524,7 @@ export default function Applicants({
               onClick={(e) => handleApplicantLinkClick(e, row)}
               onAuxClick={handleApplicantLinkAuxClick}
             >
-              {row.original.phone || '-'}
+              {row.original.phone ? <span dir="ltr">{row.original.phone}</span> : '-'}
             </a>
           );
         },
@@ -2952,7 +3007,7 @@ export default function Applicants({
         header: t('reasons', 'applicants'),
         enableSorting: true,
         enableColumnFilter: true,
-        size: 260,
+        size: columnSizeConfig.rejectionReasons,
         accessorFn: (row: any) => row.rejectionReasons ?? [],
         sortingFn: (rowA: any, rowB: any, columnId: string) => {
           const reasonsA = rowA.getValue(columnId) as string[];
@@ -3392,8 +3447,11 @@ export default function Applicants({
     goToPreviousPage: t('goToPreviousPage', 'applicants'),
   };
 
+  const [tableScrollBox, endMask] = useMoreToScroll();
   const table = useMaterialReactTable({
     localization: mrtLocalization,
+    // The library's own columns icon is a solid block at this size.
+    icons: { ViewColumnIcon: () => <Columns3 className="size-5" aria-hidden="true" /> },
     mrtTheme: {
       baseBackgroundColor: isDarkMode ? '#0f172a' : '#ffffff',
       menuBackgroundColor: isDarkMode ? '#0f172a' : '#ffffff',
@@ -3613,6 +3671,34 @@ export default function Applicants({
             {t('duplicateCount', 'applicants', { count: tableData?.duplicateCount ?? 0 })}
           </span>
         )}
+        <label className="inline-flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
+          <Ban className="size-4" aria-hidden="true" />
+          <span className="hidden lg:inline">{t('blacklistFilter', 'applicants')}</span>
+          <select
+            value={(customFilters.find((f: any) => f?.fieldId === '__blacklist') as any)?.value ?? 'show'}
+            onChange={(e) => {
+              const v = e.target.value;
+              setCustomFilters((prev: any) => {
+                const rest = prev.filter((f: any) => f?.fieldId !== '__blacklist');
+                return v === 'show'
+                  ? rest
+                  : [...rest, { fieldId: '__blacklist', value: v, type: 'select', label: t(v === 'hide' ? 'blacklistHide' : 'blacklistOnly', 'applicants') }];
+              });
+            }}
+            aria-label={t('blacklistFilter', 'applicants')}
+            className={`${filterSelectClass} h-9 !py-0`}
+          >
+            <option value="show">{t('blacklistShow', 'applicants')}</option>
+            <option value="hide">{t('blacklistHide', 'applicants')}</option>
+            <option value="only">{t('blacklistOnly', 'applicants')}</option>
+          </select>
+        </label>
+        <a
+          href={paths.companySettings.tab('blacklist')}
+          className="text-xs text-slate-500 underline-offset-2 hover:underline dark:text-slate-400"
+        >
+          {t('blManage', 'applicants')}
+        </a>
         <div className="flex-1" />
         <Button
           variant={customFilters.length > 0 ? 'secondary' : 'primary'}
@@ -3667,6 +3753,9 @@ export default function Applicants({
     },
     muiTableContainerProps: {
       sx: {
+        // More columns past the end edge: fade it, so a cut-off column reads
+        // as "scroll for more".
+        ...(endMask ? { maskImage: endMask, WebkitMaskImage: endMask } : {}),
         '&::-webkit-scrollbar': {
           width: '6px',
           height: '6px',
@@ -3787,6 +3876,10 @@ export default function Applicants({
     }),
     getRowId: (row) => row._id,
   });
+  // MRT keeps its own ref to the scrolling box; hand it to the fade.
+  useEffect(() => {
+    tableScrollBox(table.refs.tableContainerRef.current);
+  });
 
   const isRefreshing = isJobPositionsFetching || isApplicantsFetching || isCompaniesFetching;
   const refreshAll = async () => {
@@ -3876,10 +3969,10 @@ export default function Applicants({
                       })}
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
-                      <Button size="sm" icon={<FileText className="size-4" />} onClick={() => openOfferEditor({ mode: 'offer', applicantObjects: selectedApplicants, companyId: selectedApplicantCompanyId! })} disabled={selectedApplicantCount === 0}>
+                      <Button size="sm" icon={<FileText className="size-4" />} onClick={() => openOfferEditor(singleDocTarget ? { mode: 'offer', ...singleDocTarget } : { mode: 'offer', applicantObjects: selectedApplicants, companyId: selectedApplicantCompanyId! })} disabled={selectedApplicantCount === 0}>
                         {`${t('sendOffer', 'applicants')} (${selectedApplicantCount})`}
                       </Button>
-                      <Button size="sm" icon={<FileSignature className="size-4" />} onClick={() => openContractEditor({ mode: 'contract', applicantObjects: selectedApplicants, companyId: selectedApplicantCompanyId! })} disabled={selectedApplicantCount === 0}>
+                      <Button size="sm" icon={<FileSignature className="size-4" />} onClick={() => openContractEditor(singleDocTarget ? { mode: 'contract', ...singleDocTarget } : { mode: 'contract', applicantObjects: selectedApplicants, companyId: selectedApplicantCompanyId! })} disabled={selectedApplicantCount === 0}>
                         {`${t('sendContract', 'applicants')} (${selectedApplicantCount})`}
                       </Button>
                       <Button

@@ -44,6 +44,8 @@ export type CustomFieldDraft = {
 export type JobForm = {
   companyId: string;
   departmentId: string;
+  /** HR position (Org structure) the job recruits for; '' when none. */
+  positionId: string;
   jobCode: string;
   title: string;
   titleAr: string;

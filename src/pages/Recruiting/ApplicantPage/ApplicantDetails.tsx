@@ -68,8 +68,9 @@ import { useFormDraft } from '../../../hooks/useFormDraft';
 import { sendNoShowNotices, describeNoShowNotify } from '../../../utils/noShowNotify';
 import { useSendBatchEmail } from '../../../hooks/queries/useSendEmail';
 import { isNoShowStatus, settingsOf } from '../../../utils/noShow';
-import { useNoShowHistory } from '../../../hooks/queries/useApplicants';
+import { useApplicantAudit, useNoShowHistory } from '../../../hooks/queries/useApplicants';
 import { statusLabel } from '../../../utils/statusLabel';
+import ConvertToEmployee from '../../../components/hr/ConvertToEmployee';
 
 const resolveId = (value: unknown): string | undefined => {
   if (!value) return undefined;
@@ -918,7 +919,25 @@ const ApplicantDetails: React.FC = () => {
     [applicantMails]
   );
 
+  // Who changed the applicant's details (or removed an interview), from the audit log.
+  // Refetched when the details change (the applicant has no updatedAt).
+  const auditVersion = applicant
+    ? [applicant.fullName, applicant.email, applicant.phone, applicant.address, applicant.interviews?.length ?? 0, JSON.stringify(applicant.customResponses ?? {}).length].join('|')
+    : '';
+  const { data: auditEntries = [] } = useApplicantAudit(applicant?._id, auditVersion);
+
   const activities = useMemo<Activity[]>(() => {
+    const edits: Activity[] = auditEntries.map((e) => {
+      const fields = Object.keys(e.after || e.before || {});
+      return {
+        id: `audit-${e._id}`,
+        type: 'edit',
+        title: t(e.action === 'interview_delete' ? 'interviewRemoved' : e.action === 'delete' ? 'applicantDeleted' : 'detailsEdited', 'activity'),
+        description: e.action === 'update' ? t('fieldsChanged', 'activity', { fields: fields.join(', ') }) : undefined,
+        timestamp: e.at,
+        user: { name: e.actorName || t('system', 'activity') },
+      };
+    });
     // Replies imported from the company's connected Gmail inbox.
     const replies: Activity[] = applicantMails
       .filter((mail) => mail.direction === 'inbound')
@@ -934,11 +953,11 @@ const ApplicantDetails: React.FC = () => {
         mailId: mail._id,
         attachments: mail.attachments,
       }));
-    if (replies.length === 0) return buildActivities(applicant, t);
-    return [...buildActivities(applicant, t), ...replies].sort(
+    if (replies.length === 0 && edits.length === 0) return buildActivities(applicant, t);
+    return [...buildActivities(applicant, t), ...replies, ...edits].sort(
       (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
     );
-  }, [applicant, applicantMails, t]);
+  }, [applicant, applicantMails, auditEntries, t]);
   const sections = useMemo<ResponseSection[]>(
     () =>
       isEditing
@@ -1266,6 +1285,7 @@ const ApplicantDetails: React.FC = () => {
         onCreateContract={openContract}
         onMergeDuplicates={canMergeDuplicates ? () => setShowMergeModal(true) : undefined}
       />
+      {id && applicantCompanyId && <ConvertToEmployee applicantId={id} companyId={applicantCompanyId} status={applicant?.status} />}
     </Stickysidebar>
   );
 
@@ -1344,6 +1364,7 @@ const ApplicantDetails: React.FC = () => {
                 onCreateContract={openContract}
                 onMergeDuplicates={canMergeDuplicates ? () => setShowMergeModal(true) : undefined}
               />
+              {id && applicantCompanyId && <ConvertToEmployee applicantId={id} companyId={applicantCompanyId} status={applicant?.status} />}
             </Stickysidebar>
 
             {/* Main content - make it a flex column that fills height */}

@@ -15,6 +15,7 @@ import {
   Mic,
   BarChart3,
   Megaphone,
+  BookOpenText,
 } from 'lucide-react';
 import Swal from '../../../utils/swal';
 import { Card, CardToolbar, EmptyState, NoAccess, SectionTitle, Switch } from '../../../components/ui/kit';
@@ -60,6 +61,7 @@ const ALL_FEATURES: AiFeature[] = [
   'interviewReview',
   'reportBuilder',
   'jobPostWriter',
+  'jdWriter',
 ];
 
 const TOGGLEABLE_FEATURES: AiFeature[] = [
@@ -69,11 +71,12 @@ const TOGGLEABLE_FEATURES: AiFeature[] = [
   'interviewReview',
   'reportBuilder',
   'jobPostWriter',
+  'jdWriter',
 ];
 
 // Features that are ON unless a company switched them off (same default as the server), so a
 // company saved before the feature existed does not appear switched off.
-const DEFAULT_ON_FEATURES: AiFeature[] = ['interviewReview', 'reportBuilder', 'jobPostWriter'];
+const DEFAULT_ON_FEATURES: AiFeature[] = ['interviewReview', 'reportBuilder', 'jobPostWriter', 'jdWriter'];
 
 const FEATURE_ICONS: Record<AiFeature, typeof Sparkles> = {
   jobFieldGenerator: Bot,
@@ -86,6 +89,7 @@ const FEATURE_ICONS: Record<AiFeature, typeof Sparkles> = {
   interviewReview: Mic,
   reportBuilder: BarChart3,
   jobPostWriter: Megaphone,
+  jdWriter: BookOpenText,
   cvParse: FileText,
 };
 

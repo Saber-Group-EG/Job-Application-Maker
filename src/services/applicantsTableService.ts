@@ -39,6 +39,8 @@ export interface ApplicantTableRow {
   isDuplicated: boolean;
   /** Didn't show up before: this application (count) and all of theirs (total). */
   noShow?: { count: number; total: number; lastAt: string | null } | null;
+  /** On the company's blacklist (same email or phone). */
+  blacklisted?: { entryId: string; reason: string; at: string } | null;
   /** 'elsewhere' = the other applications are in departments this user can't see. */
   duplicateScope?: 'visible' | 'elsewhere';
   cvFilePath: string | null;

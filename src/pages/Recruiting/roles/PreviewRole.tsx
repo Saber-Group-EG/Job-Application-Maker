@@ -38,6 +38,7 @@ import {
   inputClass,
   ErrorState,
 } from "../../../components/ui/kit";
+import { canChangeRole, roleCompanyName } from "./roleScope";
 
 const ROLE_ACCESS = ["read", "write", "create"];
 
@@ -46,7 +47,7 @@ export default function PreviewRole() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { hasPermission } = useAuth();
+  const { hasPermission, user } = useAuth();
   
   // Check if we should start in edit mode based on query param
   const queryParams = new URLSearchParams(location.search);
@@ -54,6 +55,7 @@ export default function PreviewRole() {
 
   const [isEditing, setIsEditing] = useState(startInEditMode);
   const [formData, setFormData] = useState({ name: "", description: "" });
+  const [assignedOnly, setAssignedOnly] = useState(false);
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
   const [permissionAccess, setPermissionAccess] = useState<Record<string, string[]>>({});
 
@@ -65,8 +67,10 @@ export default function PreviewRole() {
   const updateRoleMutation = useUpdateRole();
   const deleteRoleMutation = useDeleteRole();
 
-  const canUpdate = hasPermission("Role Management", "write");
-  const canDelete = hasPermission("Role Management", "write");
+  // Shared roles are only changed by a Super Admin (the server checks too).
+  const changeable = Boolean(role) && canChangeRole(role!, user);
+  const canUpdate = hasPermission("Role Management", "write") && changeable;
+  const canDelete = hasPermission("Role Management", "write") && changeable;
 
   const loadRoleForm = () => {
     if (role) {
@@ -74,6 +78,7 @@ export default function PreviewRole() {
         name: toPlainString(role.name) || "",
         description: role.description || "",
       });
+      setAssignedOnly(Boolean(role.assignedApplicantsOnly));
       
       const rolePerms = role.permissions || [];
       const permIdOf = (p: (typeof rolePerms)[number]) =>
@@ -138,6 +143,7 @@ export default function PreviewRole() {
       // The roles API has no description field and rejects unknown keys, so
       // only name + permissions are sent. Only read/write/create exist there.
       name: formData.name,
+      assignedApplicantsOnly: assignedOnly,
       permissions: selectedPermissions.map((permId) => ({
         permission: permId,
         access: (permissionAccess[permId] || []).filter((a) =>
@@ -279,9 +285,27 @@ export default function PreviewRole() {
                   placeholder={t('previewRoleNamePlaceholder', 'roles')}
                 />
               </Field>
+              <label className="flex cursor-pointer items-start gap-3 sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={assignedOnly}
+                  onChange={(e) => setAssignedOnly(e.target.checked)}
+                  className="mt-0.5 size-4 shrink-0 cursor-pointer accent-brand-500"
+                />
+                <span>
+                  <span className="block text-sm font-medium text-slate-900 dark:text-white">{t('rolesAssignedOnlyLabel', 'roles')}</span>
+                  <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{t('rolesAssignedOnlyHint', 'roles')}</span>
+                </span>
+              </label>
             </div>
           </Card>
         )}
+
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <Badge tone="slate">{roleCompanyName(role) || (role.companyId ? t('rolesCompanyRole', 'roles') : t('rolesSharedRole', 'roles'))}</Badge>
+          {role.assignedApplicantsOnly && <Badge tone="blue">{t('rolesAssignedOnlyBadge', 'roles')}</Badge>}
+          {!changeable && hasPermission("Role Management", "write") && <span>{t('rolesSharedReadOnly', 'roles')}</span>}
+        </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <StatCard label={t('previewDeployedLabel', 'roles')} value={createdAt} icon={<Calendar className="size-4" />} />

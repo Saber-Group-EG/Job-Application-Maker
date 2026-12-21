@@ -109,5 +109,6 @@
   "featureJobPostWriter": "كتابة منشورات الوظائف بالذكاء الاصطناعي",
   "statusExempt": "معفاة",
   "noPlan": "بدون خطة",
-  "notLimited": "غير محدود"
+  "notLimited": "غير محدود",
+  "featureJdWriter": "كتابة الوصف الوظيفي بالذكاء الاصطناعي"
 }

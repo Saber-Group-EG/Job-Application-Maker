@@ -87,6 +87,7 @@ export default function CompanyUsageDetailDrawer({
     interviewReview: t('featureInterviewReview', 'systemSettings'),
     reportBuilder: t('featureReportBuilder', 'systemSettings'),
     jobPostWriter: t('featureJobPostWriter', 'systemSettings'),
+    jdWriter: t('featureJdWriter', 'systemSettings'),
   };
 
   const sectionClass = 'border-t border-slate-200 pt-5 dark:border-slate-800';

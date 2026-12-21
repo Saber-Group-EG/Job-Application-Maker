@@ -1121,7 +1121,7 @@ export default function JobContractEditor({
             />
           </button>
           {showSalaryReview && (
-            <div className="mt-3 max-h-96 overflow-y-auto border-t border-slate-200 pt-3 dark:border-slate-700">
+            <div className="mt-3 max-h-[32rem] overflow-y-auto overflow-x-hidden border-t border-slate-200 pt-3 dark:border-slate-700">
               <BulkSalaryReview
                 applicants={applicantObjects ?? []}
                 overrideMap={form.bulkOverrideMap}

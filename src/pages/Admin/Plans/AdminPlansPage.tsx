@@ -258,6 +258,7 @@ export default function AdminPlansPage() {
       'interviewReview',
       'reportBuilder',
       'jobPostWriter',
+      'jdWriter',
     ] as const).map(
       (key): Row => ({
         kind: 'boolean',

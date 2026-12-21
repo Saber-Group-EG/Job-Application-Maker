@@ -55,5 +55,21 @@
   "manageShort": "إدارة",
   "groupApplicantSetup": "الإعداد",
   "integrations": "التكاملات",
-  "interviews": "المقابلات"
+  "interviews": "المقابلات",
+  "sectionPeople": "الموظفون",
+  "employees": "الموظفين",
+  "orgChart": "الهيكل التنظيمي",
+  "leave": "الإجازات",
+  "attendance": "الحضور والانصراف",
+  "payroll": "المرتبات",
+  "onboarding": "الاستلام والتعيين",
+  "mySpace": "مساحتي",
+  "employeeRequests": "طلبات الموظفين",
+  "performance": "تقييم الأداء",
+  "assets": "العهد",
+  "offboarding": "إنهاء الخدمة",
+  "sectionTimePay": "الوقت والمرتبات",
+  "sectionJourney": "رحلة الموظف",
+  "hrAnalytics": "تحليلات الموارد البشرية",
+  "employeeDocuments": "المستندات"
 }
