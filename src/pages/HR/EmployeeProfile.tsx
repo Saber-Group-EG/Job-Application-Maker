@@ -384,7 +384,8 @@ function ChangeDialog({
   const submit = () => {
     // Send only what changed; the rest carries forward from the row in force.
     const body: Record<string, unknown> = { effectiveFrom: f.effectiveFrom, reason: f.reason.trim() };
-    if (f.jobTitle !== (cur?.jobTitle || '')) body.jobTitle = f.jobTitle.trim();
+    // No separate job title any more: the position is the title (the server
+    // stores the position's name as the title).
     if (f.departmentId !== (cur?.departmentId || '')) body.departmentId = f.departmentId || null;
     if (f.positionId !== (cur?.positionId || '')) body.positionId = f.positionId || null;
     if (f.managerId !== (cur?.managerId || '')) body.managerId = f.managerId || null;
@@ -413,9 +414,6 @@ function ChangeDialog({
         {add.error && <p role="alert" className="text-sm text-rose-600 sm:col-span-2">{add.error.message}</p>}
         <Field label={t('effectiveFrom', 'hr')} htmlFor="chg-from" hint={t('effectiveFromHint', 'hr')}>
           <input id="chg-from" type="date" className={inputClass} value={f.effectiveFrom} onChange={set('effectiveFrom')} />
-        </Field>
-        <Field label={t('jobTitle', 'hr')} htmlFor="chg-title">
-          <input id="chg-title" className={inputClass} value={f.jobTitle} onChange={set('jobTitle')} />
         </Field>
         <Field label={t('department', 'hr')} htmlFor="chg-dep">
           <select id="chg-dep" className={selectClass} value={f.departmentId} onChange={set('departmentId')}>

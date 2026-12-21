@@ -56,7 +56,15 @@ export function useConversionPrefill(companyId: string | null, applicantId: stri
 
 const useInvalidate = () => {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: employeeKeys.all });
+  // The org chart, boards and charts show the same people (manager, title,
+  // department), so they refresh too: no page reload needed after a change.
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: employeeKeys.all }),
+      qc.invalidateQueries({ queryKey: ['hr', 'org'] }),
+      qc.invalidateQueries({ queryKey: ['hr', 'analytics'] }),
+      qc.invalidateQueries({ queryKey: ['hr', 'attendance', 'board'] }),
+    ]);
 };
 
 export function useCreateEmployee(companyId: string | null) {

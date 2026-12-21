@@ -221,9 +221,6 @@ export default function EmployeeFormDialog({
             <Field label={t('probationEndDate', 'hr')} htmlFor="emp-prob" hint={t('probationEndDateHint', 'hr')} optional>
               <input id="emp-prob" type="date" min={f.hireDate} className={inputClass} value={f.probationEndDate} onChange={set('probationEndDate')} />
             </Field>
-            <Field label={t('jobTitle', 'hr')} htmlFor="emp-title" optional>
-              <input id="emp-title" className={inputClass} value={f.jobTitle} onChange={set('jobTitle')} />
-            </Field>
             <Field label={t('department', 'hr')} htmlFor="emp-dep" optional>
               <select id="emp-dep" className={selectClass} value={f.departmentId} onChange={set('departmentId')}>
                 <option value="">—</option>
@@ -243,7 +240,7 @@ export default function EmployeeFormDialog({
                     ...s,
                     positionId: e.target.value,
                     departmentId: s.departmentId || pos?.departmentId || '',
-                    jobTitle: s.jobTitle || (pos ? positionLabel(pos, locale) : ''),
+                    jobTitle: pos ? positionLabel(pos, locale) : s.jobTitle,
                   }));
                 }}
               >
