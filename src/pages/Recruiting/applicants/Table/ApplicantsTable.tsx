@@ -679,13 +679,18 @@ export default function Applicants({
   const [excludeModes] = useState<Record<string, boolean>>({});
 
   const openOfferEditor = useOpenOfferEditor();
+
+
   const openContractEditor = useOpenContractEditor();
 
   // A single scoped company makes the company column redundant.
+  const { isMultiCompany } = useCompanyFilter();
   const showCompanyColumn = useMemo(() => {
+    // One company: no Company column or filter anywhere.
+    if (!isMultiCompany) return false;
     if (!companyScopeIds) return true;
     return companyScopeIds.length > 1;
-  }, [companyScopeIds]);
+  }, [companyScopeIds, isMultiCompany]);
 
   const [globalFilter, setGlobalFilter] = useState('');
   const [shortlistBasis, setShortlistBasis] = useShortlistBasis();
@@ -1245,6 +1250,29 @@ export default function Applicants({
     applicants: knownRows as any[],
     allCompaniesRaw,
   });
+  // One applicant picked: open the editor exactly as from their page (prefilled
+
+  // from them and their job), not as a bulk offer for one person.
+
+  const singleDocTarget = selectedApplicants.length === 1
+
+    ? {
+
+        applicantId: String(selectedApplicants[0]._id),
+
+        companyId: selectedApplicantCompanyId!,
+
+        jobPositionId: (() => {
+
+          const j = (selectedApplicants[0] as { jobPositionId?: unknown }).jobPositionId;
+
+          return typeof j === 'string' ? j : (j as { _id?: string } | null | undefined)?._id || null;
+
+        })(),
+
+      }
+
+    : null;
 
   const selectedTrashedApplicants = useMemo(() => {
     if (!selectedApplicantIds.length) return [];
@@ -3902,10 +3930,10 @@ export default function Applicants({
                       })}
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
-                      <Button size="sm" icon={<FileText className="size-4" />} onClick={() => openOfferEditor({ mode: 'offer', applicantObjects: selectedApplicants, companyId: selectedApplicantCompanyId! })} disabled={selectedApplicantCount === 0}>
+                      <Button size="sm" icon={<FileText className="size-4" />} onClick={() => openOfferEditor(singleDocTarget ? { mode: 'offer', ...singleDocTarget } : { mode: 'offer', applicantObjects: selectedApplicants, companyId: selectedApplicantCompanyId! })} disabled={selectedApplicantCount === 0}>
                         {`${t('sendOffer', 'applicants')} (${selectedApplicantCount})`}
                       </Button>
-                      <Button size="sm" icon={<FileSignature className="size-4" />} onClick={() => openContractEditor({ mode: 'contract', applicantObjects: selectedApplicants, companyId: selectedApplicantCompanyId! })} disabled={selectedApplicantCount === 0}>
+                      <Button size="sm" icon={<FileSignature className="size-4" />} onClick={() => openContractEditor(singleDocTarget ? { mode: 'contract', ...singleDocTarget } : { mode: 'contract', applicantObjects: selectedApplicants, companyId: selectedApplicantCompanyId! })} disabled={selectedApplicantCount === 0}>
                         {`${t('sendContract', 'applicants')} (${selectedApplicantCount})`}
                       </Button>
                       <Button

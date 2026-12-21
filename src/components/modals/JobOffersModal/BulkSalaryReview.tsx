@@ -93,7 +93,7 @@ function SourceBtn({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`flex flex-1 items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-xs transition
+      className={`flex w-full min-w-0 items-center gap-1.5 rounded-lg border px-2 py-1.5 text-start text-xs transition
         disabled:cursor-not-allowed disabled:opacity-40
         ${
           active
@@ -184,7 +184,7 @@ export function BulkSalaryReview({
       )}
 
       {/* ── Set-all buttons ── */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
           {t('setAllPositionsTo', 'modals')}
         </span>
@@ -205,7 +205,7 @@ export function BulkSalaryReview({
           {t('formDefault', 'modals')}
         </button>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
           {t('setAllSalariesTo', 'modals')}
         </span>
@@ -275,7 +275,7 @@ export function BulkSalaryReview({
                 <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-slate-400">
                   {t('positionSource', 'modals')}
                 </p>
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-1.5">
                   <SourceBtn
                     active={o.positionSource === 'applicant'}
                     disabled={!applicantPositionEn}
@@ -343,7 +343,7 @@ export function BulkSalaryReview({
                 <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-slate-400">
                   {t('salarySource', 'modals')}
                 </p>
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-1.5">
                   <SourceBtn
                     active={o.salarySource === 'applicant'}
                     disabled={applicantSalary == null}

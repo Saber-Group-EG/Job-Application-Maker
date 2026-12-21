@@ -3,12 +3,14 @@
 // questions, Payroll (rates and salary components, also in Payroll >
 // Settings; only for those who can see payroll). Works on the company picked in the header (?company= keeps it on
 // refresh). The "Manage" links in the change-status window open these tabs.
-import { Ban, Banknote, CalendarDays, ClipboardList, Clock, DoorOpen, FileStack, FileText, ListChecks, SlidersHorizontal, UserPlus } from 'lucide-react';
+import { Ban, Banknote, Building2, CalendarDays, ClipboardList, Clock, DoorOpen, FileStack, FileText, ListChecks, SlidersHorizontal, UserPlus } from 'lucide-react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import PageMeta from '../../../components/common/PageMeta';
 import { CompanyPickerState, useCompanyFromUrl } from '../../../components/common/CompanyPicker';
 import { PageShell, Segmented } from '../../../components/ui/kit';
 import { useAuth } from '../../../context/AuthContext';
+import { useCompanyFilter } from '../../../context/CompanyFilterContext';
+import { Button } from '../../promos/components/PromoUI';
 import { useLocale } from '../../../context/LocaleContext';
 import { paths } from '../../../router/Paths';
 import CompanyDefaultsCard from '../companies/components/CompanyDefaultsCard';
@@ -35,6 +37,7 @@ export default function CompanySettingsPage() {
   const { tab } = useParams();
   const navigate = useNavigate();
   const companyId = useCompanyFromUrl();
+  const { isMultiCompany } = useCompanyFilter();
   const canEdit =
     hasPermission('Company Management', 'write') ||
     hasPermission('Settings Management', 'write') ||
@@ -58,7 +61,14 @@ export default function CompanySettingsPage() {
   const active = tab as CompanySettingsTab;
 
   return (
-    <PageShell title={t('companySettings.title', 'settings')} subtitle={t('companySettings.description', 'settings')}>
+    <PageShell
+      title={t('companySettings.title', 'settings')}
+      subtitle={t('companySettings.description', 'settings')}
+      actions={!isMultiCompany && companyId && hasPermission('Company Management', 'read') ? (
+        // With one company there is no Companies list: its profile (name, logo, details) opens here.
+        <Button icon={<Building2 className="size-4" />} onClick={() => navigate(paths.companies.preview(companyId))}>{t('companyProfile', 'hr')}</Button>
+      ) : undefined}
+    >
       <PageMeta title={t('companySettings.title', 'settings')} description={t('companySettings.description', 'settings')} />
       <Segmented
         role="tablist"

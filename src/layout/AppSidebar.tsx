@@ -19,6 +19,7 @@ import {
 import { ChevronDownIcon, HorizontaLDots } from '../icons';
 import { useSidebar } from '../context/SidebarContext';
 import { useAuth } from '../context/AuthContext';
+import { useCompanyFilter } from '../context/CompanyFilterContext';
 import { useCompanies } from '../hooks/queries/useCompanies';
 import { useMyApplicantPages } from '../hooks/queries/useUsers';
 import { useLocale } from '../context/LocaleContext';
@@ -105,6 +106,7 @@ const AppSidebar: React.FC = () => {
       }));
   }, [myPages]);
 
+  const { isMultiCompany } = useCompanyFilter();
   const hasSingleAssignedCompany = useMemo(() => {
     const roleName = user?.roleId?.name?.toLowerCase?.();
     const isAdminRole = roleName === 'admin' || roleName === 'super admin';
@@ -289,7 +291,8 @@ const AppSidebar: React.FC = () => {
           name: 'Companies',
           tKey: hasSingleAssignedCompany ? 'companyData' : 'companies',
           path: '/companies',
-          show: can('Company Management', 'read'),
+          // One company: no Companies list (its profile opens from Company settings).
+          show: can('Company Management', 'read') && isMultiCompany,
         },
         {
           // General defaults, statuses, rejection reasons, interview questions.
