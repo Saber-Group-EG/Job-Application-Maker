@@ -4,13 +4,15 @@ import { useState } from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
 import Swal from '../../utils/swal';
 import { useLocale } from '../../context/LocaleContext';
-import { useJdAiDraft } from '../../hooks/queries/useJobDescriptions';
+import { useJdAiDraft, useJdTemplateAiDraft } from '../../hooks/queries/useJobDescriptions';
 import { Button, Field, textareaClass } from '../../pages/promos/components/PromoUI';
-import type { JdContent } from '../../types/hr';
+import type { Bi, JdContent } from '../../types/hr';
 
-export default function JdAiPanel({ companyId, jdId, current, hasContent, onFill }: {
+export default function JdAiPanel({ companyId, jdId, template, current, hasContent, onFill }: {
   companyId: string;
-  jdId: string;
+  /** A position's draft, or (no jdId) a company template described by its name. */
+  jdId?: string;
+  template?: { title: Bi; department?: string };
   current: JdContent;
   hasContent: boolean;
   onFill: (content: JdContent) => void;
@@ -19,7 +21,9 @@ export default function JdAiPanel({ companyId, jdId, current, hasContent, onFill
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState('');
   const [done, setDone] = useState(false);
-  const ai = useJdAiDraft(companyId);
+  const draftAi = useJdAiDraft(companyId);
+  const tplAi = useJdTemplateAiDraft(companyId);
+  const ai = jdId ? draftAi : tplAi;
 
   const run = async () => {
     if (hasContent) {
@@ -33,10 +37,9 @@ export default function JdAiPanel({ companyId, jdId, current, hasContent, onFill
       if (!answer.isConfirmed) return;
     }
     setDone(false);
-    ai.mutate(
-      { id: jdId, notes, current: hasContent ? current : null },
-      { onSuccess: (content) => { onFill(content); setDone(true); setOpen(false); } }
-    );
+    const onSuccess = (content: JdContent) => { onFill(content); setDone(true); setOpen(false); };
+    if (jdId) draftAi.mutate({ id: jdId, notes, current: hasContent ? current : null }, { onSuccess });
+    else tplAi.mutate({ title: template?.title || { en: '', ar: '' }, department: template?.department, notes, current: hasContent ? current : null }, { onSuccess });
   };
 
   if (!open) {
@@ -53,7 +56,7 @@ export default function JdAiPanel({ companyId, jdId, current, hasContent, onFill
       <div className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-200">
         <Sparkles className="size-4 text-brand-500" /> {t('aiFillTitle', 'jd')}
       </div>
-      <p className="text-xs text-slate-500 dark:text-slate-400">{t('aiFillHint', 'jd')}</p>
+      <p className="text-xs text-slate-500 dark:text-slate-400">{jdId ? t('aiFillHint', 'jd') : t('aiTplHint', 'jd')}</p>
       <Field label={t('aiNotes', 'jd')} htmlFor="jd-ai-notes">
         <textarea id="jd-ai-notes" rows={2} maxLength={1500} className={textareaClass} value={notes}
           placeholder={t('aiNotesPlaceholder', 'jd')} onChange={(e) => setNotes(e.target.value)} />

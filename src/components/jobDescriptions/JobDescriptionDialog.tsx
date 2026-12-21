@@ -3,7 +3,7 @@
 // into a draft. Publishing a draft makes it the version new offers use;
 // offers already sent keep the version they were sent with.
 import { useMemo, useState } from 'react';
-import { Copy, FilePlus2, FileText, Plus, Send, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, FilePlus2, FileText, Pencil, Plus, Send, Trash2, X } from 'lucide-react';
 import Swal from '../../utils/swal';
 import { useLocale } from '../../context/LocaleContext';
 import { formatDay } from '../../utils/hrFormat';
@@ -13,7 +13,7 @@ import {
 import {
   Badge, Button, Dialog, EmptyState, ErrorState, Field, IconButton, SkeletonRows, Segmented, inputClass, selectClass, textareaClass,
 } from '../../pages/promos/components/PromoUI';
-import type { Bi, JdContent, JdDraftSource, JdDuty, JobDescription } from '../../types/hr';
+import { JD_BUILT_IN_SECTIONS, type Bi, type JdContent, type JdCustomSection, type JdDraftSource, type JdDuty, type JdSection, type JobDescription } from '../../types/hr';
 import JdView from './JdView';
 import PositionFacts from './PositionFacts';
 import JdAiPanel from './JdAiPanel';
@@ -21,6 +21,8 @@ import JdAiPanel from './JdAiPanel';
 type Lang = 'en' | 'ar';
 const emptyBi = (): Bi => ({ en: '', ar: '' });
 const toContent = (jd: JobDescription): JdContent => ({
+  layout: (jd.layout || []).map((s) => ({ key: s.key, title: { ...s.title } })),
+  customSections: (jd.customSections || []).map((s) => ({ ...s, title: { ...s.title }, text: { ...s.text }, items: s.items.map((i) => ({ ...i })) })),
   summary: { ...jd.summary },
   duties: jd.duties.map((d) => ({ ...d })),
   qualifications: {
@@ -253,37 +255,147 @@ function DraftEditor({ companyId, jd, facts, onDone }: {
       <PositionFacts companyId={companyId} positionId={jd.positionId} facts={facts} canEdit />
 
       <JdAiPanel companyId={companyId} jdId={jd._id} current={c} hasContent={hasContent}
-        onFill={(content) => patch(() => content)} />
+        onFill={(content) => patch((p) => ({ ...content, layout: p.layout, customSections: p.customSections }))} />
 
       <JdContentFields c={c} patch={patch} />
     </div>
   );
 }
 
+const effectiveLayout = (c: JdContent): JdSection[] =>
+  c.layout?.length ? c.layout : JD_BUILT_IN_SECTIONS.map((key) => ({ key, title: emptyBi() }));
+const newKey = () => `c_${Math.random().toString(36).slice(2, 10)}`;
+
 // The writable parts of a JD (also used by the company template editor).
+// Sections can be renamed, moved, removed and added, like an offer's clauses.
 export function JdContentFields({ c, patch }: { c: JdContent; patch: (fn: (prev: JdContent) => JdContent) => void }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const timeTotal = c.duties.reduce((n, d) => n + (Number(d.timeShare) || 0), 0);
+  const layout = effectiveLayout(c);
+  const shown = new Set(layout.map((s) => s.key));
+  const removedBuiltIns = JD_BUILT_IN_SECTIONS.filter((k) => !shown.has(k));
+  const custom = (key: string) => (c.customSections || []).find((s) => s.key === key);
+  const setLayout = (fn: (l: JdSection[]) => JdSection[]) => patch((p) => ({ ...p, layout: fn(effectiveLayout(p)) }));
+  const setCustom = (key: string, fn: (s: JdCustomSection) => JdCustomSection) =>
+    patch((p) => ({ ...p, customSections: (p.customSections || []).map((s) => (s.key === key ? fn(s) : s)) }));
+  const move = (i: number, by: number) => setLayout((l) => {
+    const n = [...l];
+    const j = i + by;
+    if (j < 0 || j >= n.length) return l;
+    [n[i], n[j]] = [n[j], n[i]];
+    return n;
+  });
+  const remove = (key: string) =>
+    patch((p) => ({
+      ...p,
+      layout: effectiveLayout(p).filter((s) => s.key !== key),
+      customSections: (p.customSections || []).filter((s) => s.key !== key),
+    }));
+  const addCustom = (kind: 'text' | 'list') => {
+    const key = newKey();
+    patch((p) => ({
+      ...p,
+      customSections: [...(p.customSections || []), { key, kind, title: emptyBi(), text: emptyBi(), items: kind === 'list' ? [emptyBi()] : [] }],
+      layout: [...effectiveLayout(p), { key, title: emptyBi() }],
+    }));
+  };
+  const builtInLabel = (k: string) => t(k, 'jd');
+  const pickBi = (v: Bi) => (locale === 'ar' ? v.ar || v.en : v.en || v.ar);
+
+  const body = (s: JdSection) => {
+    switch (s.key) {
+      case 'summary':
+        return <BiText id="jd-summary" label="" hint={t('summaryHint', 'jd')} value={c.summary} rows={3} onChange={(v) => patch((p) => ({ ...p, summary: v }))} />;
+      case 'duties':
+        return <DutiesEditor duties={c.duties} total={timeTotal} onChange={(duties) => patch((p) => ({ ...p, duties }))} />;
+      case 'qualifications':
+        return (
+          <div className="space-y-3">
+            {(['education', 'experience', 'skills', 'certifications'] as const).map((k) => (
+              <LinesEditor key={k} label={t(k, 'jd')} items={c.qualifications[k]}
+                onChange={(items) => patch((p) => ({ ...p, qualifications: { ...p.qualifications, [k]: items } }))} />
+            ))}
+          </div>
+        );
+      case 'competencies':
+        return <LinesEditor label="" items={c.competencies} onChange={(competencies) => patch((p) => ({ ...p, competencies }))} />;
+      case 'supervisory':
+        return <BiText id="jd-supervisory" label="" value={c.supervisory} rows={2} onChange={(v) => patch((p) => ({ ...p, supervisory: v }))} />;
+      case 'workingConditions':
+        return <BiText id="jd-conditions" label="" value={c.workingConditions} rows={2} onChange={(v) => patch((p) => ({ ...p, workingConditions: v }))} />;
+      case 'kpis':
+        return <LinesEditor label="" items={c.kpis} onChange={(kpis) => patch((p) => ({ ...p, kpis }))} />;
+      default: {
+        const cs = custom(s.key);
+        if (!cs) return null;
+        return cs.kind === 'list'
+          ? <LinesEditor label="" items={cs.items} onChange={(items) => setCustom(cs.key, (x) => ({ ...x, items }))} />
+          : <BiText id={`jd-${cs.key}`} label="" value={cs.text} rows={3} onChange={(v) => setCustom(cs.key, (x) => ({ ...x, text: v }))} />;
+      }
+    }
+  };
+
   return (
-    <div className="space-y-5">
-      <BiText id="jd-summary" label={t('summary', 'jd')} hint={t('summaryHint', 'jd')} value={c.summary} rows={3}
-        onChange={(v) => patch((p) => ({ ...p, summary: v }))} />
-
-      <DutiesEditor duties={c.duties} total={timeTotal} onChange={(duties) => patch((p) => ({ ...p, duties }))} />
-
-      <fieldset className="space-y-3">
-        <legend className="text-sm font-semibold text-slate-800 dark:text-slate-200">{t('qualifications', 'jd')}</legend>
-        {(['education', 'experience', 'skills', 'certifications'] as const).map((k) => (
-          <LinesEditor key={k} label={t(k, 'jd')} items={c.qualifications[k]}
-            onChange={(items) => patch((p) => ({ ...p, qualifications: { ...p.qualifications, [k]: items } }))} />
+    <div className="space-y-4">
+      {layout.map((s, i) => {
+        const cs = custom(s.key);
+        const defaultTitle = cs ? cs.title : null;
+        return (
+          <SectionFrame
+            key={s.key}
+            fallback={cs ? pickBi(cs.title) || t('newSection', 'jd') : builtInLabel(s.key)}
+            title={cs ? defaultTitle! : s.title}
+            isCustom={!!cs}
+            first={i === 0}
+            last={i === layout.length - 1}
+            onRename={(title) => (cs ? setCustom(cs.key, (x) => ({ ...x, title })) : setLayout((l) => l.map((x) => (x.key === s.key ? { ...x, title } : x))))}
+            onMove={(by) => move(i, by)}
+            onRemove={() => remove(s.key)}
+          >
+            {body(s)}
+          </SectionFrame>
+        );
+      })}
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-slate-300 p-3 dark:border-slate-700">
+        <span className="text-xs text-slate-500">{t('addSection', 'jd')}:</span>
+        <Button size="sm" icon={<Plus className="size-4" />} onClick={() => addCustom('text')}>{t('sectionText', 'jd')}</Button>
+        <Button size="sm" icon={<Plus className="size-4" />} onClick={() => addCustom('list')}>{t('sectionList', 'jd')}</Button>
+        {removedBuiltIns.map((k) => (
+          <Button key={k} size="sm" variant="ghost" icon={<Plus className="size-4" />} onClick={() => setLayout((l) => [...l, { key: k, title: emptyBi() }])}>{builtInLabel(k)}</Button>
         ))}
-      </fieldset>
-
-      <LinesEditor label={t('competencies', 'jd')} items={c.competencies} onChange={(competencies) => patch((p) => ({ ...p, competencies }))} />
-      <BiText id="jd-supervisory" label={t('supervisory', 'jd')} value={c.supervisory} rows={2} onChange={(v) => patch((p) => ({ ...p, supervisory: v }))} />
-      <BiText id="jd-conditions" label={t('workingConditions', 'jd')} value={c.workingConditions} rows={2} onChange={(v) => patch((p) => ({ ...p, workingConditions: v }))} />
-      <LinesEditor label={t('kpis', 'jd')} items={c.kpis} onChange={(kpis) => patch((p) => ({ ...p, kpis }))} />
+      </div>
     </div>
+  );
+}
+
+// A section with its heading tools: rename (both languages), move, remove.
+function SectionFrame({ fallback, title, isCustom, first, last, onRename, onMove, onRemove, children }: {
+  fallback: string; title: Bi; isCustom: boolean; first: boolean; last: boolean;
+  onRename: (b: Bi) => void; onMove: (by: number) => void; onRemove: () => void; children: React.ReactNode;
+}) {
+  const { t, locale } = useLocale();
+  const [renaming, setRenaming] = useState(isCustom && !title.en && !title.ar);
+  const shownTitle = (locale === 'ar' ? title.ar || title.en : title.en || title.ar) || fallback;
+  return (
+    <section className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {renaming ? (
+          <div className="grid flex-1 gap-2 sm:grid-cols-2">
+            <input aria-label={`${t('sectionTitle', 'jd')} (${t('english', 'jd')})`} dir="ltr" className={inputClass} value={title.en} placeholder={isCustom ? t('english', 'jd') : fallback} onChange={(e) => onRename({ ...title, en: e.target.value })} />
+            <input aria-label={`${t('sectionTitle', 'jd')} (${t('arabic', 'jd')})`} dir="rtl" className={inputClass} value={title.ar} placeholder={isCustom ? t('arabic', 'jd') : fallback} onChange={(e) => onRename({ ...title, ar: e.target.value })} />
+          </div>
+        ) : (
+          <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">{shownTitle}</h3>
+        )}
+        <div className="flex items-center gap-1">
+          <IconButton label={renaming ? t('doneRenaming', 'jd') : t('renameSection', 'jd')} onClick={() => setRenaming((v) => !v)}><Pencil className="size-4" /></IconButton>
+          <IconButton label={t('moveUp', 'jd')} disabled={first} onClick={() => onMove(-1)}><ArrowUp className="size-4" /></IconButton>
+          <IconButton label={t('moveDown', 'jd')} disabled={last} onClick={() => onMove(1)}><ArrowDown className="size-4" /></IconButton>
+          <IconButton label={t('removeSection', 'jd')} tone="danger" onClick={onRemove}><Trash2 className="size-4" /></IconButton>
+        </div>
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -291,7 +403,7 @@ function BiText({ id, label, hint, value, rows, onChange }: { id: string; label:
   const { t } = useLocale();
   return (
     <div className="space-y-1.5">
-      <div className="text-sm font-semibold text-slate-800 dark:text-slate-200">{label}</div>
+      {label && <div className="text-sm font-semibold text-slate-800 dark:text-slate-200">{label}</div>}
       {hint && <p className="text-xs text-slate-500">{hint}</p>}
       <div className="grid gap-2 sm:grid-cols-2">
         <textarea id={`${id}-en`} aria-label={`${label} (${t('english', 'jd')})`} dir="ltr" rows={rows} className={textareaClass} value={value.en} onChange={(e) => onChange({ ...value, en: e.target.value })} placeholder={t('english', 'jd')} />
@@ -306,7 +418,7 @@ function LinesEditor({ label, items, onChange }: { label: string; items: Bi[]; o
   const set = (i: number, v: Bi) => onChange(items.map((x, j) => (j === i ? v : x)));
   return (
     <div className="space-y-1.5">
-      <div className="text-sm font-medium text-slate-700 dark:text-slate-300">{label}</div>
+      {label && <div className="text-sm font-medium text-slate-700 dark:text-slate-300">{label}</div>}
       {items.map((it, i) => (
         <div key={i} className="flex items-start gap-2">
           <input aria-label={`${label} ${i + 1} (${t('english', 'jd')})`} dir="ltr" className={inputClass} value={it.en} onChange={(e) => set(i, { ...it, en: e.target.value })} placeholder={t('english', 'jd')} />
@@ -325,7 +437,7 @@ function DutiesEditor({ duties, total, onChange }: { duties: JdDuty[]; total: nu
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
-        <div className="text-sm font-semibold text-slate-800 dark:text-slate-200">{t('duties', 'jd')}</div>
+        <span />
         <span className={`text-xs ${total > 100 ? 'text-rose-600' : 'text-slate-500'}`} dir="ltr">{t('timeTotal', 'jd', { n: total })}</span>
       </div>
       <p className="text-xs text-slate-500">{t('dutiesHint', 'jd')}</p>

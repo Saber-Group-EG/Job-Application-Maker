@@ -139,5 +139,16 @@
   "tplManageHint": "Your company's templates are in Company settings.",
   "tplSaveAs": "Save as template",
   "tplSaved": "Saved as a template",
-  "tplManageLink": "Manage templates"
+  "tplManageLink": "Manage templates",
+  "newSection": "New section",
+  "addSection": "Add a section",
+  "sectionText": "Paragraph",
+  "sectionList": "List",
+  "sectionTitle": "Section heading",
+  "doneRenaming": "Done",
+  "renameSection": "Rename",
+  "moveUp": "Move up",
+  "moveDown": "Move down",
+  "removeSection": "Remove section",
+  "aiTplHint": "The AI writes this template from its name, category and your notes. Nothing is saved until you press Save."
 }

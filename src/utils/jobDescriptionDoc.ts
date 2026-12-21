@@ -1,7 +1,7 @@
 // A Job Description version as printable blocks (heading + paragraph or
 // bullets), shared by the on-screen view, the offer PDF annex and the offer
 // email, so all three show the same JD.
-import type { Bi, JobDescription } from '../types/hr';
+import { JD_BUILT_IN_SECTIONS, type Bi, type JobDescription } from '../types/hr';
 import type { DocLang } from './documentLabels';
 import { letterLabel, type LetterKey, type LetterLabels } from './offerLetter';
 
@@ -40,10 +40,32 @@ export const jdBlocks = (jd: JobDescription, lang: DocLang, labels?: LetterLabel
   const list = (key: string, heading: string, items: string[], level: 2 | 3 = 2) => {
     if (items.length) blocks.push({ key, heading, bullets: items, level });
   };
-  para('summary', L('jdSummary'), jd.summary);
+  const layout = jd.layout?.length ? jd.layout : JD_BUILT_IN_SECTIONS.map((key) => ({ key, title: { en: '', ar: '' } }));
+  const heading = (s: { title: Bi }, fallback: string) => pick(s.title, lang) || fallback;
+  for (const s of layout) {
+    switch (s.key) {
+      case 'summary': para('summary', heading(s, L('jdSummary')), jd.summary); break;
+      case 'duties': dutiesBlock(heading(s, L('jdDuties'))); break;
+      case 'qualifications': qualsBlock(heading(s, L('jdQualifications'))); break;
+      case 'competencies': list('competencies', heading(s, L('jdCompetencies')), lines(jd.competencies, lang)); break;
+      case 'supervisory': para('supervisory', heading(s, L('jdSupervisory')), jd.supervisory); break;
+      case 'workingConditions': para('workingConditions', heading(s, L('jdWorkingConditions')), jd.workingConditions); break;
+      case 'kpis': list('kpis', heading(s, L('jdKpis')), lines(jd.kpis, lang)); break;
+      default: {
+        const c = (jd.customSections || []).find((x) => x.key === s.key);
+        if (!c) break;
+        const h = heading(s, pick(c.title, lang));
+        if (c.kind === 'list') list(c.key, h, lines(c.items, lang));
+        else para(c.key, h, c.text);
+      }
+    }
+  }
+  return blocks;
+
+  function dutiesBlock(h: string) {
   list(
     'duties',
-    L('jdDuties'),
+    h,
     (jd.duties ?? [])
       .map((d) => {
         const text = pick(d, lang);
@@ -53,6 +75,9 @@ export const jdBlocks = (jd: JobDescription, lang: DocLang, labels?: LetterLabel
       })
       .filter(Boolean)
   );
+  }
+
+  function qualsBlock(h: string) {
   const quals: [string, LetterKey, Bi[]][] = [
     ['education', 'jdEducation', q?.education],
     ['experience', 'jdExperience', q?.experience],
@@ -61,14 +86,10 @@ export const jdBlocks = (jd: JobDescription, lang: DocLang, labels?: LetterLabel
   ];
   const qualBlocks = quals.filter(([, , items]) => lines(items, lang).length);
   if (qualBlocks.length) {
-    blocks.push({ key: 'qualifications', heading: L('jdQualifications') });
+    blocks.push({ key: 'qualifications', heading: h });
     for (const [key, label, items] of qualBlocks) list(key, L(label), lines(items, lang), 3);
   }
-  list('competencies', L('jdCompetencies'), lines(jd.competencies, lang));
-  para('supervisory', L('jdSupervisory'), jd.supervisory);
-  para('workingConditions', L('jdWorkingConditions'), jd.workingConditions);
-  list('kpis', L('jdKpis'), lines(jd.kpis, lang));
-  return blocks;
+  }
 };
 
 const esc = (s: string) =>

@@ -139,5 +139,16 @@
   "tplManageHint": "قوالب شركتك موجودة في إعدادات الشركة.",
   "tplSaveAs": "حفظ كقالب",
   "tplSaved": "تم الحفظ كقالب",
-  "tplManageLink": "إدارة القوالب"
+  "tplManageLink": "إدارة القوالب",
+  "newSection": "قسم جديد",
+  "addSection": "إضافة قسم",
+  "sectionText": "فقرة",
+  "sectionList": "قائمة",
+  "sectionTitle": "عنوان القسم",
+  "doneRenaming": "تم",
+  "renameSection": "إعادة تسمية",
+  "moveUp": "تحريك لأعلى",
+  "moveDown": "تحريك لأسفل",
+  "removeSection": "حذف القسم",
+  "aiTplHint": "يكتب الذكاء الاصطناعي هذا القالب من اسمه وتصنيفه وملاحظاتك. لا يُحفظ شيء حتى تضغط حفظ."
 }

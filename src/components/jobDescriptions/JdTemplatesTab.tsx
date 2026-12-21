@@ -13,6 +13,7 @@ import {
 } from '../../pages/promos/components/PromoUI';
 import type { JdContent, JdTemplate } from '../../types/hr';
 import { JdContentFields } from './JobDescriptionDialog';
+import JdAiPanel from './JdAiPanel';
 
 const emptyContent = (): JdContent => ({
   summary: { en: '', ar: '' },
@@ -143,6 +144,11 @@ function JdTemplateDialog({ companyId, template, canWrite, onClose }: {
           </Field>
         </div>
         {touched && missingName && <p className="text-xs text-rose-600">{t('tplNameRequired', 'jd')}</p>}
+        {canWrite && (
+          <JdAiPanel companyId={companyId} template={{ title: { en: en.trim(), ar: ar.trim() }, department: category.trim() }} current={c}
+            hasContent={Boolean(c.summary.en.trim() || c.summary.ar.trim() || c.duties.length)}
+            onFill={(content) => setC((p) => ({ ...content, layout: p.layout, customSections: p.customSections }))} />
+        )}
         <JdContentFields c={c} patch={(fn) => setC(fn)} />
       </fieldset>
     </Dialog>

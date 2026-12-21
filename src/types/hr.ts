@@ -680,7 +680,15 @@ export interface JdDuty extends Bi {
   timeShare: number | null;
   essential: boolean;
 }
+export type JdBuiltInSection = 'summary' | 'duties' | 'qualifications' | 'competencies' | 'supervisory' | 'workingConditions' | 'kpis';
+export const JD_BUILT_IN_SECTIONS: JdBuiltInSection[] = ['summary', 'duties', 'qualifications', 'competencies', 'supervisory', 'workingConditions', 'kpis'];
+/** One shown section: a built-in key or a custom "c_..." key, with an optional heading of its own. */
+export interface JdSection { key: string; title: Bi }
+export interface JdCustomSection { key: string; title: Bi; kind: 'text' | 'list'; text: Bi; items: Bi[] }
 export interface JdContent {
+  /** Which sections show, in order. Empty = the built-in ones in their default order. */
+  layout?: JdSection[];
+  customSections?: JdCustomSection[];
   summary: Bi;
   duties: JdDuty[];
   qualifications: { education: Bi[]; experience: Bi[]; skills: Bi[]; certifications: Bi[] };

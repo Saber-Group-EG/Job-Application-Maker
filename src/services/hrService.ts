@@ -4,7 +4,7 @@ import axios from '../config/axios';
 import { getErrorMessage } from '../utils/errorHandler';
 import { ApiError } from './companiesService';
 import type { CompanyDocRow, DocumentTypeDef, Bilingual, ChecklistTemplateItem, AnalyticsFilters, DrillQuery, DrillRow, Asset, AssetAssignment, Assignment, AttendanceAnalytics, AttendanceDay, BoardRow, CompensationRow, Correction, CycleStats, DocumentType, EmployeeDoc, Goal, Holiday, JdTemplate, JdTemplateInput, LeaveBalance, LeaveRequest, LeaveRequestInput, LeaveSetup, LeaveType, LedgerRow, LiabilityAnalytics, MyToday, OffboardingCase, OnbBoardRow, OnbTask, OnbTemplate, PayrollAdjustment, PayrollAnalytics, PayrollRun, PayrollSettingsRow, Payslip, PayslipRow, Punch, Review, ReviewAnswer, ReviewCycle, ReviewTemplate, SalaryComponent, SelfLeave, SelfRequest, Shift, ShiftRotation, CheckinException, ScheduleDay, TeamCalendar, WorkLocation, WorkforceAnalytics } from '../types/hr';
-import type { JdContent, JdDraftSource, JdStarter, JdVersionList, JobDescription } from '../types/hr';
+import type { Bi as JdBi, JdContent, JdDraftSource, JdStarter, JdVersionList, JobDescription } from '../types/hr';
 import type { AuditEntry, ConversionPrefill, Employee, EmployeeProbation, EmployeeInput, HistoryRow, JobInput, OrgChart, Position, PositionFromJobs, PositionInput } from '../types/hr';
 
 const BASE = '/v1/hr';
@@ -77,6 +77,8 @@ export const hrService = {
   // AI writes the draft's content (not saved: the editor shows it for review).
   jdAiDraft: (companyId: string, jdId: string, body: { notes?: string; current?: JdContent | null }) =>
     call<{ data: JdContent }>(companyId, 'post', `/job-descriptions/${jdId}/ai-draft`, body).then((r) => r.data),
+  jdTemplateAiDraft: (companyId: string, body: { title: JdBi; department?: string; notes?: string; current?: JdContent | null }) =>
+    call<{ data: JdContent }>(companyId, 'post', '/job-description-templates/ai-draft', body).then((r) => r.data),
 
   positionsFromJobsPreview: (companyId: string) =>
     call<{ data: PositionFromJobs[] }>(companyId, 'get', '/positions/from-jobs').then((r) => r.data),

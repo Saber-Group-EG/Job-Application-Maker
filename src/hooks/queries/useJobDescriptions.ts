@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { hrService } from '../../services/hrService';
 import { jobOffersService } from '../../services/jobOffersService';
-import type { JdContent, JdDraftSource, JdTemplateInput } from '../../types/hr';
+import type { Bi, JdContent, JdDraftSource, JdTemplateInput } from '../../types/hr';
 
 export const jdKeys = {
   all: ['hr', 'jd'] as const,
@@ -54,6 +54,13 @@ export function useJdAiDraft(companyId: string | null) {
   return useMutation({
     mutationFn: ({ id, notes, current }: { id: string; notes?: string; current?: JdContent | null }) =>
       hrService.jdAiDraft(companyId!, id, { notes, current }),
+  });
+}
+
+// AI content for a company template (no position): from its name and notes.
+export function useJdTemplateAiDraft(companyId: string | null) {
+  return useMutation({
+    mutationFn: (body: { title: Bi; department?: string; notes?: string; current?: JdContent | null }) => hrService.jdTemplateAiDraft(companyId!, body),
   });
 }
 
