@@ -1,5 +1,5 @@
 import { useMemo, useEffect } from 'react';
-import { Mail } from 'lucide-react';
+import { Mail, Paperclip } from 'lucide-react';
 import { useLocale } from '../../../context/LocaleContext';
 import {
   useSendEmail,
@@ -13,6 +13,23 @@ import { jdEmailHtml } from '../../../utils/jobDescriptionDoc';
 import { formatLetterDate, letterText, type LetterKey } from '../../../utils/offerLetter';
 import { useOfferJobDescription } from '../../../hooks/queries/useJobDescriptions';
 import { getConnectedGmail } from '../../../hooks/useConnectedGmailSender';
+import { jdPdfAttachment } from '../../../utils/jdPdf';
+
+/**
+ * How the offer's JD goes out: inside the email body (the default) or as a
+ * PDF attached to it. Returns the JD to inline, if any, and the attachment.
+ */
+export async function offerJdForEmail(
+  jd: JobDescription | null | undefined,
+  asAttachment: boolean,
+  lang: 'en' | 'ar',
+  company: Company | null | undefined,
+  labels?: FormState['labels'] | null
+): Promise<{ inline: JobDescription | null; attachments: { filename: string; content: string }[] }> {
+  if (!jd) return { inline: null, attachments: [] };
+  if (!asAttachment) return { inline: jd, attachments: [] };
+  return { inline: null, attachments: [await jdPdfAttachment(jd, lang, { company, labels })] };
+}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -289,6 +306,8 @@ export function useJobOfferEmail({
     () => resolveSendersByCompany(companies!),
     [companies]
   );
+  const companyById = (cid: string) =>
+    (Array.isArray(companies) ? companies : companies ? [companies] : []).find((c) => c?._id === cid) ?? null;
 
   const groupedByCompany = useMemo(
     () => groupApplicantsByCompany(applicantObjects),
@@ -318,6 +337,7 @@ export function useJobOfferEmail({
     const rawSender =
       form.senderByCompany[cid] || sendersByCompany[cid]?.[0] || '';
     const positionLabel = locale === 'ar' ? (form.position.ar || form.position.en) : (form.position.en || form.position.ar);
+    const jdOut = await offerJdForEmail(offerJd, form.jdAsAttachment, form.emailLang, companyById(cid), form.labels);
     await sendEmailMutation.mutateAsync({
       company: cid,
       applicant: recipient._id,
@@ -328,8 +348,9 @@ export function useJobOfferEmail({
         form,
         recipient.fullName ?? 'Applicant',
         form.emailLang,
-        offerJd ?? null
+        jdOut.inline
       ),
+      attachments: jdOut.attachments,
       ...(recipient.jobPositionId
         ? { jobPosition: recipient.jobPositionId._id }
         : {}),
@@ -340,17 +361,18 @@ export function useJobOfferEmail({
     if (!applicantObjects?.length) return;
     const positionLabel = locale === 'ar' ? (form.position.ar || form.position.en) : (form.position.en || form.position.ar);
     await Promise.all(
-      Object.entries(groupedByCompany).map(([cid, { applicants }]) => {
+      Object.entries(groupedByCompany).map(async ([cid, { applicants }]) => {
         const rawSender =
           form.senderByCompany[cid] || sendersByCompany[cid]?.[0] || '';
         const from = cleanFrom(rawSender);
+        const jdOut = await offerJdForEmail(offerJd, form.jdAsAttachment, form.emailLang, companyById(cid), form.labels);
         const batch = applicants
           .filter((a) => !!a.email)
           .map((a) => ({
             to: a.email!,
             from,
             subject: `Job Offer – ${positionLabel}`,
-            html: buildOfferHtml(form, a.fullName, form.emailLang, offerJd ?? null),
+            html: buildOfferHtml(form, a.fullName, form.emailLang, jdOut.inline),
             applicant: a._id,
             ...(a.jobPositionId
               ? { jobPosition: a.jobPositionId._id }
@@ -358,8 +380,9 @@ export function useJobOfferEmail({
                 ? { jobPosition: jobPositionId }
                 : {}),
           }));
-        if (!batch.length) return Promise.resolve();
-        return sendBatchEmailMutation.mutateAsync({ company: cid, batch });
+        if (!batch.length) return;
+        // The PDF goes once for the whole batch; the server adds it to each email.
+        return sendBatchEmailMutation.mutateAsync({ company: cid, batch, attachments: jdOut.attachments });
       })
     );
   };
@@ -396,6 +419,7 @@ export function EmailSettingsPanel({
   groupedByCompany,
   onSenderChange,
   onLangChange,
+  onJdAsAttachmentChange,
 }: {
   form: FormState;
   isBulk: boolean;
@@ -406,6 +430,7 @@ export function EmailSettingsPanel({
   >;
   onSenderChange: (senderByCompany: Record<string, string>) => void;
   onLangChange: (lang: 'en' | 'ar') => void;
+  onJdAsAttachmentChange?: (on: boolean) => void;
 }) {
   const { t } = useLocale();
   const setSender = (cid: string, value: string) =>
@@ -439,6 +464,9 @@ export function EmailSettingsPanel({
           ))}
         </div>
       </div>
+      {form.jobDescriptionId && onJdAsAttachmentChange && (
+        <JdAttachToggle checked={form.jdAsAttachment} onChange={onJdAsAttachmentChange} />
+      )}
       {isBulk ? (
         <div className="space-y-3">
           {Object.entries(groupedByCompany).map(
@@ -541,5 +569,30 @@ export function EmailSettingsPanel({
         </>
       )}
     </div>
+  );
+}
+
+// ─── JD attachment toggle ────────────────────────────────────────────────────
+
+/** "Attach the job description as a PDF" (otherwise it is written into the email). */
+export function JdAttachToggle({ checked, onChange }: { checked: boolean; onChange: (on: boolean) => void }) {
+  const { t } = useLocale();
+  return (
+    <label className="mb-4 flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800">
+      <input
+        type="checkbox"
+        className="mt-0.5 size-4 accent-brand-600"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <span className="min-w-0">
+        <span className="flex items-center gap-1.5 text-sm font-medium text-slate-800 dark:text-slate-100">
+          <Paperclip className="size-3.5 text-brand-500" /> {t('attachJdPdf', 'jd')}
+        </span>
+        <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
+          {t(checked ? 'attachJdPdfOn' : 'attachJdPdfOff', 'jd')}
+        </span>
+      </span>
+    </label>
   );
 }

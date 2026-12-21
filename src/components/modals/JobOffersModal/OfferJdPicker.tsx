@@ -8,6 +8,7 @@ import { useOfferJobDescription, useOfferPositions } from '../../../hooks/querie
 import type { OfferPosition } from '../../../services/jobOffersService';
 import { formatDay } from '../../../utils/hrFormat';
 import JdView from '../../jobDescriptions/JdView';
+import JdPdfButton from '../../jobDescriptions/JdPdfButton';
 
 const pick = (v: { en?: string; ar?: string } | undefined, lang: string) => (lang === 'ar' ? v?.ar || v?.en : v?.en || v?.ar) || '';
 
@@ -72,10 +73,13 @@ export default function OfferJdPicker({
                   )}
                 </div>
               )}
-              <button type="button" onClick={() => setPreview((v) => !v)} className="mt-1.5 inline-flex items-center gap-1 font-semibold text-brand-600 hover:underline dark:text-brand-400">
-                {preview ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-                {preview ? t('hideJd', 'jd') : t('previewJd', 'jd')}
-              </button>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <button type="button" onClick={() => setPreview((v) => !v)} className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:underline dark:text-brand-400">
+                  {preview ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                  {preview ? t('hideJd', 'jd') : t('previewJd', 'jd')}
+                </button>
+                <JdPdfButton jd={jd} lang={docLang} variant="link" />
+              </div>
               {preview && (
                 <div className="mt-2 max-h-80 overflow-y-auto rounded-md border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
                   <JdView jd={jd} lang={docLang} compact />

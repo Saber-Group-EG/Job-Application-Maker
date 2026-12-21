@@ -195,6 +195,8 @@ export type FormState = {
   sendAsEmail: boolean;
   senderByCompany: Record<string, string>;
   emailLang: 'en' | 'ar';
+  /** Send the offer's JD version as a PDF attachment instead of inside the email. */
+  jdAsAttachment: boolean;
   bulkOverrideMap: BulkOverrideMap;
 };
 
@@ -243,6 +245,7 @@ const emptyForm = (): FormState => ({
   senderByCompany: {},
   selectedApplicantObject: null,
   emailLang: 'en',
+  jdAsAttachment: false,
   bulkOverrideMap: {},
 });
 
@@ -308,6 +311,7 @@ const offerToForm = (offer: JobOffer): FormState => ({
   senderByCompany: {},
   selectedApplicantObject: offer.applicantId,
   emailLang: 'en',
+  jdAsAttachment: false,
   bulkOverrideMap: {},
 });
 
@@ -1408,6 +1412,7 @@ export default function JobOfferEditor({
                   set('senderByCompany', senderByCompany)
                 }
                 onLangChange={(lang) => set('emailLang', lang)}
+                onJdAsAttachmentChange={(on) => set('jdAsAttachment', on)}
               />
             </div>
           )}

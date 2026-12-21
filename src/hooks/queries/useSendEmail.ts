@@ -101,20 +101,25 @@ export function useSendBatchEmail() {
 
   return useMutation({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mail-logs'] }),
-    mutationFn: (payload: { company?: string; batch: EmailPayload[] } | EmailPayload[] | EmailPayload) => {
-      // Normalize payload to { company, batch: [...] }.
-      const body: { company?: string; batch: EmailPayload[] } =
+    mutationFn: (payload: { company?: string; batch: EmailPayload[]; attachments?: unknown[] } | EmailPayload[] | EmailPayload) => {
+      // Normalize payload to { company, batch: [...] }. `attachments` at the
+      // top go with every email of the batch (the server adds them to each).
+      const body: { company?: string; batch: EmailPayload[]; attachments?: unknown[] } =
         Array.isArray(payload)
           ? { batch: payload }
           : 'batch' in payload
-            ? { company: payload.company, batch: payload.batch }
+            ? { company: payload.company, batch: payload.batch, attachments: payload.attachments }
             : { batch: [payload] };
 
       if (!body.company) {
         throw new Error(t('companyRequired', 'common'));
       }
 
-      return axiosInstance.post('/mail', { company: body.company, batch: body.batch.map(({ company: _company, ...item }) => normalizeEmail(item)) }, {
+      return axiosInstance.post('/mail', {
+        company: body.company,
+        batch: body.batch.map(({ company: _company, ...item }) => normalizeEmail(item)),
+        ...(body.attachments?.length ? { attachments: body.attachments } : {}),
+      }, {
         headers: {
           'Content-Type': 'application/json',
         },

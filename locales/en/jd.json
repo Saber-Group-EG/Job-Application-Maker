@@ -150,5 +150,11 @@
   "moveUp": "Move up",
   "moveDown": "Move down",
   "removeSection": "Remove section",
-  "aiTplHint": "The AI writes this template from its name, category and your notes. Nothing is saved until you press Save."
+  "aiTplHint": "The AI writes this template from its name, category and your notes. Nothing is saved until you press Save.",
+  "downloadJdPdf": "Download PDF",
+  "jdPdfPreparing": "Preparing PDF…",
+  "jdPdfFailed": "Couldn't make the PDF",
+  "attachJdPdf": "Attach the job description as a PDF",
+  "attachJdPdfOn": "The job description goes as a PDF file attached to the email.",
+  "attachJdPdfOff": "The job description is written at the end of the email. Tick to send it as a PDF file instead."
 }

@@ -60,6 +60,7 @@ const T = {
   per_daily: { en: 'per day', ar: 'يوميًا' },
   per_hourly: { en: 'per hour', ar: 'في الساعة' },
   jdAnnex: { en: 'Annex: Job Description', ar: 'ملحق: الوصف الوظيفي' },
+  jdTitle: { en: 'Job Description', ar: 'الوصف الوظيفي' },
   jdVersion: { en: 'Version', ar: 'الإصدار' },
   jdGrade: { en: 'Grade', ar: 'الدرجة' },
   jdSummary: { en: 'Job Summary', ar: 'ملخص الوظيفة' },

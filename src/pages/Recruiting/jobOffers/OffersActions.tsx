@@ -10,11 +10,13 @@
 
 import { useState } from 'react';
 import { Mail, Send } from 'lucide-react';
-import { JobOffer } from '../../../services/jobOffersService';
+import { JobOffer, offerJdId } from '../../../services/jobOffersService';
 import { Company } from '../../../types';
 import {
   buildOfferHtml,
   cleanFrom,
+  JdAttachToggle,
+  offerJdForEmail,
   resolveSendersByCompany,
 } from '../../../components/modals/JobOffersModal/EmailModule';
 import { useSendEmail } from '../../../hooks/queries/useSendEmail';
@@ -92,8 +94,11 @@ export function ResendModal({
   const sendEmailMutation = useSendEmail();
   const updateMutation = useUpdateJobOffer();
   const [emailLang, setEmailLang] = useState<'en' | 'ar'>('en');
+  const [jdAsAttachment, setJdAsAttachment] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const hasJd = Boolean(offer.sentSnapshotHash || offerJdId(offer));
 
-  const isSending = sendEmailMutation.isPending || updateMutation.isPending;
+  const isSending = preparing || sendEmailMutation.isPending || updateMutation.isPending;
 
   const sendersByCompany = resolveSendersByCompany(companies);
 
@@ -117,7 +122,24 @@ export function ResendModal({
 
     const now = new Date();
     // A sent offer is resent exactly as it went out, with its JD version.
-    const printable = await resolveOfferForPrint(offer);
+    setPreparing(true);
+    let printable: Awaited<ReturnType<typeof resolveOfferForPrint>>;
+    let jdOut: Awaited<ReturnType<typeof offerJdForEmail>>;
+    try {
+      printable = await resolveOfferForPrint(offer);
+      jdOut = await offerJdForEmail(
+        printable.jobDescription,
+        jdAsAttachment,
+        emailLang,
+        companies.find((c) => c?._id === companyId) ?? null,
+        printable.offer.labels
+      );
+    } catch (err) {
+      Swal.fire({ icon: 'error', title: t('jdPdfFailed', 'jd'), text: getErrorMessage(err) });
+      return;
+    } finally {
+      setPreparing(false);
+    }
     const formLike = offerToFormLike(printable.offer);
 
     await sendEmailMutation.mutateAsync({
@@ -134,8 +156,9 @@ export function ResendModal({
         formLike,
         applicant.fullName ?? 'Applicant',
         emailLang,
-        printable.jobDescription
+        jdOut.inline
       ),
+      attachments: jdOut.attachments,
       ...(offer.applicantId?.jobPositionId?._id
         ? {
             jobPosition: offer.applicantId?.jobPositionId?._id,
@@ -212,6 +235,8 @@ export function ResendModal({
             ]}
           />
         </Field>
+
+        {hasJd && <JdAttachToggle checked={jdAsAttachment} onChange={setJdAsAttachment} />}
 
         <Field label={t('from', 'jobOffers')} htmlFor="resend-from">
           {availableSenders.length > 0 ? (

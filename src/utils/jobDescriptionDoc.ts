@@ -127,7 +127,9 @@ export const jdAnnexPdfHtml = (
   jd: JobDescription,
   lang: DocLang,
   labels: LetterLabels | null | undefined,
-  style: { accent: string; muted: string }
+  style: { accent: string; muted: string },
+  /** false when the JD is the whole document, not an annex after a letter. */
+  annex = true
 ): string => {
   const isRTL = lang === 'ar';
   const { title, facts } = jdHeader(jd, lang, labels);
@@ -148,8 +150,8 @@ export const jdAnnexPdfHtml = (
     })
     .join('');
   return `
-        <div data-page-break style="page-break-before: always; break-before: page; padding-top: 8px;">
-            <div style="text-align: center; font-size: 15pt; font-weight: 800; color: ${style.accent}; margin: 10px 0 6px;">${esc(letterLabel(labels, 'jdAnnex', lang))}</div>
+        <div ${annex ? 'data-page-break style="page-break-before: always; break-before: page; padding-top: 8px;"' : ''}>
+            <div style="text-align: center; font-size: 15pt; font-weight: 800; color: ${style.accent}; margin: 10px 0 6px;">${esc(annex ? letterLabel(labels, 'jdAnnex', lang) : letterLabel(labels, 'jdTitle', lang))}</div>
             ${title ? `<div style="text-align: center; font-size: 12pt; font-weight: 700;">${esc(title)}</div>` : ''}
             ${facts.length ? `<div style="text-align: center; font-size: 9pt; color: ${style.muted}; margin-bottom: 10px;">${esc(facts.join(' · '))}</div>` : ''}
             ${body}

@@ -15,6 +15,7 @@ import {
 } from '../../pages/promos/components/PromoUI';
 import { JD_BUILT_IN_SECTIONS, type Bi, type JdContent, type JdCustomSection, type JdDraftSource, type JdDuty, type JdSection, type JobDescription } from '../../types/hr';
 import JdView from './JdView';
+import JdPdfButton from './JdPdfButton';
 import PositionFacts from './PositionFacts';
 import JdAiPanel from './JdAiPanel';
 
@@ -129,6 +130,7 @@ export default function JobDescriptionDialog({
                   </div>
                   <div className="flex items-center gap-2">
                     <Segmented<Lang> ariaLabel="lang" value={lang} onChange={setLang} options={[{ value: 'en', label: 'EN' }, { value: 'ar', label: 'ع' }]} />
+                    {selected.state !== 'draft' && <JdPdfButton jd={selected} lang={lang} />}
                     {canWrite && selected.state !== 'draft' && (
                       <Button size="sm" variant="ghost" icon={<Copy className="size-4" />} loading={saveTpl.isPending}
                         onClick={() => saveAsTemplate(selected)}>
