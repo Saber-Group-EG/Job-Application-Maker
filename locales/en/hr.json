@@ -993,5 +993,9 @@
   "peerRequestsHint": "HR asked for your feedback on these colleagues. Your name is not shown with your answers.",
   "giveFeedback": "Give feedback",
   "peerClosed": "Closed",
-  "peerAnonymousNote": "Your answers are combined with other colleagues and shown without your name."
+  "peerAnonymousNote": "Your answers are combined with other colleagues and shown without your name.",
+  "allowanceTitle": "Title",
+  "addCustomAllowance": "Add custom allowance",
+  "customAllowancePlaceholder": "e.g. Phone allowance",
+  "allowanceTitlesHint": "Editing a title renames it for every employee. Finalized payroll runs keep the old title. Tax and insurance rules are in Payroll settings."
 }

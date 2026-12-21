@@ -173,15 +173,16 @@ function ComponentDialog({ companyId, comp, onClose }: { companyId: string; comp
   const { t } = useLocale();
   const save = useSaveComponent(companyId);
   const [f, setF] = useState({ code: comp?.code || '', ar: comp?.name.ar || '', en: comp?.name.en || '', kind: comp?.kind || 'earning', taxable: comp?.taxable ?? true, insurable: comp?.insurable ?? true, active: comp?.active ?? true });
-  const codeOk = /^[a-z0-9_]{2,30}$/.test(f.code);
+  // The code is optional: left empty, one is made up (custom items need no code).
+  const codeOk = !f.code || /^[a-z0-9_]{2,30}$/.test(f.code);
   return (
     <Dialog open onClose={onClose} title={comp ? t('editComponent', 'hr') : t('addComponent', 'hr')}
-      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={!codeOk || (!f.ar.trim() && !f.en.trim())} loading={save.isPending} onClick={() => save.mutate({ id: comp?._id, body: { ...(comp ? {} : { code: f.code }), name: { ar: f.ar.trim(), en: f.en.trim() }, kind: f.kind as 'earning' | 'deduction', taxable: f.taxable, insurable: f.insurable, active: f.active } }, { onSuccess: onClose })}>{t('save', 'hr')}</Button></>}>
+      footer={<><Button onClick={onClose}>{t('cancel', 'hr')}</Button><Button variant="primary" disabled={!codeOk || (!f.ar.trim() && !f.en.trim())} loading={save.isPending} onClick={() => save.mutate({ id: comp?._id, body: { ...(comp ? {} : { code: f.code || `c_${Date.now().toString(36)}` }), name: { ar: f.ar.trim(), en: f.en.trim() }, kind: f.kind as 'earning' | 'deduction', taxable: f.taxable, insurable: f.insurable, active: f.active } }, { onSuccess: onClose })}>{t('save', 'hr')}</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         {save.error && <p role="alert" className="text-sm text-rose-600 sm:col-span-2">{save.error.message}</p>}
         <Field label={t('titleAr', 'hr')} htmlFor="cp-ar"><input id="cp-ar" dir="rtl" className={inputClass} value={f.ar} onChange={(e) => setF((s) => ({ ...s, ar: e.target.value }))} /></Field>
         <Field label={t('titleEn', 'hr')} htmlFor="cp-en"><input id="cp-en" dir="ltr" className={inputClass} value={f.en} onChange={(e) => setF((s) => ({ ...s, en: e.target.value }))} /></Field>
-        <Field label={t('code', 'hr')} htmlFor="cp-code" hint={t('codeHint', 'hr')}><input id="cp-code" dir="ltr" disabled={!!comp} className={inputClass} value={f.code} onChange={(e) => setF((s) => ({ ...s, code: e.target.value.toLowerCase() }))} /></Field>
+        <Field label={t('code', 'hr')} htmlFor="cp-code" hint={t('codeHint', 'hr')} optional={!comp}><input id="cp-code" dir="ltr" disabled={!!comp} className={inputClass} value={f.code} onChange={(e) => setF((s) => ({ ...s, code: e.target.value.toLowerCase() }))} /></Field>
         <Field label={t('kind', 'hr')} htmlFor="cp-kind">
           <select id="cp-kind" className={selectClass} value={f.kind} disabled={!!comp} onChange={(e) => setF((s) => ({ ...s, kind: e.target.value as 'earning' | 'deduction' }))}>
             <option value="earning">{t('kind_earning', 'hr')}</option>
