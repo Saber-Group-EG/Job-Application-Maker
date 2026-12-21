@@ -10,6 +10,7 @@ import { useLocale } from '../../../../context/LocaleContext';
 import { Button, Card, CardToolbar, EmptyState, Field, SectionTitle, inputClass, selectClass } from '../../../../components/ui/kit';
 import { useSavePosition } from '../../../../hooks/queries/useOrgStructure';
 import JdView from '../../../../components/jobDescriptions/JdView';
+import JdPdfButton from '../../../../components/jobDescriptions/JdPdfButton';
 import JobDescriptionDialog from '../../../../components/jobDescriptions/JobDescriptionDialog';
 import { jdKeys, useOfferJobDescription, useOfferPositions } from '../../../../hooks/queries/useJobDescriptions';
 import type { OfferPosition } from '../../../../services/jobOffersService';
@@ -135,11 +136,14 @@ export default function JobDescriptionTab({
                   : t('offerJdNone', 'jd')}
               </p>
             </div>
-            {canWrite && (
-              <Button size="sm" icon={<PenLine className="size-4" />} onClick={() => setEditing(true)}>
-                {position.currentJd ? t('jobJdEdit', 'jd') : t('jobJdWrite', 'jd')}
-              </Button>
-            )}
+            <div className="flex items-center gap-2">
+              {jd && <JdPdfButton jd={jd} lang={lang} />}
+              {canWrite && (
+                <Button size="sm" icon={<PenLine className="size-4" />} onClick={() => setEditing(true)}>
+                  {position.currentJd ? t('jobJdEdit', 'jd') : t('jobJdWrite', 'jd')}
+                </Button>
+              )}
+            </div>
           </CardToolbar>
           <div className="p-4">
             {!jdId ? (

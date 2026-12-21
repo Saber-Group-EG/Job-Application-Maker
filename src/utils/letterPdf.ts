@@ -79,7 +79,14 @@ const waitForAssets = async (doc: Document) => {
   }
 };
 
-export const downloadLetterPdf = async (html: string, filename: string): Promise<void> => {
+type RenderOptions = {
+  /** html2canvas scale: 2.5 for downloads, lower keeps email attachments small. */
+  scale?: number;
+  /** JPEG quality of each page image. */
+  quality?: number;
+};
+
+const renderLetterPdf = async (html: string, { scale = 2.5, quality = 0.95 }: RenderOptions = {}): Promise<jsPDF> => {
   const iframe = document.createElement('iframe');
   Object.assign(iframe.style, {
     position: 'fixed',
@@ -123,7 +130,7 @@ export const downloadLetterPdf = async (html: string, filename: string): Promise
     const lastPx = contentBottom > 0 ? Math.min(heightPx, Math.ceil(contentBottom) + 4) : heightPx;
 
     const canvas = await html2canvas(root, {
-      scale: 2.5,
+      scale,
       useCORS: true,
       logging: false,
       backgroundColor: '#ffffff',
@@ -155,14 +162,33 @@ export const downloadLetterPdf = async (html: string, filename: string): Promise
       ctx.drawImage(canvas, 0, Math.round(start * canvasPerPx), canvas.width, sliceH, 0, 0, canvas.width, sliceH);
 
       if (page > 0) pdf.addPage();
-      pdf.addImage(slice.toDataURL('image/jpeg', 0.95), 'JPEG', 0, topMm, A4_W, (end - start) * mmPerPx);
+      pdf.addImage(slice.toDataURL('image/jpeg', quality), 'JPEG', 0, topMm, A4_W, (end - start) * mmPerPx);
 
       start = end;
       page += 1;
     }
 
-    pdf.save(filename);
+    return pdf;
   } finally {
     document.body.removeChild(iframe);
   }
+};
+
+export const downloadLetterPdf = async (html: string, filename: string): Promise<void> => {
+  const pdf = await renderLetterPdf(html);
+  pdf.save(filename);
+};
+
+/**
+ * The letter as an email attachment ({ filename, content: base64 }), the
+ * shape the backend's mail route passes to Resend and Gmail. Drawn a little
+ * lighter than a download so the email stays small.
+ */
+export const letterPdfAttachment = async (
+  html: string,
+  filename: string
+): Promise<{ filename: string; content: string }> => {
+  const pdf = await renderLetterPdf(html, { scale: 2, quality: 0.85 });
+  const dataUri = pdf.output('datauristring');
+  return { filename, content: dataUri.slice(dataUri.indexOf(',') + 1) };
 };
